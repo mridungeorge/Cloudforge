@@ -48,7 +48,7 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 33 | AWS prices come from the public bulk offer files, filtered to the SKUs the recipes use and committed per region under `packages/catalog/prices/`. | No credentials needed, the app works offline, and every figure keeps its SKU id, URL and fetch date. |
 | 34 | Commitment columns use No Upfront standard reservations, or Partial Upfront amortised when that is all AWS sells. Lines with no reservation carry the on-demand figure. Savings Plans are not loaded. | Fargate and Lambda commitment totals are therefore not discounted. |
 | 35 | Account-wide "Global" free allowances are not applied; tiers inside a SKU are. | The account may already use them elsewhere. |
-| 36 | The price database is a JSON file locally; migration 0002 defines the `price_sku` and `sla` tables for production. | Same reason as the SQLite store (20). |
+| 36 | The price database is a JSON file locally and the SLA table a YAML file; `price_sku` and `sla_entry` in migration 0001 are the production target. Migration 0002 lets `sla_entry` hold 100%. | Same reason as the SQLite store (20). |
 | 37 | Where an AWS SLA page states no figure in its text, the figure is the top row of its credit table, marked `basis: credit_table`. Route 53 is 100% on that basis. | An SLA is the threshold below which credits start. Confirm these with the owner. |
 | 38 | RTO floors per DR strategy (240, 30, 5, 0 minutes) are CloudForge planning thresholds. | The brief gives "hours, tens of minutes, minutes, near zero". |
 | 39 | A second region earns no parallel-availability credit. | The generator does not build it, so counting it would overstate the design. |
