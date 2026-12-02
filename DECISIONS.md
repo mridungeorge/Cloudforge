@@ -54,10 +54,25 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 39 | A second region earns no parallel-availability credit. | The generator does not build it, so counting it would overstate the design. |
 | 40 | Composite availability is rounded down to three decimals. | A floor must not be overstated. |
 | 41 | Review conditions are Python; titles, lenses and severities are catalog YAML. | Conditions need the engines' results; profiles will override severities. |
-
+| 42 | Added `anthropic` and `langgraph`; `jsonschema` moved to a runtime dependency. | The brief names the first two; the third validates tool inputs on the server. |
+| 43 | The architect is a manual Messages API loop inside LangGraph, not Managed Agents. | Brief section 17. |
+| 44 | `refusal_fallbacks: default` is set for Opus and Fable tasks: a declined request is re-run by the API on the model Anthropic recommends. A refusal that remains is a failed turn. | Anthropic's guidance for these models. Remove the key to turn it off. |
+| 45 | One chat turn is one IR version. Reject is undo. If the canvas changed meanwhile, the turn's operations are replayed on the new head, or nothing is saved. | One change set is what the user accepts or rejects. |
+| 46 | The output check allows figures from this turn's tool results, the user's message, the design, and the prompt's questionnaire defaults. The brief says tool results only. | Strictly, the architect could not offer "99.9%" as a default or repeat the user's budget. |
+| 47 | Reply text is released a sentence at a time after its figures are checked. | An unverified figure is never shown, even briefly. |
+| 48 | Across turns only the text of earlier messages is replayed (last 40), never thinking or tool blocks. Summarising at 60,000 tokens waits for phase 11. | The design carries the state, and no thinking block is ever replayed in an edited history. |
+| 49 | Tool parameters are all required; empty string, empty list or 0 means "not given". Props and patches travel as key/value strings typed on the server. | Strict schemas allow no free-form objects and limit optional parameters. |
+| 50 | The hub-and-spoke pattern builds the hub only and records spokes as an open decision; the data lake is queue-driven. | One network per design (32); the catalog has no peering, and AWS storage events are not generated. |
+| 51 | Intent router, critic, requirements extraction, retrieval and dashboards are phase 11. Model calls are logged to SQLite; the SDK's retry count is not captured. | Phase order. |
 ## Open questions
 
 - Phase 3 cross-check against Infracost needs an Infracost API key, which only the owner can create.
+
+- Phase 4's done-when check (18 of 20 golden interviews) needs `ANTHROPIC_API_KEY` and has not run.
+  Run `python evals/run.py --live`. It calls the model, so it costs money.
+
+- Before the first external user, confirm the provider's data retention terms and inference region
+  (brief section 17).
 
 - `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention
   period when the Privacy Act mapping is done (NFR-16).

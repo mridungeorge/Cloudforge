@@ -7,13 +7,15 @@ locked yet (needed for NFR-17).
 |------|---------|------|
 | Python | 3.12 | |
 | FastAPI | 0.165.0 | |
+| anthropic | 2.16.0 | |
+| LangGraph | 1.2.25 | |
 | Pydantic | 2.14.4 | |
 | PyYAML | 6.0.4 | |
 | Uvicorn | 0.55.0 | |
 | pytest | 9.2.0 | |
 | ruff | 0.17.6 | |
 | mypy | 2.4.1 | |
-| jsonschema | 4.26.0 | dev only |
+| jsonschema | 4.26.0 | |
 | httpx | 0.29.0 | dev only; Starlette's test client warns that it wants `httpx2` |
 | pre-commit | 4.7.0 | |
 | PostgreSQL image | `postgres:17-alpine` | tag only, not pinned by digest |
@@ -27,7 +29,12 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.3.0 | `packages/catalog/VERSION` |
+| Catalog | 0.4.0 | `packages/catalog/VERSION` |
+
+## Models (`config/llm.yaml`)
+
+`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. Prompt: `architect_turn.v1`.
+Not yet confirmed against the Models API: no credentials here.
 
 ## Sandbox image (`sandbox/Dockerfile`)
 

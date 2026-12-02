@@ -24,8 +24,10 @@ import {
   toFlow,
   type CanvasNode,
 } from "@/lib/graph";
+import { ChatPanel } from "./ChatPanel";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
+import { Summary } from "./Summary";
 
 const DRAG_TYPE = "application/cloudforge-kind";
 
@@ -266,6 +268,24 @@ function Canvas({ projectId }: { projectId: string }) {
     download(url, `${latest.current!.name}.${format}`);
   };
 
+  /** Show what the architect saved, placing only the nodes that have no position yet. */
+  const refreshAfterChat = useCallback(
+    () =>
+      run(async () => {
+        const next = await api.getProject(projectId);
+        show(next);
+        const unplaced = (next.ir.nodes ?? []).filter((n) => !next.layout[n.id]);
+        if (!unplaced.length) return;
+        const auto = await autoLayout(next.ir, kinds);
+        const fresh = Object.keys(next.layout).length === 0;
+        await saveLayout(
+          fresh ? auto : Object.fromEntries(unplaced.map((n) => [n.id, auto[n.id]])),
+        );
+        requestAnimationFrame(() => flow.fitView());
+      }),
+    [projectId, run, show, saveLayout, kinds, flow],
+  );
+
   if (!state || !catalog) {
     return <p className="p-8">{error || "Loading…"}</p>;
   }
@@ -318,7 +338,14 @@ function Canvas({ projectId }: { projectId: string }) {
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
+      <Summary ir={state.ir} onOps={(ops) => edit(ops)} />
       <div className="flex min-h-0 flex-1">
+        <ChatPanel
+          projectId={projectId}
+          version={state.version}
+          onChanged={refreshAfterChat}
+          onReject={() => history("undo")}
+        />
         <nav aria-label="Palette" className="w-48 shrink-0 overflow-y-auto border-r bg-white p-3">
           <p className="mb-2 text-xs text-slate-500">Drag onto the canvas, or press Enter.</p>
           {groups.map((group) => (

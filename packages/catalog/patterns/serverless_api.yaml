@@ -1,0 +1,23 @@
+id: serverless_api
+title: Serverless API
+summary: API gateway, functions, NoSQL database, queue with a worker, and a secrets store.
+use_when: An API with spiky or low traffic and a small team that does not want to run servers.
+avoid_when: Requests run for many minutes, or traffic is high and steady enough that containers cost less.
+nodes:
+  - {id: api, kind: api_gateway, name: API}
+  - {id: handler, kind: function, name: Handler}
+  - {id: worker, kind: function, name: Worker}
+  - {id: table, kind: nosql_database, name: Table}
+  - {id: jobs, kind: queue, name: Jobs}
+  - {id: config, kind: secrets, name: Secrets}
+  - {id: backups, kind: backup_policy, name: Backups}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges:
+  - {from: internet, to: api, protocol: https, port: 443, exposure: public}
+  - {from: api, to: handler, protocol: https, port: 443}
+  - {from: handler, to: table, protocol: https, port: 443}
+  - {from: handler, to: jobs, protocol: https, port: 443}
+  - {from: handler, to: config, protocol: https, port: 443}
+  - {from: jobs, to: worker, protocol: https, port: 443}
+  - {from: worker, to: table, protocol: https, port: 443}
+  - {from: backups, to: table, protocol: https, port: 443}

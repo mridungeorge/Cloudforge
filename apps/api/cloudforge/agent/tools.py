@@ -1,0 +1,513 @@
+"""Tool schemas and their server-side execution.
+
+Schemas are strict with every parameter required, so "no change" is an empty string or list.
+Props travel as key/value strings and are typed here against the kind's catalog entry.
+"""
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from jsonschema import Draft202012Validator
+
+from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
+from cloudforge.availability.engine import Availability
+from cloudforge.catalog.loader import Catalog
+from cloudforge.engines_api import price_book
+from cloudforge.ir.models import ArchitectureIR
+from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
+from cloudforge.pricing.engine import Estimate
+from cloudforge.review.engine import Review, evaluate_design
+
+CLOUDS = ["aws", "azure", "gcp"]
+REQUIREMENT_KEYS = (
+    "workload_type (web|web_api|batch|data_pipeline|internal_tool), users_peak_concurrent, "
+    "requests_per_second_peak, data_size_gb, availability_target_pct, rto_minutes, rpo_minutes, "
+    "data_classification (public|internal|confidential|restricted), compliance (JSON list of ids), "
+    "data_residency, budget_monthly_usd, team_ops_maturity (solo|small_team|platform_team), "
+    "priorities (JSON list)"
+)
+
+_STRING = {"type": "string"}
+
+
+def _object(**properties: Any) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def _pairs(description: str) -> dict[str, Any]:
+    return {
+        "type": "array",
+        "description": description,
+        "items": _object(key=_STRING, value=_STRING),
+    }
+
+
+def _text(description: str) -> dict[str, Any]:
+    return {"type": "string", "description": description}
+
+
+def _tool(
+    name: str,
+    description: str,
+    schema: dict[str, Any],
+    examples: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    tool = {"name": name, "description": description, "strict": True, "input_schema": schema}
+    if examples:
+        tool["input_examples"] = examples
+    return tool
+
+
+def tool_definitions() -> list[dict[str, Any]]:
+    """Fixed order and content: the whole list sits in the prompt cache."""
+    cloud = _object(cloud={"type": "string", "enum": CLOUDS})
+    return [
+        _tool(
+            "ir_set_requirements",
+            "Record what the user needs. Use it as soon as an interview answer gives a "
+            "requirement, before designing. Do not use it for region or zones. Returns the "
+            f"full requirements. Keys: {REQUIREMENT_KEYS}.",
+            _object(patch=_pairs("Requirement keys to set; the value 'null' clears one.")),
+        ),
+        _tool(
+            "ir_set_placement",
+            "Set where the design runs. Use it for primary_region, zones (1 to 3), dr_region "
+            "and dr_strategy (backup_restore|pilot_light|warm_standby|active_active). Do not "
+            "use it for requirements. Returns the full placement.",
+            _object(patch=_pairs("Placement keys to set; the value 'null' clears one.")),
+        ),
+        _tool(
+            "ir_add_node",
+            "Add one component to the design. Use catalog_search first if unsure of the kind, "
+            "its props or where it may sit. Do not use it to change an existing component. "
+            "Returns the new node id.",
+            _object(
+                id=_text("Short snake_case id, or an empty string to generate one."),
+                kind=_text("A catalog kind."),
+                name=_text("Display name."),
+                parent=_text("Id of the containing node, or an empty string for the top level."),
+                props=_pairs("Props that differ from the catalog defaults."),
+            ),
+            [
+                {
+                    "id": "api",
+                    "kind": "container_service",
+                    "name": "API",
+                    "parent": "app",
+                    "props": [{"key": "min_instances", "value": "2"}],
+                }
+            ],
+        ),
+        _tool(
+            "ir_update_node",
+            "Change an existing component. Use it for names, containment, props and usage "
+            "assumptions such as traffic or storage. Do not use it to change a node's kind; "
+            "remove and add instead. Returns the node after the change.",
+            _object(
+                id=_text("The node to change."),
+                name=_text("New name, or an empty string to keep it."),
+                parent=_text("New parent id, 'none' for top level, or an empty string to keep."),
+                props=_pairs("Props to set; the value 'null' restores the default."),
+                usage=_pairs("Usage assumptions to set; the value 'null' restores the default."),
+            ),
+        ),
+        _tool(
+            "ir_remove_node",
+            "Remove a component, everything inside it and its connections. Use it when a "
+            "component is not needed. Do not use it to move a node; use ir_update_node. "
+            "Returns the ids removed.",
+            _object(id=_text("The node to remove.")),
+        ),
+        _tool(
+            "ir_connect",
+            "Connect two components, replacing any connection between them. Use 'internet' as "
+            "the source for traffic from public clients, which must be public exposure. Do not "
+            "use it for containment. Returns the connection, or why the catalog forbids it.",
+            _object(
+                source=_text("Calling node id, or 'internet'."),
+                target=_text("Called node id."),
+                protocol={"type": "string", "enum": ["https", "http", "tcp", "udp", "grpc"]},
+                port={"type": "integer"},
+                exposure={"type": "string", "enum": ["public", "private"]},
+                data_gb_month={
+                    "type": "number",
+                    "description": "Monthly data over this link in GB, or 0 if unknown.",
+                },
+            ),
+            [
+                {
+                    "source": "alb",
+                    "target": "api",
+                    "protocol": "https",
+                    "port": 443,
+                    "exposure": "private",
+                    "data_gb_month": 50,
+                }
+            ],
+        ),
+        _tool(
+            "ir_disconnect",
+            "Remove one connection. Use it when two components should no longer talk. Do not "
+            "use it before ir_connect, which already replaces. Returns confirmation.",
+            _object(source=_STRING, target=_STRING),
+        ),
+        _tool(
+            "ir_record_decision",
+            "Record a design decision with its reason. Use it for each significant choice, each "
+            "default you assumed and anything outside the catalog (choice 'open'). Do not record "
+            "trivial settings. Returns the decision id.",
+            _object(
+                topic=_STRING,
+                choice=_STRING,
+                why=_STRING,
+                alternatives={"type": "array", "items": _STRING},
+            ),
+        ),
+        _tool(
+            "ir_apply_pattern",
+            "Add a reference pattern as a starting design. Use it when a pattern fits the "
+            "workload, then adjust nodes. Do not apply a pattern the design already has. "
+            "Patterns: three_tier_web, serverless_api, container_platform, event_pipeline, "
+            "data_lake, static_site, hub_and_spoke. Returns the node ids added.",
+            _object(
+                pattern_id=_STRING,
+                params=_pairs("Prop overrides as node_id.prop, for example dns.domain."),
+            ),
+            [{"pattern_id": "static_site", "params": [{"key": "dns.domain", "value": "x.com"}]}],
+        ),
+        _tool(
+            "engine_get_review",
+            "Run the review rules on the current design. Use it after every design change and "
+            "before calling a design ready. It does not change anything. Returns counts and the "
+            "findings, most severe first.",
+            _object(),
+        ),
+        _tool(
+            "engine_get_cost",
+            "Get the monthly list-price estimate for one cloud. Use it after design changes and "
+            "whenever the user asks about money; never state a price from memory. It does not "
+            "change anything. Returns totals, the largest lines and anything unpriced.",
+            cloud,
+        ),
+        _tool(
+            "engine_get_availability",
+            "Get composite availability, recovery checks and the cheapest improvement for one "
+            "cloud. Use it after design changes; never state an SLA from memory. It does not "
+            "change anything. Returns the figures with whether the targets are met.",
+            cloud,
+        ),
+        _tool(
+            "engine_compare_clouds",
+            "Compare cost, availability and findings across clouds. Use it when the user asks "
+            "which cloud to choose. It does not change anything. Returns one summary per cloud, "
+            "marking clouds that are not yet supported.",
+            _object(),
+        ),
+        _tool(
+            "catalog_search",
+            "Find component kinds and reference patterns. Use it before adding a kind you have "
+            "not used in this conversation. It is the only source of what can be designed. "
+            "Returns matching kinds with props, placement rules and allowed connections.",
+            _object(query=_text("Words describing the need, such as 'postgres database'.")),
+        ),
+    ]
+
+
+_SCHEMAS = {t["name"]: Draft202012Validator(t["input_schema"]) for t in tool_definitions()}
+
+
+@dataclass
+class ToolResult:
+    content: str
+    is_error: bool = False
+
+
+class ToolError(Exception):
+    pass
+
+
+def _value(raw: str) -> Any:
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return raw
+
+
+def _typed(pairs: list[dict[str, str]], specs: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep string fields as written; parse everything else."""
+    out = {}
+    for pair in pairs:
+        key, raw = pair["key"], pair["value"]
+        spec = specs.get(key)
+        keep = spec is not None and spec.type in ("string", "cidr") and raw != "null"
+        out[key] = raw if keep else _value(raw)
+    return out
+
+
+class Workspace:
+    """The design as the agent sees it during one turn, with the operations it has made."""
+
+    def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
+        self.ir = ir
+        self.catalog = catalog
+        self.ops: list[Op] = []
+        self.calls: list[str] = []
+        self.calls_valid: list[bool] = []
+
+    def run(self, name: str, tool_input: Any) -> ToolResult:
+        self.calls.append(name)
+        try:
+            schema = _SCHEMAS.get(name)
+            if schema is None:
+                raise ToolError(f"there is no tool '{name}'")
+            problems = [e.message for e in schema.iter_errors(tool_input)]
+            if problems:
+                raise ToolError(f"input does not match the tool schema: {'; '.join(problems[:3])}")
+        except ToolError as error:
+            self.calls_valid.append(False)
+            return ToolResult(json.dumps({"error": str(error)}), is_error=True)
+        self.calls_valid.append(True)
+        handler: Callable[[dict[str, Any]], dict[str, Any]] = getattr(self, f"_{name}")
+        try:
+            return ToolResult(json.dumps(handler(tool_input), default=str, separators=(",", ":")))
+        except (OpError, PatternError) as error:
+            message = "; ".join(i.message for i in error.issues)
+        except ToolError as error:
+            message = str(error)
+        return ToolResult(
+            json.dumps({"error": message, "fix": "correct the input and call again"}),
+            is_error=True,
+        )
+
+    def _apply(self, ops: list[Op]) -> None:
+        self.ir = apply_ops(self.ir, ops, self.catalog)
+        self.ops += ops
+
+    def _op(self, **op: Any) -> None:
+        self._apply(OpList.validate_python([op]) if op else [])
+
+    def _kind(self, node_id: str) -> str:
+        node = next((n for n in self.ir.nodes if n.id == node_id), None)
+        if node is None:
+            raise ToolError(f"there is no node '{node_id}'")
+        return node.kind
+
+    def _specs(self, kind: str, part: str) -> Mapping[str, Any]:
+        entry = self.catalog.kinds.get(kind)
+        return getattr(entry, part) if entry else {}
+
+    # -- edits
+
+    def _ir_set_requirements(self, given: dict[str, Any]) -> dict[str, Any]:
+        patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._op(op="set_requirements", patch=patch)
+        return {"requirements": self.ir.requirements.model_dump(mode="json", exclude_none=True)}
+
+    def _ir_set_placement(self, given: dict[str, Any]) -> dict[str, Any]:
+        patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._op(op="set_placement", patch=patch)
+        return {"placement": self.ir.placement.model_dump(mode="json")}
+
+    def _ir_add_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        before = {n.id for n in self.ir.nodes}
+        self._op(
+            op="add_node",
+            id=given["id"] or None,
+            kind=given["kind"],
+            name=given["name"],
+            parent=given["parent"] or None,
+            props=_typed(given["props"], self._specs(given["kind"], "props")),
+        )
+        return {"added": next(n.id for n in self.ir.nodes if n.id not in before)}
+
+    def _ir_update_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        node_id = given["id"]
+        kind = self._kind(node_id)
+        op: dict[str, Any] = {
+            "op": "update_node",
+            "id": node_id,
+            "props": _typed(given["props"], self._specs(kind, "props")),
+            "usage": _typed(given["usage"], self._specs(kind, "usage")),
+        }
+        if given["name"]:
+            op["name"] = given["name"]
+        if given["parent"]:
+            op["parent"] = None if given["parent"] == "none" else given["parent"]
+        self._op(**op)
+        node = next(n for n in self.ir.nodes if n.id == node_id)
+        return {"node": node.model_dump(mode="json", exclude={"overrides"})}
+
+    def _ir_remove_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        before = {n.id for n in self.ir.nodes}
+        self._op(op="remove_node", id=given["id"])
+        return {"removed": sorted(before - {n.id for n in self.ir.nodes})}
+
+    def _ir_connect(self, given: dict[str, Any]) -> dict[str, Any]:
+        edge = {
+            "op": "connect",
+            "from": given["source"],
+            "to": given["target"],
+            "protocol": given["protocol"],
+            "port": given["port"],
+            "exposure": given["exposure"],
+            "data_gb_month": given["data_gb_month"] or None,
+        }
+        self._op(**edge)
+        return {"connected": [given["source"], given["target"]]}
+
+    def _ir_disconnect(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._op(**{"op": "disconnect", "from": given["source"], "to": given["target"]})
+        return {"disconnected": [given["source"], given["target"]]}
+
+    def _ir_record_decision(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._op(op="record_decision", **given)
+        return {"decision": self.ir.decisions[-1].id}
+
+    def _ir_apply_pattern(self, given: dict[str, Any]) -> dict[str, Any]:
+        params = {p["key"]: _value(p["value"]) for p in given["params"]}
+        before = {n.id for n in self.ir.nodes}
+        self._apply(pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
+        return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
+
+    # -- engines (read only)
+
+    def evaluate(self) -> tuple[Estimate | None, Availability, Review]:
+        return evaluate_design(self.ir, self.catalog, price_book(self.ir, self.catalog))
+
+    def _engine_get_review(self, given: dict[str, Any]) -> dict[str, Any]:
+        _, _, review = self.evaluate()
+        return {
+            "high": review.high,
+            "medium": review.medium,
+            "low": review.low,
+            "findings": [
+                f.model_dump(include={"rule_id", "severity", "node_id", "title", "detail"})
+                for f in review.findings[:25]
+            ],
+            "not_shown": max(0, len(review.findings) - 25),
+        }
+
+    def _unsupported(self, cloud: str) -> dict[str, Any] | None:
+        if cloud == "aws":
+            return None
+        return {"cloud": cloud, "available": False, "reason": "not supported yet"}
+
+    def _engine_get_cost(self, given: dict[str, Any]) -> dict[str, Any]:
+        if missing := self._unsupported(given["cloud"]):
+            return missing
+        cost, _, _ = self.evaluate()
+        if cost is None:
+            return {"available": False, "reason": "no prices are synced for this region"}
+        priced = sorted(
+            (line for line in cost.lines if line.on_demand is not None),
+            key=lambda line: line.on_demand or 0,
+            reverse=True,
+        )
+        return {
+            "cloud": cost.cloud,
+            "region": cost.region,
+            "currency": cost.currency,
+            "label": cost.label,
+            "totals": cost.totals.model_dump(mode="json"),
+            "complete": cost.complete,
+            "unpriced": cost.unavailable,
+            "largest_lines": [
+                {"node": line.node_id, "label": line.label, "on_demand": str(line.on_demand)}
+                for line in priced[:8]
+            ],
+        }
+
+    def _engine_get_availability(self, given: dict[str, Any]) -> dict[str, Any]:
+        if missing := self._unsupported(given["cloud"]):
+            return missing
+        _, result, _ = self.evaluate()
+        change = result.cheapest_change
+        return {
+            "cloud": given["cloud"],
+            "target_pct": result.target_pct,
+            "composite_pct": result.composite_pct,
+            "meets_target": result.meets_target,
+            "downtime_minutes_month": result.downtime_minutes_month,
+            "rto_met": result.rto_met,
+            "recovery": [r.model_dump(mode="json") for r in result.recovery],
+            "single_points_of_failure": result.model_dump(mode="json")["single_points_of_failure"],
+            "cheapest_change": change.model_dump(mode="json", exclude={"ops"}) if change else None,
+            "caveat": result.caveat,
+        }
+
+    def _engine_compare_clouds(self, given: dict[str, Any]) -> dict[str, Any]:
+        cost = self._engine_get_cost({"cloud": "aws"})
+        availability = self._engine_get_availability({"cloud": "aws"})
+        _, _, review = self.evaluate()
+        return {
+            "aws": {
+                "available": True,
+                "monthly": cost.get("totals"),
+                "currency": cost.get("currency"),
+                "composite_pct": availability["composite_pct"],
+                "findings": {"high": review.high, "medium": review.medium, "low": review.low},
+            },
+            "azure": self._unsupported("azure"),
+            "gcp": self._unsupported("gcp"),
+        }
+
+    # -- catalog
+
+    def _catalog_search(self, given: dict[str, Any]) -> dict[str, Any]:
+        words = [w for w in re.findall(r"[a-z0-9]+", given["query"].lower()) if len(w) > 2]
+
+        def score(*texts: str) -> int:
+            haystack = " ".join(texts).lower().replace("_", " ")
+            return sum(w in haystack for w in words)
+
+        kinds = []
+        for entry in self.catalog.kinds.values():
+            props = " ".join(
+                [*entry.props, *(v for s in entry.props.values() for v in (s.enum or []))]
+            )
+            services = " ".join(getattr(entry.clouds, c).service for c in CLOUDS)
+            hits = 2 * score(entry.kind, entry.title) + score(services, props, entry.group)
+            if hits:
+                kinds.append((hits, entry))
+        kinds.sort(key=lambda item: (-item[0], item[1].kind))
+        patterns = [
+            p for p in load_patterns(self.catalog.root).values() if score(p.id, p.title, p.summary)
+        ]
+        result: dict[str, Any] = {
+            "kinds": [
+                {
+                    "kind": e.kind,
+                    "title": e.title,
+                    "aws_service": e.clouds.aws.service,
+                    "parent": [*e.allowed_parents, *(["top level"] if e.allow_root else [])],
+                    "connects_to": e.connects_to,
+                    "accepts_public": e.accepts_public,
+                    "props": {
+                        k: s.model_dump(exclude_none=True, exclude={"type"})
+                        for k, s in e.props.items()
+                    },
+                    "usage": list(e.usage),
+                }
+                for _, e in kinds[:6]
+            ],
+            "patterns": [
+                {
+                    "id": p.id,
+                    "summary": p.summary,
+                    "use_when": p.use_when,
+                    "avoid_when": p.avoid_when,
+                }
+                for p in patterns[:3]
+            ],
+        }
+        if not kinds and not patterns:
+            result["note"] = "nothing matches; record it as an open decision"
+        return result

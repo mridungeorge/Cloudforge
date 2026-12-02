@@ -1,0 +1,15 @@
+id: hub_and_spoke
+title: Hub network
+summary: The shared hub of a hub-and-spoke layout, with subnet tiers, controlled egress and firewall rules.
+use_when: Starting a network that several workloads will share.
+avoid_when: Separate spoke networks are required now; the v1 catalog has no peering or transit component.
+open_decision: Spoke networks and transit are not among the v1 components, so they must be built outside CloudForge.
+nodes:
+  - {id: net, kind: network, name: Network}
+  - {id: public, kind: subnet_tier, name: Public, parent: net, props: {tier: public}}
+  - {id: app, kind: subnet_tier, name: App, parent: net, props: {tier: private}}
+  - {id: data, kind: subnet_tier, name: Data, parent: net, props: {tier: data}}
+  - {id: nat, kind: nat_egress, name: NAT, parent: public}
+  - {id: firewall, kind: firewall_rules, name: Firewall, parent: net}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges: []

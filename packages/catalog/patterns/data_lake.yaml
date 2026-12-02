@@ -1,0 +1,16 @@
+id: data_lake
+title: Data lake
+summary: Producers upload raw files and queue a job; a function reads the raw bucket and writes curated output to a second one.
+use_when: Batch or file-based ingestion where the raw data should be kept and reprocessed.
+avoid_when: You need interactive SQL or a warehouse; the v1 catalog has no query engine.
+nodes:
+  - {id: raw, kind: object_storage, name: Raw}
+  - {id: jobs, kind: queue, name: Jobs}
+  - {id: transform, kind: function, name: Transform}
+  - {id: curated, kind: object_storage, name: Curated}
+  - {id: data_key, kind: kms_key, name: Data key}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges:
+  - {from: jobs, to: transform, protocol: https, port: 443}
+  - {from: transform, to: raw, protocol: https, port: 443}
+  - {from: transform, to: curated, protocol: https, port: 443}

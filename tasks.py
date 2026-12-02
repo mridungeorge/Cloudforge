@@ -122,11 +122,13 @@ def snapshots() -> None:
     update(load_catalog(ROOT / "packages" / "catalog"))
 
 
-def _later(phase: int) -> Callable[[], None]:
-    def task() -> None:
-        raise SystemExit(f"not built yet: arrives in phase {phase} (brief section 22)")
+def evals() -> None:
+    """Golden interviews: live when credentials exist, otherwise the offline harness check."""
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.llm.client import credentials_available
 
-    return task
+    flags = ["--live"] if credentials_available() else []
+    run(PY, "evals/run.py", *flags)
 
 
 TASKS: dict[str, Callable[[], None]] = {
@@ -138,7 +140,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "sandbox-build": sandbox_build,
     "golden": golden,
     "snapshots": snapshots,
-    "evals": _later(4),
+    "evals": evals,
 }
 
 if __name__ == "__main__":

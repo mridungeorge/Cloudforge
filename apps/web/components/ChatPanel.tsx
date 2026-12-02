@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { chatHistory, chatStatus, sendMessage, type ChatMessage } from "@/lib/chat";
+
+interface Turn {
+  changes: string[];
+  versionAfter: number;
+  cost: string;
+  fallback: boolean;
+}
+
+export function ChatPanel({
+  projectId,
+  version,
+  onChanged,
+  onReject,
+}: {
+  projectId: string;
+  version: number;
+  onChanged: () => void;
+  onReject: () => void;
+}) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<string | null>(null);
+  const [activity, setActivity] = useState("");
+  const [turn, setTurn] = useState<Turn | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatStatus().then(
+      (s) => setUnavailable(s.available ? null : s.reason),
+      () => setUnavailable("Chat is unavailable: the API cannot be reached."),
+    );
+    chatHistory(projectId).then(setMessages, () => {});
+  }, [projectId]);
+
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, which React would treat as cleanup.
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages, reply]);
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const message = draft.trim();
+    if (!message || reply !== null) return;
+    setDraft("");
+    setError("");
+    setTurn(null);
+    setMessages((m) => [...m, { author: "user", text: message }]);
+    let text = "";
+    setReply("");
+    try {
+      await sendMessage(projectId, message, (e) => {
+        if (e.type === "text") setReply((text += e.delta));
+        else if (e.type === "reset") setReply((text = ""));
+        else if (e.type === "tool") setActivity(e.name.replace(/_/g, " "));
+        else if (e.type === "error") setError(e.message);
+        else {
+          setTurn({
+            changes: e.changes,
+            versionAfter: e.version_after,
+            cost: e.cost_usd,
+            fallback: e.fallback,
+          });
+          if (e.version_after !== e.version_before) onChanged();
+        }
+      });
+    } catch (e) {
+      setError((e as Error).message);
+      setDraft(message);
+    }
+    if (text) setMessages((m) => [...m, { author: "assistant", text }]);
+    setReply(null);
+    setActivity("");
+  };
+
+  return (
+    <section aria-label="Architect chat" className="flex w-80 shrink-0 flex-col border-r bg-white">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite">
+        {messages.length === 0 && reply === null && (
+          <p className="text-slate-500">Describe what you need and the architect will ask.</p>
+        )}
+        {messages.map((m, i) => (
+          <p
+            key={i}
+            className={`whitespace-pre-wrap rounded p-2 ${m.author === "user" ? "bg-slate-100" : ""}`}
+          >
+            <span className="sr-only">{m.author === "user" ? "You: " : "Architect: "}</span>
+            {m.text}
+          </p>
+        ))}
+        {reply !== null && <p className="whitespace-pre-wrap p-2">{reply || "Thinking…"}</p>}
+        {activity && <p className="text-xs text-slate-500">Running {activity}…</p>}
+        {turn && turn.changes.length > 0 && (
+          <div className="rounded border p-2" data-testid="turn-changes">
+            <h3 className="font-semibold">Changed in this reply</h3>
+            <ul className="list-disc pl-4 text-xs">
+              {turn.changes.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+            <button
+              className="btn mt-2"
+              disabled={turn.versionAfter !== version}
+              onClick={() => {
+                onReject();
+                setTurn(null);
+              }}
+            >
+              Reject these changes
+            </button>
+          </div>
+        )}
+        {turn && (
+          <p className="text-xs text-slate-500">
+            Model cost USD {turn.cost}
+            {turn.fallback ? " · answered by the fallback model" : ""}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="rounded bg-red-50 p-2 text-red-800">
+            {error}
+          </p>
+        )}
+        <div ref={end} />
+      </div>
+      {unavailable ? (
+        <p role="status" className="border-t p-3 text-sm text-slate-600">
+          {unavailable}
+        </p>
+      ) : (
+        <form onSubmit={send} className="border-t p-2">
+          <label htmlFor="chat-input" className="sr-only">
+            Message the architect
+          </label>
+          <textarea
+            id="chat-input"
+            className="field h-20 resize-none"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) send(e);
+            }}
+          />
+          <button className="btn-primary mt-1" disabled={reply !== null || !draft.trim()}>
+            Send
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}

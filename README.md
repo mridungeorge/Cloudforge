@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. There is no agent or sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. There is no sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -23,6 +23,15 @@ cd apps/web; pnpm install; pnpm dev      # UI on http://localhost:3000
 
 Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 
+## Chat
+
+Set `ANTHROPIC_API_KEY` in the shell that runs the API. Without it the chat panel says it is
+unavailable and everything else works. Model settings and budgets are in `config/llm.yaml`;
+prompts are in `prompts/`.
+
+`python tasks.py evals` runs the golden interviews: live when credentials are set (this costs
+money), otherwise an offline replay that tests the harness and says nothing about the model.
+
 ## Commands
 
 `make <target>` and `python tasks.py <target>` do the same thing.
@@ -36,6 +45,7 @@ Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 | `sandbox-build` | Build the toolchain image (needs Docker and network) |
 | `golden` | Generate the golden designs and validate them in the sandbox |
 | `snapshots` | Rewrite the generated-file snapshots |
+| `evals` | Golden interviews (see Chat) |
 | `db-test` | Apply migrations and RLS checks in a throwaway Postgres (needs Docker) |
 
 ## API
@@ -48,6 +58,9 @@ Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 | `POST /v1/ir/validate` | Graph and catalog rules, with the node behind each issue |
 | `GET /v1/catalog` | Kinds, regions and catalog version |
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
+| `/v1/projects/...` | Create, edit by operations, undo, redo, layouts |
+| `GET /v1/chat/status` | Whether chat is available |
+| `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
 
 The API has no authentication yet (Phase 7). Run it locally only.
 
@@ -63,7 +76,9 @@ USD, excluding tax, support plans and negotiated discounts.
 apps/api            IR models, validator, catalog loader, API, tests
 apps/web            Next.js canvas; schema/ holds the IR JSON Schema
 apps/workers        price sync
-packages/catalog    kinds, regions, sizes, Terraform modules, policies
+packages/catalog    kinds, regions, sizes, Terraform modules, policies, patterns, prices, rules
+config, prompts     model settings and versioned prompts
+evals               golden interviews, graders, scripted model
 sandbox             toolchain image and pipeline script
 supabase            migrations and database tests
 ```

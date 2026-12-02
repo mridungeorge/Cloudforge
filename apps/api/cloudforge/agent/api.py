@@ -1,0 +1,220 @@
+"""Chat routes: one streamed turn at a time per project, saved as one version."""
+
+import json
+import logging
+import queue
+import threading
+import uuid
+from collections.abc import Iterator
+from functools import lru_cache
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from cloudforge.agent.context import load_prompt
+from cloudforge.agent.graph import TASK, TurnResult, run_turn
+from cloudforge.catalog.loader import Catalog
+from cloudforge.deps import CatalogDep
+from cloudforge.ir.ops import OpError, apply_ops
+from cloudforge.llm.client import LLMClient, credentials_available
+from cloudforge.llm.config import load_config
+from cloudforge.projects import StoreDep
+from cloudforge.store import Conflict, NotFound, ProjectState, Store
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/v1")
+NO_CREDENTIALS = (
+    "Chat is unavailable: set ANTHROPIC_API_KEY for the API process. "
+    "The canvas and the engines work without it."
+)
+_busy: set[str] = set()
+_lock = threading.Lock()
+_MOVED = "The design changed during this turn, so nothing was saved"
+
+
+@lru_cache
+def _client() -> LLMClient:
+    return LLMClient(load_config())
+
+
+def get_llm() -> LLMClient | None:
+    return _client() if credentials_available() else None
+
+
+LLMDep = Annotated[LLMClient | None, Depends(get_llm)]
+
+
+class ChatStatus(BaseModel):
+    available: bool
+    reason: str | None = None
+
+
+class ChatMessage(BaseModel):
+    author: str
+    text: str
+    version_before: int | None
+    version_after: int | None
+    created_at: str
+
+
+class NewMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(min_length=1, max_length=40_000)
+
+
+@router.get("/chat/status")
+def chat_status(llm: LLMDep) -> ChatStatus:
+    return ChatStatus(available=llm is not None, reason=None if llm else NO_CREDENTIALS)
+
+
+@router.get("/projects/{project_id}/chat")
+def chat_history(project_id: str, store: StoreDep) -> list[ChatMessage]:
+    try:
+        return [ChatMessage(**row) for row in store.messages(project_id)]
+    except NotFound as error:
+        raise HTTPException(404, f"not found: {error}") from error
+
+
+def _save(
+    store: Store, catalog: Catalog, start: ProjectState, result: TurnResult
+) -> tuple[int, str | None]:
+    """Append the turn as one version, replaying it if the canvas moved on meanwhile."""
+    if not result.ops:
+        return start.version, None
+    try:
+        return store.append(start.id, start.version, result.ir).version, None
+    except Conflict:
+        head = store.get(start.id)
+        try:
+            ir = apply_ops(head.ir, result.ops, catalog)
+            return store.append(start.id, head.version, ir).version, None
+        except (OpError, Conflict) as error:
+            return (
+                head.version,
+                f"{_MOVED}: {error}",
+            )
+
+
+def _work(
+    llm: LLMClient,
+    store: Store,
+    catalog: Catalog,
+    start: ProjectState,
+    message: str,
+    events: "queue.Queue[dict[str, Any] | None]",
+    remaining: Any,
+) -> None:
+    trace = uuid.uuid4().hex
+    try:
+        history = [(m["author"], m["text"]) for m in store.messages(start.id)]
+        store.add_message(start.id, "user", message, trace, start.version, start.version)
+        result = run_turn(
+            llm, catalog, start.ir, history, message, emit=events.put, spend_limit=remaining
+        )
+        version, problem = _save(store, catalog, start, result)
+        text = result.text + (f"\n\n{problem}" if problem else "")
+        store.add_message(start.id, "assistant", text, trace, start.version, version)
+        _, prompt_version = load_prompt(TASK)
+        tool_calls = [
+            {"name": n, "valid": v}
+            for n, v in zip(result.tool_calls, result.tool_calls_valid, strict=True)
+        ]
+        failed_cost = result.cost_usd - sum(c.cost_usd for c in result.calls)
+        rows: list[dict[str, Any]] = [
+            {
+                "model": c.model,
+                "input_tokens": c.input_tokens,
+                "output_tokens": c.output_tokens,
+                "cache_read_tokens": c.cache_read_tokens,
+                "cache_write_tokens": c.cache_write_tokens,
+                "cost_usd": str(c.cost_usd),
+                "first_token_ms": c.first_token_ms,
+                "total_ms": c.total_ms,
+                "stop_reason": c.stop_reason,
+                "used_fallback": c.used_fallback,
+            }
+            for c in result.calls
+        ]
+        if result.stopped in ("refusal", "max_tokens", "unavailable", "auth", "error"):
+            rows.append(
+                {
+                    "model": llm.config.tasks[TASK].model,
+                    "cost_usd": str(failed_cost),
+                    "stop_reason": result.stopped,
+                }
+            )
+        for index, row in enumerate(rows):
+            store.add_llm_call(
+                start.id,
+                row
+                | {
+                    "trace_id": trace,
+                    "task": TASK,
+                    "prompt_version": prompt_version,
+                    "ir_version_before": start.version,
+                    "ir_version_after": version,
+                    "tool_calls": tool_calls if index == 0 else [],
+                },
+            )
+        if problem:
+            events.put({"type": "text", "delta": f"\n\n{problem}"})
+        events.put(
+            {
+                "type": "done",
+                "version_before": start.version,
+                "version_after": version,
+                "changes": result.changes if not problem else [],
+                "cost_usd": str(result.cost_usd),
+                "stopped": result.stopped,
+                "fallback": any(c.used_fallback for c in result.calls),
+                "model": result.calls[-1].model if result.calls else None,
+            }
+        )
+    except Exception:
+        log.exception("chat turn %s failed", trace)
+        events.put({"type": "error", "message": "The turn failed. The design is unchanged."})
+    finally:
+        with _lock:
+            _busy.discard(start.id)
+        events.put(None)
+
+
+def _stream(events: "queue.Queue[dict[str, Any] | None]") -> Iterator[str]:
+    while (event := events.get()) is not None:
+        yield f"data: {json.dumps(event)}\n\n"
+
+
+@router.post("/projects/{project_id}/chat")
+def chat(
+    project_id: str, body: NewMessage, store: StoreDep, catalog: CatalogDep, llm: LLMDep
+) -> StreamingResponse:
+    try:
+        start = store.get(project_id)
+    except NotFound as error:
+        raise HTTPException(404, f"not found: {error}") from error
+    if llm is None:
+        raise HTTPException(503, NO_CREDENTIALS)
+    budget = llm.config.budgets.per_project_month_usd
+    remaining = budget - store.month_spend(project_id)
+    if remaining <= 0:
+        raise HTTPException(
+            429, f"Chat is paused: this project used its USD {budget} model budget this month."
+        )
+    with _lock:
+        if project_id in _busy:
+            raise HTTPException(409, "a reply is still being written for this project")
+        _busy.add(project_id)
+    events: queue.Queue[dict[str, Any] | None] = queue.Queue()
+    # The turn finishes and is saved even if the browser goes away.
+    threading.Thread(
+        target=_work,
+        args=(llm, store, catalog, start, body.message, events, remaining),
+        daemon=True,
+    ).start()
+    return StreamingResponse(
+        _stream(events),
+        media_type="text/event-stream",
+        headers={"cache-control": "no-cache, no-transform"},
+    )

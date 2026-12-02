@@ -1,0 +1,13 @@
+id: static_site
+title: Static site
+summary: A static site served through a CDN with its own DNS zone.
+use_when: Documentation, marketing or single-page application files with no server-side code.
+avoid_when: Pages are rendered per request.
+nodes:
+  - {id: dns, kind: dns_zone, name: DNS}
+  - {id: cdn, kind: cdn, name: CDN}
+  - {id: site, kind: static_site, name: Site}
+edges:
+  - {from: internet, to: cdn, protocol: https, port: 443, exposure: public}
+  - {from: dns, to: cdn, protocol: https, port: 443}
+  - {from: cdn, to: site, protocol: https, port: 443}

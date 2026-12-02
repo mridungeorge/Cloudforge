@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +37,59 @@ create table if not exists versions (
 create trigger if not exists versions_immutable
   before update of project_id, version, parent, document on versions
   begin select raise(abort, 'versions are immutable'); end;
+create table if not exists chat_messages (
+  id integer primary key autoincrement,
+  project_id text not null references projects (id) on delete cascade,
+  author text not null check (author in ('user', 'assistant')),
+  text text not null,
+  trace_id text not null,
+  version_before integer,
+  version_after integer,
+  created_at text not null
+);
+create table if not exists llm_calls (
+  id integer primary key autoincrement,
+  project_id text not null references projects (id) on delete cascade,
+  trace_id text not null,
+  task text not null,
+  model text not null,
+  prompt_version text not null default '',
+  ir_version_before integer,
+  ir_version_after integer,
+  input_tokens integer not null default 0,
+  output_tokens integer not null default 0,
+  cache_read_tokens integer not null default 0,
+  cache_write_tokens integer not null default 0,
+  cost_usd text not null default '0',
+  first_token_ms integer,
+  total_ms integer,
+  stop_reason text,
+  tool_calls text not null default '[]',
+  used_fallback integer not null default 0,
+  created_at text not null
+);
 """
+
+_CALL_COLUMNS = frozenset(
+    {
+        "trace_id",
+        "task",
+        "model",
+        "prompt_version",
+        "ir_version_before",
+        "ir_version_after",
+        "input_tokens",
+        "output_tokens",
+        "cache_read_tokens",
+        "cache_write_tokens",
+        "cost_usd",
+        "first_token_ms",
+        "total_ms",
+        "stop_reason",
+        "tool_calls",
+        "used_fallback",
+    }
+)
 
 
 class NotFound(Exception):
@@ -204,3 +257,58 @@ class Store:
             ).rowcount
             if not changed:
                 raise NotFound(f"{project_id} version {version}")
+
+    # -- chat history and model call log
+
+    def add_message(
+        self,
+        project_id: str,
+        author: str,
+        text: str,
+        trace_id: str,
+        version_before: int,
+        version_after: int,
+    ) -> None:
+        with self._db(write=True) as db:
+            db.execute(
+                "insert into chat_messages (project_id, author, text, trace_id, version_before, "
+                "version_after, created_at) values (?, ?, ?, ?, ?, ?, ?)",
+                (project_id, author, text, trace_id, version_before, version_after, _now()),
+            )
+
+    def messages(self, project_id: str) -> list[dict[str, Any]]:
+        with self._db() as db:
+            self._project(db, project_id)
+            rows = db.execute(
+                "select author, text, version_before, version_after, created_at "
+                "from chat_messages where project_id = ? order by id",
+                (project_id,),
+            )
+            return [dict(r) for r in rows]
+
+    def add_llm_call(self, project_id: str, call: dict[str, Any]) -> None:
+        if unknown := set(call) - _CALL_COLUMNS:
+            raise ValueError(f"unknown llm_calls columns: {sorted(unknown)}")
+        row = call | {"project_id": project_id, "created_at": _now()}
+        if "tool_calls" in row:
+            row["tool_calls"] = json.dumps(row["tool_calls"])
+        columns = ", ".join(row)
+        marks = ", ".join("?" * len(row))
+        with self._db(write=True) as db:
+            db.execute(f"insert into llm_calls ({columns}) values ({marks})", tuple(row.values()))
+
+    def llm_calls(self, project_id: str) -> list[dict[str, Any]]:
+        with self._db() as db:
+            rows = db.execute(
+                "select * from llm_calls where project_id = ? order by id", (project_id,)
+            )
+            return [dict(r) for r in rows]
+
+    def month_spend(self, project_id: str) -> Decimal:
+        """Model cost this calendar month (UTC)."""
+        with self._db() as db:
+            rows = db.execute(
+                "select cost_usd from llm_calls where project_id = ? and created_at >= ?",
+                (project_id, _now()[:7]),
+            )
+            return sum((Decimal(r["cost_usd"]) for r in rows), Decimal(0))

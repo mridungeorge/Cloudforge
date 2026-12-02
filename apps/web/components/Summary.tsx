@@ -1,0 +1,146 @@
+"use client";
+
+// Cost, availability and findings for the design on screen. Every figure comes from the engines.
+import { useEffect, useState } from "react";
+import type { Op } from "@/lib/api";
+import type { CloudForgeIR } from "@/lib/ir";
+
+interface Line {
+  node_id: string;
+  id: string;
+  label: string;
+  on_demand: string | null;
+  source_url: string | null;
+}
+
+interface Finding {
+  rule_id: string;
+  severity: "high" | "medium" | "low";
+  node_id: string | null;
+  title: string;
+  detail: string;
+  fix: Op[] | null;
+}
+
+interface Evaluation {
+  cost: {
+    currency: string;
+    label: string;
+    complete: boolean;
+    unavailable: string[];
+    totals: { on_demand: string; reserved_1y: string; reserved_3y: string };
+    lines: Line[];
+  } | null;
+  availability: {
+    composite_pct: string | null;
+    target_pct: number | null;
+    meets_target: boolean | null;
+    caveat: string;
+    sla_checked_on: string;
+  };
+  review: { high: number; medium: number; low: number; findings: Finding[] };
+}
+
+export function Summary({ ir, onOps }: { ir: CloudForgeIR; onOps: (ops: Op[]) => void }) {
+  const [result, setResult] = useState<Evaluation | null>(null);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<"cost" | "findings" | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    fetch("/api/v1/engines/evaluate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(ir),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("This design cannot be evaluated yet.");
+        return (await response.json()) as Evaluation;
+      })
+      .then(
+        (body) => current && (setResult(body), setError("")),
+        (e: Error) => current && (setResult(null), setError(e.message)),
+      );
+    return () => {
+      current = false;
+    };
+  }, [ir]);
+
+  if (!result) {
+    return <div className="border-b bg-white px-3 py-1 text-sm text-slate-500">{error || "…"}</div>;
+  }
+  const { cost, availability, review } = result;
+  const toggle = (panel: "cost" | "findings") => setOpen(open === panel ? null : panel);
+
+  return (
+    <div className="border-b bg-white text-sm" data-testid="summary">
+      <div className="flex flex-wrap items-center gap-4 px-3 py-1">
+        <span className="text-slate-500">AWS</span>
+        <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
+          {cost
+            ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`
+            : "No prices for this region"}
+        </button>
+        <span title={availability.caveat}>
+          Availability{" "}
+          {availability.composite_pct === null ? "unknown" : `${availability.composite_pct}%`}
+          {availability.target_pct !== null && ` · target ${availability.target_pct}%`}
+          {availability.meets_target === false && (
+            <strong className="text-red-700"> · not met</strong>
+          )}
+        </span>
+        <button
+          className="underline"
+          aria-expanded={open === "findings"}
+          onClick={() => toggle("findings")}
+        >
+          Findings: {review.high} high, {review.medium} medium, {review.low} low
+        </button>
+      </div>
+      {open === "cost" && cost && (
+        <div className="max-h-56 overflow-y-auto border-t px-3 py-2">
+          <p className="text-xs text-slate-500">
+            {cost.label}. One year reserved {cost.currency} {cost.totals.reserved_1y}, three years{" "}
+            {cost.currency} {cost.totals.reserved_3y}.
+          </p>
+          <table className="w-full">
+            <tbody>
+              {cost.lines.map((line, i) => (
+                <tr key={i} className="border-t">
+                  <td>{line.node_id}</td>
+                  <td>{line.label}</td>
+                  <td className="text-right">{line.on_demand ?? "price unavailable"}</td>
+                  <td className="pl-2">
+                    {line.source_url && (
+                      <a className="underline" href={line.source_url} rel="noreferrer">
+                        source
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {open === "findings" && (
+        <ul className="max-h-56 overflow-y-auto border-t px-3 py-2">
+          {review.findings.map((f, i) => (
+            <li key={i} className="flex items-start gap-2 border-t py-1">
+              <span className="w-16 shrink-0 text-xs uppercase">{f.severity}</span>
+              <span className="flex-1">
+                <strong>{f.title}</strong>
+                {f.node_id && ` (${f.node_id})`}. {f.detail}
+              </span>
+              {f.fix && (
+                <button className="btn" onClick={() => onOps(f.fix!)}>
+                  Apply fix
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

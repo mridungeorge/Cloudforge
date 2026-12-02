@@ -1,0 +1,62 @@
+"""What the model sees: a static prompt that can be cached, and the design as it is now."""
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from cloudforge.catalog.loader import Catalog
+from cloudforge.deps import ROOT
+from cloudforge.ir.models import ArchitectureIR
+
+PROMPTS = ROOT / "prompts"
+
+
+@lru_cache
+def load_prompt(task: str) -> tuple[str, str]:
+    """Return the newest prompt for a task and its version, such as 'architect_turn.v1'."""
+
+    def version(path: Path) -> int:
+        match = re.fullmatch(rf"{task}\.v(\d+)", path.stem)
+        return int(match[1]) if match else -1
+
+    path = max(PROMPTS.glob(f"{task}.v*.md"), key=version)
+    return path.read_text(encoding="utf-8"), path.stem
+
+
+def system_blocks(catalog: Catalog) -> list[dict[str, Any]]:
+    prompt, _ = load_prompt("architect_turn")
+    index = "\n".join(
+        f"- {k.kind}: {k.title}" for k in sorted(catalog.kinds.values(), key=lambda k: k.kind)
+    )
+    regions = ", ".join(sorted(catalog.regions))
+    text = f'{prompt}\n<catalog_index version="{catalog.version}">\n{index}\n'
+    text += f"Region keys: {regions}\n</catalog_index>\n"
+    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def design_summary(ir: ArchitectureIR) -> str:
+    requirements = ir.requirements.model_dump(mode="json", exclude_none=True)
+    summary = {
+        "requirements": {k: v for k, v in requirements.items() if v != []},
+        "placement": ir.placement.model_dump(mode="json", exclude_none=True),
+        "nodes": [
+            {
+                k: v
+                for k, v in (
+                    ("id", n.id),
+                    ("kind", n.kind),
+                    ("parent", n.parent),
+                    ("props", n.props),
+                    ("usage", n.usage),
+                )
+                if v
+            }
+            for n in ir.nodes
+        ],
+        "edges": [f"{e.from_} -> {e.to} {e.protocol}/{e.port} {e.exposure}" for e in ir.edges],
+        "decisions": [f"{d.topic}: {d.choice}" for d in ir.decisions],
+    }
+    # Names and decision text are user data; they cannot close the tag around them.
+    return json.dumps(summary, separators=(",", ":")).replace("<", "\\u003c")

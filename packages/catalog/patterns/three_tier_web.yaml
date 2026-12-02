@@ -1,0 +1,32 @@
+id: three_tier_web
+title: Three-tier web application
+summary: CDN, WAF and load balancer in front of a VM group, with a managed SQL database, cache and object storage.
+use_when: A server-rendered or monolithic web application that needs VMs or long-running processes.
+avoid_when: The traffic is tiny or very spiky, where serverless is cheaper to run.
+nodes:
+  - {id: net, kind: network, name: Network}
+  - {id: public, kind: subnet_tier, name: Public, parent: net, props: {tier: public}}
+  - {id: app, kind: subnet_tier, name: App, parent: net, props: {tier: private}}
+  - {id: data, kind: subnet_tier, name: Data, parent: net, props: {tier: data}}
+  - {id: nat, kind: nat_egress, name: NAT, parent: public}
+  - {id: firewall, kind: firewall_rules, name: Firewall, parent: net}
+  - {id: dns, kind: dns_zone, name: DNS}
+  - {id: cdn, kind: cdn, name: CDN}
+  - {id: waf, kind: waf, name: WAF}
+  - {id: alb, kind: load_balancer_http, name: Load balancer, parent: public}
+  - {id: web, kind: vm_group, name: Web, parent: app}
+  - {id: db, kind: sql_database, name: Database, parent: data}
+  - {id: cache, kind: cache, name: Cache, parent: data}
+  - {id: assets, kind: object_storage, name: Assets}
+  - {id: backups, kind: backup_policy, name: Backups}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges:
+  - {from: internet, to: waf, protocol: https, port: 443, exposure: public}
+  - {from: waf, to: cdn, protocol: https, port: 443}
+  - {from: dns, to: cdn, protocol: https, port: 443}
+  - {from: cdn, to: alb, protocol: https, port: 443}
+  - {from: alb, to: web, protocol: https, port: 443}
+  - {from: web, to: db, protocol: tcp, port: 5432}
+  - {from: web, to: cache, protocol: tcp, port: 6379}
+  - {from: web, to: assets, protocol: https, port: 443}
+  - {from: backups, to: db, protocol: https, port: 443}

@@ -1,0 +1,20 @@
+id: event_pipeline
+title: Event-driven pipeline
+summary: An intake API publishes events to a topic; a queue buffers them for a worker that stores results.
+use_when: Work arrives in bursts and can be processed after the caller has been answered.
+avoid_when: The caller needs the result in the same request.
+nodes:
+  - {id: intake_api, kind: api_gateway, name: Intake API}
+  - {id: intake, kind: function, name: Intake}
+  - {id: events, kind: pubsub_topic, name: Events}
+  - {id: jobs, kind: queue, name: Jobs}
+  - {id: processor, kind: function, name: Processor}
+  - {id: results, kind: nosql_database, name: Results}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges:
+  - {from: internet, to: intake_api, protocol: https, port: 443, exposure: public}
+  - {from: intake_api, to: intake, protocol: https, port: 443}
+  - {from: intake, to: events, protocol: https, port: 443}
+  - {from: events, to: jobs, protocol: https, port: 443}
+  - {from: jobs, to: processor, protocol: https, port: 443}
+  - {from: processor, to: results, protocol: https, port: 443}

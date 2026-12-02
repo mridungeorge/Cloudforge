@@ -1,0 +1,298 @@
+"""One user turn as a LangGraph state machine: model, tools, model, then the output check."""
+
+import copy
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any, Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from cloudforge.agent.context import design_summary, system_blocks
+from cloudforge.agent.diff import changes
+from cloudforge.agent.guard import NumberGuard
+from cloudforge.agent.tools import Workspace, tool_definitions
+from cloudforge.catalog.loader import Catalog
+from cloudforge.ir.models import ArchitectureIR
+from cloudforge.ir.ops import Op
+from cloudforge.llm.client import LLMClient, LLMError, Turn
+from cloudforge.llm.config import TaskName
+
+TASK: TaskName = "architect_turn"
+HISTORY_LIMIT = 40
+Emit = Callable[[dict[str, Any]], None]
+_FAILURES: dict[str, "Stopped"] = {
+    "refusal": "refusal",
+    "max_tokens": "max_tokens",
+    "unavailable": "unavailable",
+    "auth": "auth",
+}
+Stopped = Literal["tool_rounds", "budget", "refusal", "max_tokens", "unavailable", "auth", "error"]
+_BOUNDARY = re.compile(r".*(?:[.!?:](?=\s)|\n)", re.DOTALL)
+
+
+@dataclass
+class TurnResult:
+    text: str
+    ir: ArchitectureIR
+    ops: list[Op]
+    changes: list[str]
+    calls: list[Turn]
+    cost_usd: Decimal
+    tool_calls: list[str] = field(default_factory=list)
+    tool_calls_valid: list[bool] = field(default_factory=list)
+    stopped: Stopped | None = None
+    message: str | None = None
+    guard_failures: int = 0
+
+
+class _State(TypedDict):
+    route: str
+
+
+class _Reply:
+    """Releases text to the user a sentence at a time, once its figures are verified."""
+
+    def __init__(self, guard: NumberGuard, emit: Emit) -> None:
+        self.guard = guard
+        self.emit = emit
+        self.shown = ""
+        self.pending = ""
+        self.rejected: list[str] = []
+
+    def add(self, delta: str) -> None:
+        self.pending += delta
+        if match := _BOUNDARY.match(self.pending):
+            self.release(match.end())
+
+    def release(self, end: int | None = None) -> None:
+        chunk = self.pending[:end]
+        self.pending = self.pending[len(chunk) :]
+        if not chunk or self.rejected:
+            self.rejected += self.guard.unsupported(chunk) if chunk else []
+            return
+        self.rejected = self.guard.unsupported(chunk)
+        if not self.rejected:
+            self.shown += chunk
+            self.emit({"type": "text", "delta": chunk})
+
+    def reset(self) -> None:
+        self.shown, self.pending, self.rejected = "", "", []
+        self.emit({"type": "reset"})
+
+    def say(self, text: str) -> None:
+        """Text written by code from engine results or the change list."""
+        self.shown += text
+        self.emit({"type": "text", "delta": text})
+
+
+class _Turn:
+    def __init__(
+        self,
+        client: LLMClient,
+        catalog: Catalog,
+        ir: ArchitectureIR,
+        history: Sequence[tuple[str, str]],
+        message: str,
+        emit: Emit,
+        spend_limit: Decimal,
+    ) -> None:
+        self.client = client
+        self.original = ir
+        self.space = Workspace(copy.deepcopy(ir), catalog)
+        self.emit = emit
+        self.settings = client.config.tasks[TASK]
+        self.limit = spend_limit
+        self.system = system_blocks(catalog)
+        self.tools = tool_definitions()
+        self.tools[-1] = {**self.tools[-1], "cache_control": {"type": "ephemeral"}}
+
+        design = design_summary(ir)
+        self.guard = NumberGuard()
+        self.guard.allow(design)
+        self.guard.allow(message)
+        # The questionnaire's defaults are product settings the model may offer.
+        self.guard.allow(self.system[0]["text"])
+        self.reply = _Reply(self.guard, emit)
+
+        self.messages: list[dict[str, Any]] = []
+        for author, text in history[-HISTORY_LIMIT:]:
+            if not self.messages and author != "user":
+                continue
+            self.messages.append({"role": author, "content": text})
+        self.messages.append(
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": f"<design>{design}</design>"},
+                    {"type": "text", "text": message},
+                ],
+            }
+        )
+        self.calls: list[Turn] = []
+        self.cost = Decimal(0)
+        self.rounds = 0
+        self.retried = False
+        self.guard_failures = 0
+        self.last: Turn | None = None
+        self.stopped: Stopped | None = None
+        self.error: str | None = None
+
+    # -- graph nodes
+
+    def model(self, state: _State) -> _State:
+        try:
+            result = self.client.turn(
+                TASK,
+                system=self.system,
+                tools=self.tools,
+                messages=self.messages,
+                on_text=self.reply.add,
+            )
+        except LLMError as error:
+            self.cost += error.cost_usd
+            self.stopped = _FAILURES.get(error.code, "error")
+            self.error = str(error)
+            return {"route": "stop"}
+        self.calls.append(result)
+        self.cost += result.cost_usd
+        self.last = result
+        self.messages.append({"role": "assistant", "content": result.content})
+        if result.stop_reason == "tool_use":
+            self.rounds += 1
+            return {"route": "tools"}
+        return {"route": "check"}
+
+    def run_tools(self, state: _State) -> _State:
+        assert self.last is not None
+        self.reply.release()
+        results = []
+        for block in self.last.content:
+            if block.type != "tool_use":
+                continue
+            outcome = self.space.run(block.name, block.input)
+            self.guard.allow(outcome.content)
+            self.emit({"type": "tool", "name": block.name, "ok": not outcome.is_error})
+            results.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": outcome.content,
+                    "is_error": outcome.is_error,
+                }
+            )
+        self.messages.append({"role": "user", "content": results})
+        if self.cost >= self.limit:
+            self.stopped = "budget"
+        elif self.rounds >= self.settings.max_tool_rounds:
+            self.stopped = "tool_rounds"
+        return {"route": "stop" if self.stopped else "model"}
+
+    def check(self, state: _State) -> _State:
+        self.reply.release()
+        rejected = self.reply.rejected
+        if not rejected:
+            return {"route": "done"}
+        self.guard_failures += 1
+        self.reply.reset()
+        if not self.retried and self.cost < self.limit:
+            self.retried = True
+            self.messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        f"Automated check: your reply quoted {', '.join(rejected)}, which no tool "
+                        "returned. Write the whole reply again using only figures from tool "
+                        "results, or no figures."
+                    ),
+                }
+            )
+            return {"route": "model"}
+        self.reply.say(self.engine_summary())
+        return {"route": "done"}
+
+    def stop(self, state: _State) -> _State:
+        """A limit or a failure: keep what was done (unless refused) and say so."""
+        if self.stopped == "refusal":
+            self.space = Workspace(copy.deepcopy(self.original), self.space.catalog)
+        self.reply.release()
+        if self.reply.rejected:
+            self.reply.reset()
+        reason = {
+            "tool_rounds": "I reached the limit of tool rounds for one turn.",
+            "budget": "I reached the spending limit for one turn.",
+            "refusal": "The model declined this request. The design is unchanged.",
+        }.get(self.stopped or "", f"I had to stop: {self.error}.")
+        done = changes(self.original, self.space.ir)
+        listed = " Done so far: " + "; ".join(done[:30]) + "." if done else " Nothing was changed."
+        separator = "\n\n" if self.reply.shown else ""
+        self.reply.say(separator + reason + ("" if self.stopped == "refusal" else listed))
+        return {"route": "done"}
+
+    def engine_summary(self) -> str:
+        cost, availability, review = self.space.evaluate()
+        lines = ["I could not verify the figures in my reply, so here are the engine results."]
+        if cost and self.space.ir.nodes:
+            lines.append(
+                f"Monthly list-price estimate, on demand: {cost.currency} {cost.totals.on_demand}"
+                f"{'' if cost.complete else ' (some prices are missing)'}."
+            )
+        if availability.composite_pct is not None:
+            lines.append(
+                f"Composite availability: {availability.composite_pct}% against a target of "
+                f"{availability.target_pct}%."
+            )
+        lines.append(
+            f"Review findings: {review.high} high, {review.medium} medium, {review.low} low."
+        )
+        return " ".join(lines)
+
+    def run(self) -> TurnResult:
+        graph = StateGraph(_State)
+        graph.add_node("model", self.model)
+        graph.add_node("tools", self.run_tools)
+        graph.add_node("check", self.check)
+        graph.add_node("stop", self.stop)
+
+        def route(state: _State) -> str:
+            return state["route"]
+
+        graph.add_edge(START, "model")
+        graph.add_conditional_edges("model", route, ["tools", "check", "stop"])
+        graph.add_conditional_edges("tools", route, ["model", "stop"])
+        graph.add_conditional_edges("check", route, {"model": "model", "done": END})
+        graph.add_edge("stop", END)
+        graph.compile().invoke(
+            {"route": ""}, {"recursion_limit": 4 * self.settings.max_tool_rounds + 10}
+        )
+        return TurnResult(
+            text=self.reply.shown,
+            ir=self.space.ir,
+            ops=self.space.ops,
+            changes=changes(self.original, self.space.ir),
+            calls=self.calls,
+            cost_usd=self.cost,
+            tool_calls=self.space.calls,
+            tool_calls_valid=self.space.calls_valid,
+            stopped=self.stopped,
+            message=self.error,
+            guard_failures=self.guard_failures,
+        )
+
+
+def run_turn(
+    client: LLMClient,
+    catalog: Catalog,
+    ir: ArchitectureIR,
+    history: Sequence[tuple[str, str]],
+    message: str,
+    *,
+    emit: Emit = lambda event: None,
+    spend_limit: Decimal | None = None,
+) -> TurnResult:
+    """``history`` is (author, text) pairs. The caller saves the returned design."""
+    limit = client.config.budgets.per_turn_usd
+    if spend_limit is not None:
+        limit = min(limit, spend_limit)
+    return _Turn(client, catalog, ir, history, message, emit, limit).run()

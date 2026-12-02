@@ -1,0 +1,25 @@
+id: container_platform
+title: Container platform
+summary: WAF and load balancer in front of a container service, with managed SQL, pub/sub and observability.
+use_when: Containerised services that a small team wants to run without managing VMs or a cluster.
+avoid_when: The team already runs Kubernetes and needs its APIs, or there is no container image.
+nodes:
+  - {id: net, kind: network, name: Network}
+  - {id: public, kind: subnet_tier, name: Public, parent: net, props: {tier: public}}
+  - {id: app, kind: subnet_tier, name: App, parent: net, props: {tier: private}}
+  - {id: data, kind: subnet_tier, name: Data, parent: net, props: {tier: data}}
+  - {id: nat, kind: nat_egress, name: NAT, parent: public}
+  - {id: firewall, kind: firewall_rules, name: Firewall, parent: net}
+  - {id: waf, kind: waf, name: WAF}
+  - {id: alb, kind: load_balancer_http, name: Load balancer, parent: public}
+  - {id: svc, kind: container_service, name: Service, parent: app}
+  - {id: db, kind: sql_database, name: Database, parent: data}
+  - {id: events, kind: pubsub_topic, name: Events}
+  - {id: data_key, kind: kms_key, name: Data key}
+  - {id: monitoring, kind: observability, name: Monitoring}
+edges:
+  - {from: internet, to: waf, protocol: https, port: 443, exposure: public}
+  - {from: waf, to: alb, protocol: https, port: 443}
+  - {from: alb, to: svc, protocol: https, port: 8443}
+  - {from: svc, to: db, protocol: tcp, port: 5432}
+  - {from: svc, to: events, protocol: https, port: 443}

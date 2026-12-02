@@ -12,11 +12,11 @@ const python =
 export default defineConfig({
   testDir: "e2e",
   timeout: 90_000,
-  use: { baseURL: `http://127.0.0.1:${webPort}`, viewport: { width: 1600, height: 900 } },
+  use: { baseURL: `http://127.0.0.1:${webPort}`, viewport: { width: 1920, height: 940 } },
   // Never reuse a server already listening: it may be something else on this machine.
   webServer: [
     {
-      command: `"${python}" -m uvicorn cloudforge.main:app --app-dir apps/api --port ${apiPort}`,
+      command: `"${python}" apps/web/e2e/api_server.py ${apiPort}`,
       cwd: root,
       url: `http://127.0.0.1:${apiPort}/health`,
       env: { CLOUDFORGE_DB: path.join(tmpdir(), `cloudforge-e2e-${Date.now()}.db`) },

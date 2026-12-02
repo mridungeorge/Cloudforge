@@ -8,7 +8,20 @@ permissions:
   contents: read
 
 jobs:
-  # One job per make target that exists so far. evals arrive in phase 4.
+  # Without the ANTHROPIC_API_KEY secret, evals only replays the reference answers and says the
+  # model was not measured.
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: make evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
   test:
     runs-on: ubuntu-latest
     steps:

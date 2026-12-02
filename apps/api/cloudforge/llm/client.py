@@ -1,0 +1,197 @@
+"""The only code that calls a model. Settings come from config/llm.yaml, never from callers."""
+
+import os
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import anthropic
+
+from cloudforge.llm.config import LLMConfig, Price, Task, TaskName
+
+REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
+MILLION = Decimal(1_000_000)
+_OVERLOAD = {429, 500, 502, 503, 529}
+
+
+class LLMError(Exception):
+    """A failed call. ``code`` is unavailable, auth, refusal, max_tokens or bad_request."""
+
+    def __init__(self, code: str, message: str, cost_usd: Decimal = Decimal(0)) -> None:
+        super().__init__(message)
+        self.code = code
+        self.cost_usd = cost_usd
+
+
+@dataclass
+class Turn:
+    content: list[Any]
+    stop_reason: str
+    model: str
+    used_fallback: bool
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    cost_usd: Decimal
+    first_token_ms: int | None
+    total_ms: int
+
+
+def credentials_available() -> bool:
+    """Whether the SDK has anything to authenticate with. It does not check validity."""
+    if any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")):
+        return True
+    if os.environ.get("ANTHROPIC_PROFILE"):
+        return True
+    appdata = os.environ.get("APPDATA")
+    roots = [Path.home() / ".config" / "anthropic"]
+    if appdata:
+        roots.append(Path(appdata) / "Anthropic")
+    return any((root / "credentials").is_dir() for root in roots)
+
+
+class LLMClient:
+    def __init__(self, config: LLMConfig, client: Any = None) -> None:
+        self.config = config
+        self._client = client
+
+    @property
+    def client(self) -> Any:
+        if self._client is None:
+            defaults = self.config.defaults
+            self._client = anthropic.Anthropic(
+                max_retries=defaults.retries.max,
+                timeout=anthropic.Timeout(
+                    defaults.timeouts.total_s, connect=defaults.timeouts.connect_s
+                ),
+            )
+        return self._client
+
+    def verify_models(self) -> None:
+        """Confirm every configured model id exists."""
+        wanted = {t.model for t in self.config.tasks.values()}
+        wanted |= {t.fallback_model for t in self.config.tasks.values() if t.fallback_model}
+        for model in sorted(wanted):
+            self.client.models.retrieve(model)
+
+    def cost(self, model: str, usage: Any) -> Decimal:
+        prices = self.config.prices
+        price: Price = prices.get(model) or max(prices.values(), key=lambda p: p.output)
+        return (
+            price.input * (usage.input_tokens or 0)
+            + price.output * (usage.output_tokens or 0)
+            + price.cache_write * (usage.cache_creation_input_tokens or 0)
+            + price.cache_read * (usage.cache_read_input_tokens or 0)
+        ) / MILLION
+
+    def turn(
+        self,
+        task: TaskName,
+        *,
+        system: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        messages: list[dict[str, Any]],
+        on_text: Callable[[str], None],
+    ) -> Turn:
+        """One streamed model call. Tool execution stays with the caller."""
+        settings = self.config.tasks[task]
+        emitted = False
+
+        def forward(delta: str) -> None:
+            nonlocal emitted
+            emitted = True
+            on_text(delta)
+
+        try:
+            return self._call(settings, settings.model, system, tools, messages, forward)
+        except anthropic.APIError as error:
+            # Never mix two models' text in one reply.
+            if settings.fallback_model and not emitted and _overloaded(error):
+                try:
+                    result = self._call(
+                        settings, settings.fallback_model, system, tools, messages, forward
+                    )
+                except anthropic.APIError as second:
+                    raise _translate(second) from second
+                result.used_fallback = True
+                return result
+            raise _translate(error) from error
+        except TypeError as error:
+            # The SDK raises TypeError when it finds no credentials at all.
+            if "authentication" not in str(error):
+                raise
+            raise LLMError("auth", "no Anthropic credentials are configured") from error
+
+    def _call(
+        self,
+        settings: Task,
+        model: str,
+        system: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        messages: list[dict[str, Any]],
+        on_text: Callable[[str], None],
+    ) -> Turn:
+        request: dict[str, Any] = {
+            "model": model,
+            "max_tokens": settings.max_tokens,
+            "system": system,
+            "messages": messages,
+            "cache_control": {"type": "ephemeral"},
+        }
+        if tools:
+            request["tools"] = tools
+            request["tool_choice"] = {"type": settings.tool_choice}
+        if settings.effort:
+            request["output_config"] = {"effort": settings.effort}
+        stream = self.client.messages.stream
+        if settings.refusal_fallbacks and model == settings.model:
+            stream = self.client.beta.messages.stream
+            request["betas"] = [REFUSAL_FALLBACK_BETA]
+            request["fallbacks"] = settings.refusal_fallbacks
+
+        started = time.monotonic()
+        first: int | None = None
+        with stream(**request) as events:
+            for delta in events.text_stream:
+                if first is None:
+                    first = int((time.monotonic() - started) * 1000)
+                on_text(delta)
+            message = events.get_final_message()
+
+        usage = message.usage
+        cost = self.cost(message.model, usage)
+        if message.stop_reason == "refusal":
+            raise LLMError("refusal", "the model declined this request", cost)
+        if message.stop_reason == "max_tokens":
+            raise LLMError("max_tokens", "the reply was cut off at the token limit", cost)
+        return Turn(
+            content=list(message.content),
+            stop_reason=message.stop_reason,
+            model=message.model,
+            used_fallback=any(getattr(b, "type", "") == "fallback" for b in message.content),
+            input_tokens=usage.input_tokens or 0,
+            output_tokens=usage.output_tokens or 0,
+            cache_read_tokens=usage.cache_read_input_tokens or 0,
+            cache_write_tokens=usage.cache_creation_input_tokens or 0,
+            cost_usd=cost,
+            first_token_ms=first,
+            total_ms=int((time.monotonic() - started) * 1000),
+        )
+
+
+def _overloaded(error: anthropic.APIError) -> bool:
+    if isinstance(error, anthropic.APIStatusError):
+        return error.status_code in _OVERLOAD
+    return isinstance(error, anthropic.APIConnectionError)
+
+
+def _translate(error: anthropic.APIError) -> LLMError:
+    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        return LLMError("auth", "the Anthropic credentials were rejected")
+    if _overloaded(error):
+        return LLMError("unavailable", "the model provider is not responding; try again shortly")
+    return LLMError("bad_request", f"the model request failed: {error.message}")
