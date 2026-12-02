@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 from cloudforge.catalog.loader import Catalog
 from cloudforge.catalog.models import NEUTRAL_KINDS
-from cloudforge.generate.snapshot import DESIGNS, SNAPSHOTS, render
+from cloudforge.generate.snapshot import CASES, DESIGNS, SNAPSHOTS, render, snapshot_name
 
 
-@pytest.mark.parametrize("path", DESIGNS, ids=lambda p: p.stem)
-def test_output_matches_snapshot(path: Path, catalog: Catalog) -> None:
-    expected = (SNAPSHOTS / f"{path.stem}.txt").read_text("utf-8")
-    assert render(path, catalog) == expected
+@pytest.mark.parametrize(("cloud", "path"), CASES, ids=[snapshot_name(*c) for c in CASES])
+def test_output_matches_snapshot(cloud: str, path: Path, catalog: Catalog) -> None:
+    expected = (SNAPSHOTS / f"{snapshot_name(cloud, path)}.txt").read_text("utf-8")
+    assert render(path, catalog, cloud) == expected
 
 
 def test_designs_cover_all_kinds() -> None:

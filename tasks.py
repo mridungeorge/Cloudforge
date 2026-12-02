@@ -88,27 +88,27 @@ def golden() -> None:
     """Generate every golden design and run the full validation pipeline on it."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.catalog.loader import load_catalog
-    from cloudforge.generate.aws import generate
     from cloudforge.generate.pipeline import run_pipeline
-    from cloudforge.generate.snapshot import DESIGNS
+    from cloudforge.generate.snapshot import CASES, GENERATORS, snapshot_name
     from cloudforge.ir.models import ArchitectureIR
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
     failed = []
-    # The golden designs plus one that exercises the kinds they do not use.
-    for path in DESIGNS:
+    # The golden designs plus one that exercises the kinds they do not use, per cloud.
+    for cloud, path in CASES:
+        label = snapshot_name(cloud, path)
         ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
-        files = generate(ir, catalog)
+        files = GENERATORS[cloud](ir, catalog)
         results = run_pipeline(files, ROOT)
-        log = ROOT / ".data" / "golden" / f"{path.stem}.log"
+        log = ROOT / ".data" / "golden" / f"{label}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(
             "".join(f"@@{r.name} {r.exit_code}\n{r.output}\n" for r in results), encoding="utf-8"
         )
         for result in results:
-            print(f"{path.stem:20} {result.name:20} {'ok' if result.passed else 'FAIL'}")
+            print(f"{label:24} {result.name:20} {'ok' if result.passed else 'FAIL'}")
             if not result.passed:
-                failed.append(f"{path.stem}: {result.name}")
+                failed.append(f"{label}: {result.name}")
     if failed:
         raise SystemExit("golden failed (logs in .data/golden): " + ", ".join(failed))
 

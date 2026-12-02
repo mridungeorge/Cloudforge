@@ -4,24 +4,35 @@ The modules under packages/catalog/templates/aws are fixed HCL. This file only d
 of them to include and writes the values and wiring that come from the design.
 """
 
-import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.catalog.sizes import SizeError, fargate_size, instance_size
+from cloudforge.catalog.sizes import SizeError, fargate_size
+from cloudforge.generate.common import (
+    GITIGNORE,
+    PRECOMMIT,
+    TERRAFORM_VERSION,
+    Design,
+    GenerationError,
+    Map,
+    ci_workflow,
+    module_call,
+    output,
+    slug,
+    variable,
+)
 from cloudforge.generate.hcl import Expr, attributes, to_hcl
-from cloudforge.ir.models import INTERNET, ArchitectureIR, Edge, Node
-from cloudforge.ir.validate import validate_graph
+from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
+
+__all__ = ["PROVIDERS", "GenerationError", "generate"]
 
 PROVIDERS = {
     "aws": ("hashicorp/aws", "~> 6.0"),
     "random": ("hashicorp/random", "~> 3.0"),
     "archive": ("hashicorp/archive", "~> 2.0"),
 }
-TERRAFORM_VERSION = ">= 1.11.0, < 2.0.0"  # satisfies both Terraform and OpenTofu
 TFLINT_AWS = "0.50.0"
 
 SUBNET_KINDS = {
@@ -57,69 +68,8 @@ IDENTITY_SERVICE = {
 }
 
 
-class GenerationError(Exception):
-    """The design is valid but this generator cannot build it. The message names the node."""
-
-
-@dataclass
-class _Map:
-    """One local map: values by node id, each preceded by its traceability comment."""
-
-    values: dict[str, Any] = field(default_factory=dict)
-    comments: dict[str, str] = field(default_factory=dict)
-
-    def add(self, key: str, value: Any, comment: str | None = None) -> None:
-        self.values[key] = value
-        self.comments[key] = comment or f"ir node: {key}"
-
-
-class _Design:
-    def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
-        issues = validate_graph(ir, catalog)
-        if issues:
-            raise GenerationError("; ".join(i.message for i in issues))
-        self.ir = ir
-        self.catalog = catalog
-        self.nodes = {n.id: n for n in ir.nodes}
-
-    def of(self, *kinds: str) -> list[Node]:
-        return [n for n in self.ir.nodes if n.kind in kinds]
-
-    def props(self, node: Node) -> dict[str, Any]:
-        return self.catalog.resolve_props(node.kind, node.props)
-
-    def out(self, node_id: str, *kinds: str) -> list[tuple[Edge, Node]]:
-        return [
-            (e, self.nodes[e.to])
-            for e in self.ir.edges
-            if e.from_ == node_id and (not kinds or self.nodes[e.to].kind in kinds)
-        ]
-
-    def into(self, node_id: str, *kinds: str) -> list[tuple[Edge, Node | None]]:
-        found = []
-        for e in self.ir.edges:
-            source = self.nodes.get(e.from_)
-            if e.to == node_id and (not kinds or (source.kind if source else e.from_) in kinds):
-                found.append((e, source))
-        return found
-
-    def size(self, node: Node, ladder: str, vcpu: float, memory: float) -> str:
-        try:
-            return instance_size(self.catalog.root, node, ladder, vcpu, memory)
-        except SizeError as error:
-            raise GenerationError(str(error)) from error
-
-    def subnets(self, node: Node) -> Expr:
-        return Expr(f'module.network.subnet_ids["{node.parent}"]')
-
-
 def _sg(node_id: str) -> Expr:
     return Expr(f'module.network.security_group_ids["{node_id}"]')
-
-
-def _slug(text: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
-    return slug or "app"
 
 
 def _unsupported(node: Node, target: Node, advice: str) -> GenerationError:
@@ -131,7 +81,7 @@ def _unsupported(node: Node, target: Node, advice: str) -> GenerationError:
 # Wiring per module -------------------------------------------------------------------------------
 
 
-def _network(d: _Design, maps: dict[str, _Map]) -> None:
+def _network(d: Design, maps: dict[str, Map]) -> None:
     networks = d.of("network")
     if len(networks) > 1:
         raise GenerationError("only one network per design is supported")
@@ -168,7 +118,7 @@ def _network(d: _Design, maps: dict[str, _Map]) -> None:
             maps["cdn_ingress"].add(node.id, {"to": node.id, "port": 443})
 
 
-def _data(d: _Design, maps: dict[str, _Map], zones: int) -> None:
+def _data(d: Design, maps: dict[str, Map], zones: int) -> None:
     for node in d.of("object_storage"):
         p = d.props(node)
         if targets := d.out(node.id, "function"):
@@ -253,7 +203,7 @@ def _data(d: _Design, maps: dict[str, _Map], zones: int) -> None:
         )
 
 
-def _statements(d: _Design, node: Node) -> tuple[list[dict[str, Any]], bool]:
+def _statements(d: Design, node: Node) -> tuple[list[dict[str, Any]], bool]:
     """Least-privilege statements for what a workload's edges point at."""
     statements: list[dict[str, Any]] = []
     needs_kms = False
@@ -301,7 +251,7 @@ def _statements(d: _Design, node: Node) -> tuple[list[dict[str, Any]], bool]:
     return statements, needs_kms
 
 
-def _security(d: _Design, maps: dict[str, _Map]) -> None:
+def _security(d: Design, maps: dict[str, Map]) -> None:
     for node in d.of("kms_key"):
         maps["kms_keys"].add(
             node.id, {"deletion_window_days": d.props(node)["deletion_window_days"]}
@@ -324,7 +274,7 @@ def _security(d: _Design, maps: dict[str, _Map]) -> None:
         )
 
 
-def _target_groups(d: _Design, node_id: str) -> list[Expr]:
+def _target_groups(d: Design, node_id: str) -> list[Expr]:
     return [
         Expr(f'module.edge.target_group_arns["{source.id}"]')
         for _, source in d.into(node_id, "load_balancer_http")
@@ -332,7 +282,7 @@ def _target_groups(d: _Design, node_id: str) -> list[Expr]:
     ]
 
 
-def _compute(d: _Design, maps: dict[str, _Map]) -> None:
+def _compute(d: Design, maps: dict[str, Map]) -> None:
     def profile(node_id: str) -> Expr:
         return Expr(f'module.security.instance_profile_names["{node_id}"]')
 
@@ -427,7 +377,7 @@ def _compute(d: _Design, maps: dict[str, _Map]) -> None:
             )
 
 
-def _edge(d: _Design, maps: dict[str, _Map], zones: int) -> None:
+def _edge(d: Design, maps: dict[str, Map], zones: int) -> None:
     for node in d.of("load_balancer_http"):
         if zones < 2:
             raise GenerationError(f"{node.id}: a load balancer needs at least two zones")
@@ -584,25 +534,6 @@ MAP_NAMES = {
 }
 
 
-def _module(name: str, args: dict[str, Any], extra: str = "") -> str:
-    body = attributes([(k, to_hcl(v, 1)) for k, v in args.items()], 1)
-    return f'module "{name}" {{\n  source = "../../modules/{name}"\n{extra}\n{body}\n}}\n'
-
-
-def _variable(name: str, kind: str, description: str, default: Any = ..., check: str = "") -> str:
-    lines = [f'variable "{name}" {{', f"  type        = {kind}"]
-    lines.append(f"  description = {to_hcl(description)}")
-    if default is not ...:
-        lines.append(f"  default     = {to_hcl(default, 1)}")
-    return "\n".join(lines) + "\n" + check + "}\n"
-
-
-def _output(name: str, description: str, value: str) -> str:
-    return (
-        f'output "{name}" {{\n  description = {to_hcl(description)}\n  value       = {value}\n}}\n'
-    )
-
-
 def _required_providers(names: list[str], aliases: bool = False) -> str:
     blocks = []
     for name in names:
@@ -622,9 +553,9 @@ MODULE_PROVIDERS = {"data": ["aws", "random"], "compute": ["aws", "archive"]}
 
 def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     """Return every file of the project, keyed by path. Deterministic for a given input."""
-    d = _Design(ir, catalog)
+    d = Design(ir, catalog)
     zones = ir.placement.zones
-    maps = {name: _Map() for names in MAP_NAMES.values() for name in names}
+    maps = {name: Map() for names in MAP_NAMES.values() for name in names}
     steps: list[Callable[[], None]] = [
         lambda: _network(d, maps),
         lambda: _data(d, maps, zones),
@@ -645,7 +576,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     }
     used = [m for m, present in has.items() if present]
     environment = ir.project.environment
-    name = _slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
+    name = slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
     region = catalog.regions[ir.placement.primary_region].aws
     observability = next(iter(d.of("observability")), None)
     obs = d.props(observability) if observability else None
@@ -656,17 +587,17 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     services = list(maps["container_services"].values)
 
     variables = [
-        _variable("name", "string", "Prefix for every resource name.", name),
-        _variable("environment", "string", "Environment name.", environment),
-        _variable("region", "string", "AWS region for the deployment.", region),
-        _variable("owner", "string", "Owner tag.", ir.project.owner),
-        _variable("cost_center", "string", "Cost centre tag.", "unassigned"),
+        variable("name", "string", "Prefix for every resource name.", name),
+        variable("environment", "string", "Environment name.", environment),
+        variable("region", "string", "AWS region for the deployment.", region),
+        variable("owner", "string", "Owner tag.", ir.project.owner),
+        variable("cost_center", "string", "Cost centre tag.", "unassigned"),
     ]
     tfvars = [f"name        = {to_hcl(name)}", f"region      = {to_hcl(region)}"]
     mock_vars: dict[str, Any] = {}
 
     def require(var: str, kind: str, description: str, example: Any, mock: Any) -> None:
-        variables.append(_variable(var, kind, description))
+        variables.append(variable(var, kind, description))
         tfvars.append(f"{var} = {to_hcl(example)}")
         mock_vars[var] = mock
 
@@ -747,7 +678,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     logs = {"log_retention_days": retention}
     calls: list[str] = []
     calls.append(
-        _module(
+        module_call(
             "security",
             common
             | {"log_retention_days": retention, "autoscaling": bool(maps["vm_groups"].values)}
@@ -756,7 +687,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     )
     if has["network"]:
         calls.append(
-            _module(
+            module_call(
                 "network",
                 common
                 | kms
@@ -767,7 +698,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         )
     if has["data"]:
         calls.append(
-            _module(
+            module_call(
                 "data",
                 common
                 | kms
@@ -777,7 +708,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         )
     if has["compute"]:
         calls.append(
-            _module(
+            module_call(
                 "compute",
                 common
                 | kms
@@ -804,7 +735,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             edge_args["cdn_certificate_arn"] = Expr("var.cdn_certificate_arn")
             edge_args["domain_name"] = Expr("var.domain_name")
         calls.append(
-            _module(
+            module_call(
                 "edge",
                 edge_args | local(*MAP_NAMES["edge"]),
                 "\n  providers = {\n    aws        = aws\n    aws.global = aws.global\n  }\n",
@@ -827,15 +758,15 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         obs_args["autoscaling_group_names"] = Expr("module.compute.autoscaling_group_names")
     if maps["sql_databases"].values:
         obs_args["database_identifiers"] = Expr("module.data.sql_identifiers")
-    calls.append(_module("observability", obs_args))
+    calls.append(module_call("observability", obs_args))
 
     main = "\n".join(calls)
     if has["edge"]:
         main = 'data "aws_caller_identity" "current" {}\n\n' + main
 
     outputs = [
-        _output("log_bucket", "Central log bucket.", "module.security.log_bucket_id"),
-        _output("role_arns", "Workload roles by node id.", "module.security.role_arns"),
+        output("log_bucket", "Central log bucket.", "module.security.log_bucket_id"),
+        output("role_arns", "Workload roles by node id.", "module.security.role_arns"),
     ]
     for present, out_name, description, value in (
         (maps["vm_groups"].values, "autoscaling_group_names", "For Ansible inventory.",
@@ -852,7 +783,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
          "module.compute.cluster_names"),
     ):  # fmt: skip
         if present:
-            outputs.append(_output(out_name, description, value))
+            outputs.append(output(out_name, description, value))
 
     providers = ["aws"]
     if maps["caches"].values:
@@ -912,11 +843,11 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files["infra/bootstrap/main.tf"] = (templates / "bootstrap" / "main.tf").read_text("utf-8")
     files["infra/bootstrap/variables.tf"] = "\n".join(
         [
-            _variable("name", "string", "Prefix for the state bucket.", name),
-            _variable("region", "string", "Region of the state bucket.", region),
+            variable("name", "string", "Prefix for the state bucket.", name),
+            variable("region", "string", "Region of the state bucket.", region),
         ]
     )
-    files["infra/bootstrap/outputs.tf"] = _output(
+    files["infra/bootstrap/outputs.tf"] = output(
         "state_bucket", "Pass this to terraform init.", "aws_s3_bucket.state.id"
     )
     files["infra/bootstrap/versions.tf"] = (
@@ -927,8 +858,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
 
 
 def _tests(
-    d: _Design,
-    maps: dict[str, _Map],
+    d: Design,
+    maps: dict[str, Map],
     mock_vars: dict[str, Any],
     region: str,
     has_edge: bool,
@@ -1043,47 +974,11 @@ plugin "aws" {{
   source  = "github.com/terraform-linters/tflint-ruleset-aws"
 }}
 """
-    workflow = f"""name: terraform
-on:
-  pull_request:
-permissions:
-  contents: read
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v3
-      - run: terraform fmt -check -recursive
-      - run: terraform -chdir=envs/{environment} init -backend=false
-      - run: terraform -chdir=envs/{environment} validate
-      - run: terraform -chdir=envs/{environment} test
-  # Add a plan job once the repository has short-lived cloud credentials through OIDC.
-"""
-    precommit = """repos:
-  - repo: local
-    hooks:
-      - id: terraform-fmt
-        name: terraform fmt
-        entry: terraform fmt -recursive
-        language: system
-        pass_filenames: false
-"""
     return {
         "infra/README.md": readme,
         "infra/.tflint.hcl": tflint,
         "infra/.checkov.yaml": "framework:\n  - terraform\ncompact: true\nquiet: true\n",
-        "infra/.pre-commit-config.yaml": precommit,
-        "infra/.gitignore": "\n".join(
-            [
-                ".terraform/",
-                "*.tfstate",
-                "*.tfstate.*",
-                "*.tfplan",
-                "tfplan",
-                "terraform.tfvars",
-                "",
-            ]
-        ),
-        "infra/.github/workflows/terraform.yml": workflow,
+        "infra/.pre-commit-config.yaml": PRECOMMIT,
+        "infra/.gitignore": GITIGNORE,
+        "infra/.github/workflows/terraform.yml": ci_workflow(environment),
     }

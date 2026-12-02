@@ -1,4 +1,4 @@
-"""Snapshots of generated projects, one text file per design.
+"""Snapshots of generated projects, one text file per design and cloud.
 
 Only files that depend on the design are stored. Module files are copies of the catalog
 templates, so the snapshot lists their names.
@@ -7,18 +7,26 @@ templates, so the snapshot lists their names.
 from pathlib import Path
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.generate.aws import generate
+from cloudforge.generate import aws, azure
 from cloudforge.ir.models import ArchitectureIR
 
 TESTS = Path(__file__).resolve().parents[2] / "tests"
-DESIGNS = [*sorted((TESTS / "golden").glob("*.json")), *sorted((TESTS / "coverage").glob("*.json"))]
+GOLDEN = TESTS / "golden"
 SNAPSHOTS = TESTS / "snapshots"
+DESIGNS = [*sorted(GOLDEN.glob("*.json")), *sorted((TESTS / "coverage").glob("*.json"))]
+GENERATORS = {"aws": aws.generate, "azure": azure.generate}
+# Which designs each cloud can build. Azure gains the other golden designs as its kinds land.
+CASES = [("aws", path) for path in DESIGNS] + [("azure", GOLDEN / "serverless_api.json")]
 
 
-def render(design: Path, catalog: Catalog) -> str:
+def snapshot_name(cloud: str, design: Path) -> str:
+    return design.stem if cloud == "aws" else f"{design.stem}.{cloud}"
+
+
+def render(design: Path, catalog: Catalog, cloud: str = "aws") -> str:
     ir = ArchitectureIR.model_validate_json(design.read_text("utf-8"))
     parts = []
-    for name, text in generate(ir, catalog).items():
+    for name, text in GENERATORS[cloud](ir, catalog).items():
         copied = name.startswith("infra/modules/")
         parts.append(f"==> {name}\n" + ("" if copied else text))
     return "\n".join(parts)
@@ -26,6 +34,6 @@ def render(design: Path, catalog: Catalog) -> str:
 
 def update(catalog: Catalog) -> None:
     SNAPSHOTS.mkdir(exist_ok=True)
-    for design in DESIGNS:
-        target = SNAPSHOTS / f"{design.stem}.txt"
-        target.write_text(render(design, catalog), encoding="utf-8", newline="\n")
+    for cloud, design in CASES:
+        target = SNAPSHOTS / f"{snapshot_name(cloud, design)}.txt"
+        target.write_text(render(design, catalog, cloud), encoding="utf-8", newline="\n")

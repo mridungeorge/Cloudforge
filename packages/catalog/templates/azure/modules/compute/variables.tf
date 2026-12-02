@@ -1,0 +1,66 @@
+variable "name" {
+  type        = string
+  description = "Prefix for resource names."
+}
+
+variable "location" {
+  type        = string
+  description = "Azure region."
+}
+
+variable "resource_group_name" {
+  type        = string
+  description = "Resource group to create in."
+}
+
+variable "suffix" {
+  type        = string
+  description = "Suffix for globally unique names."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource."
+}
+
+variable "zone_redundant" {
+  type        = bool
+  description = "Spread instances and storage across availability zones."
+}
+
+variable "workspace_id" {
+  type        = string
+  description = "Log Analytics workspace for application telemetry."
+}
+
+variable "tenant_id" {
+  type        = string
+  description = "Entra tenant that issues tokens."
+}
+
+variable "backend_client_id" {
+  type        = string
+  description = "App registration that stands for the backend functions. Null without an API."
+  default     = null
+}
+
+variable "gateway_client_id" {
+  type        = string
+  description = "Client id of the API gateway identity. Null without an API."
+  default     = null
+}
+
+variable "functions" {
+  type = map(object({
+    runtime_name    = string
+    runtime_version = string
+    memory_mb       = number
+    timeout         = string
+    identity_id     = string
+    client_id       = string
+    principal_id    = string
+    behind_gateway  = bool
+    settings        = map(string)
+  }))
+  description = "Function apps by node id."
+}
