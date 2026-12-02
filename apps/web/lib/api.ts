@@ -1,0 +1,104 @@
+import type { CloudForgeIR } from "./ir";
+
+export interface FieldSpec {
+  type: "integer" | "number" | "string" | "boolean" | "cidr";
+  default: string | number | boolean;
+  min: number | null;
+  max: number | null;
+  enum: string[] | null;
+}
+
+export interface Kind {
+  kind: string;
+  title: string;
+  group: string;
+  props: Record<string, FieldSpec>;
+  usage: Record<string, FieldSpec>;
+  allow_root: boolean;
+  allowed_parents: string[];
+  connects_to: string[];
+  accepts_public: boolean;
+  clouds: Record<"aws" | "azure" | "gcp", { service: string }>;
+  notes: string | null;
+}
+
+export interface Catalog {
+  version: string;
+  kinds: Kind[];
+  regions: Record<string, { title: string }>;
+}
+
+export interface Position {
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
+export type Layout = Record<string, Position>;
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+}
+
+export interface ProjectState extends ProjectSummary {
+  version: number;
+  ir: CloudForgeIR;
+  layout: Layout;
+  can_undo: boolean;
+  can_redo: boolean;
+}
+
+export type Op = { op: string } & Record<string, unknown>;
+
+export interface Issue {
+  code: string;
+  message: string;
+  node_id: string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly issues: Issue[] = [],
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null))?.detail;
+    const issues: Issue[] = detail?.issues ?? [];
+    const message = issues.length
+      ? issues.map((i) => i.message).join("; ")
+      : typeof detail === "string"
+        ? detail
+        : `request failed (${response.status})`;
+    throw new ApiError(response.status, message, issues);
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
+
+export const api = {
+  catalog: () => request<Catalog>("GET", "/v1/catalog"),
+  listProjects: () => request<ProjectSummary[]>("GET", "/v1/projects"),
+  createProject: (name: string) => request<ProjectState>("POST", "/v1/projects", { name }),
+  getProject: (id: string) => request<ProjectState>("GET", project(id)),
+  edit: (id: string, baseVersion: number, ops: Op[]) =>
+    request<ProjectState>("POST", `${project(id)}/ops`, { base_version: baseVersion, ops }),
+  undo: (id: string) => request<ProjectState>("POST", `${project(id)}/undo`),
+  redo: (id: string) => request<ProjectState>("POST", `${project(id)}/redo`),
+  saveLayout: (id: string, version: number, layout: Layout) =>
+    request<void>("PUT", `${project(id)}/versions/${version}/layout`, layout),
+};

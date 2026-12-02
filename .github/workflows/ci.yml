@@ -38,3 +38,22 @@ jobs:
         with:
           python-version: "3.12"
       - run: make db-test
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      - run: pnpm run typecheck && pnpm run test
+        working-directory: apps/web
+      - run: pnpm exec playwright install --with-deps chromium && pnpm run e2e
+        working-directory: apps/web

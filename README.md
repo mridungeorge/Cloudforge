@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phase 0 (skeleton) of 14. There is no UI, storage, pricing, agent or code generation yet.
+**Status:** Phases 0 (skeleton) and 1 (canvas) of 14. There is no pricing, agent, code generation or sign-in yet.
 
 ## Setup
 
@@ -13,6 +13,15 @@ py -3.12 -m venv .venv
 pip install -e ".[dev]"
 pre-commit install
 ```
+
+## Run the app
+
+```powershell
+python tasks.py dev                      # API on :8000
+cd apps/web; pnpm install; pnpm dev      # UI on http://localhost:3000
+```
+
+Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 
 ## Commands
 
@@ -42,7 +51,7 @@ The API has no authentication yet (Phase 7). Run it locally only.
 
 ```
 apps/api            IR models, validator, catalog loader, API, tests
-apps/web/schema     IR JSON Schema for the frontend
+apps/web            Next.js canvas; schema/ holds the IR JSON Schema
 packages/catalog    kinds, regions and their schemas
 supabase            migrations and database tests
 ```

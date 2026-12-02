@@ -19,6 +19,14 @@ locked yet (needed for NFR-17).
 | PostgreSQL image | `postgres:17-alpine` | tag only, not pinned by digest |
 | actions/checkout | v7 | |
 | actions/setup-python | v7 | |
+| Node.js | 24 | |
+| pnpm | 11.25.0 | |
+| Next.js / React | 16.4.6 / 19.3.1 | |
+| @xyflow/react | 12.12.1 | |
+| elkjs / html-to-image | 0.12.2 / 1.11.13 | |
+| TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
+| Vitest / Playwright | 5.1.2 / 1.65.2 | |
+| actions/setup-node | v7 | |
 | Catalog | 0.1.0 | `packages/catalog/VERSION` |
 
 Terraform, OpenTofu, scanners and Ansible are pinned when the sandbox image is built (Phase 2).

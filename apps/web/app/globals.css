@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900;
+}
+
+.btn {
+  @apply rounded border border-slate-300 bg-white px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-40;
+}
+
+.btn-primary {
+  @apply rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700 disabled:opacity-40;
+}
+
+.field {
+  @apply w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.react-flow__node-group,
+.react-flow__node-resource {
+  padding: 0;
+}

@@ -23,6 +23,19 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 15 | Directories for later phases are not created yet. | One phase at a time. |
 | 16 | The region map has Sydney and Melbourne only. | Australian regions first; the full map is needed before launch. |
 
+## Phase 1
+
+| # | Decision | Why |
+|---|----------|-----|
+| 17 | The canvas and the future agent change designs only through `ir/ops.py`. | One path, one set of refusal reasons. |
+| 18 | An op is refused only for problems it introduces. | A design with an existing fault must stay editable. |
+| 19 | Undo and redo move a head pointer over immutable versions; editing after undo starts a new branch. | History is never rewritten. |
+| 20 | Local storage is SQLite. The Postgres schema is the production target and needs `head` and `parent` columns when the store moves (phase 7). | No Supabase project is available. |
+| 21 | React Flow 12.12.1, not 13. Next.js 16.4.6, not 16.5.0. TypeScript 5.9, not 7. | 13 changes the API; 16.5.0 was under a day old and pnpm would have exempted it from its release-age check; TS 7 tooling support is unproven here. |
+| 22 | shadcn/ui is not added yet; the shell uses plain Tailwind. | A few buttons and fields did not justify it. Revisit in phase 7. |
+| 23 | Provider icons are not shipped. | Each provider's icon terms need to be read and accepted by the owner (phase 5). |
+| 24 | The diff view is deferred to the agent phase. | It shows "what the last chat turn changed". |
+
 ## Open questions
 
 - `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention
