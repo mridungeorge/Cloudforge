@@ -1,29 +1,21 @@
 """HTTP API. Phase 0: IR shape, graph validation and catalog reads. Nothing is stored yet."""
 
-import os
-from functools import lru_cache
-from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from pydantic import BaseModel
 
-from cloudforge.catalog.loader import Catalog, load_catalog
 from cloudforge.catalog.models import KindEntry, Region
+from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.schema import ir_json_schema
 from cloudforge.ir.validate import Issue, validate_graph
+from cloudforge.projects import get_store, router
 
 app = FastAPI(title="CloudForge API", version="0.1.0")
 
-
-@lru_cache
-def get_catalog() -> Catalog:
-    default = Path(__file__).resolve().parents[3] / "packages" / "catalog"
-    return load_catalog(Path(os.environ.get("CLOUDFORGE_CATALOG_DIR", default)))
-
-
-CatalogDep = Annotated[Catalog, Depends(get_catalog)]
+app.include_router(router)
+__all__ = ["app", "get_store"]
 
 
 class ValidationResult(BaseModel):
