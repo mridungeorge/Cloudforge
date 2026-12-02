@@ -1,0 +1,100 @@
+"""Shape of the catalog files. Their JSON Schemas are generated from these models."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+NEUTRAL_KINDS = frozenset(
+    [
+        "network",
+        "subnet_tier",
+        "nat_egress",
+        "firewall_rules",
+        "dns_zone",
+        "cdn",
+        "waf",
+        "load_balancer_http",
+        "api_gateway",
+        "vm_group",
+        "vm_single",
+        "container_service",
+        "kubernetes",
+        "function",
+        "static_site",
+        "object_storage",
+        "sql_database",
+        "nosql_database",
+        "cache",
+        "queue",
+        "pubsub_topic",
+        "secrets",
+        "kms_key",
+        "workload_identity",
+        "observability",
+        "backup_policy",
+    ]
+)
+
+Scalar = bool | int | float | str
+
+
+class _Entry(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class FieldSpec(_Entry):
+    type: Literal["integer", "number", "string", "boolean", "cidr"]
+    default: Scalar
+    min: float | None = None
+    max: float | None = None
+    enum: list[str] | None = None
+    description: str | None = None
+
+
+class CloudMapping(_Entry):
+    service: str
+    terraform_template: str
+    provider: Literal["aws", "azurerm", "google"]
+    sla_key: str | None = None
+    docs_url: str
+
+
+class Clouds(_Entry):
+    aws: CloudMapping
+    azure: CloudMapping
+    gcp: CloudMapping
+
+
+class KindEntry(_Entry):
+    kind: str
+    title: str
+    group: Literal["network", "edge", "compute", "data", "messaging", "security", "operations"]
+    props: dict[str, FieldSpec] = Field(default_factory=dict)
+    usage: dict[str, FieldSpec] = Field(default_factory=dict)
+    ordered: list[list[str]] = Field(default_factory=list)
+    """Pairs of props where the first must not exceed the second."""
+    allow_root: bool = False
+    allowed_parents: list[str] = Field(default_factory=list)
+    connects_to: list[str] = Field(default_factory=list)
+    accepts_public: bool = False
+    clouds: Clouds
+    notes: str | None = None
+
+
+class Region(_Entry):
+    title: str
+    aws: str
+    azure: str
+    gcp: str
+
+
+class RegionsFile(_Entry):
+    regions: dict[str, Region]
+
+
+def kind_json_schema() -> dict[str, Any]:
+    return KindEntry.model_json_schema()
+
+
+def regions_json_schema() -> dict[str, Any]:
+    return RegionsFile.model_json_schema()

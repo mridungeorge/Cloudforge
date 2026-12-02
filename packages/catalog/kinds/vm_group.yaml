@@ -1,0 +1,32 @@
+kind: vm_group
+title: VM group
+group: compute
+allowed_parents: [subnet_tier]
+connects_to: [sql_database]
+props:
+  vcpu: {type: integer, default: 2, min: 1, max: 96}
+  memory_gb: {type: number, default: 4, min: 0.5, max: 768}
+  min_instances: {type: integer, default: 2, min: 0, max: 1000}
+  max_instances: {type: integer, default: 4, min: 1, max: 1000}
+  os_disk_gb: {type: integer, default: 30, min: 8, max: 4096}
+ordered:
+  - [min_instances, max_instances]
+usage:
+  hours_per_month: {type: number, default: 730, min: 0, max: 744}
+  avg_instances: {type: number, default: 2, min: 0, max: 1000}
+clouds:
+  aws:
+    service: EC2 Auto Scaling group
+    terraform_template: aws/vm_group.tf.j2
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html
+  azure:
+    service: Virtual Machine Scale Set
+    terraform_template: azure/vm_group.tf.j2
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/overview
+  gcp:
+    service: Managed instance group
+    terraform_template: gcp/vm_group.tf.j2
+    provider: google
+    docs_url: https://docs.cloud.google.com/compute/docs/instance-groups

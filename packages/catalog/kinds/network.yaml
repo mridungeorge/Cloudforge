@@ -1,0 +1,23 @@
+kind: network
+title: Network
+group: network
+allow_root: true
+props:
+  cidr: {type: cidr, default: 10.0.0.0/16}
+clouds:
+  aws:
+    service: VPC
+    terraform_template: aws/network.tf.j2
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html
+  azure:
+    service: Virtual Network
+    terraform_template: azure/network.tf.j2
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview
+  gcp:
+    service: VPC network
+    terraform_template: gcp/network.tf.j2
+    provider: google
+    docs_url: https://docs.cloud.google.com/vpc/docs/vpc
+notes: A Google Cloud VPC network is global; AWS and Azure networks are regional.

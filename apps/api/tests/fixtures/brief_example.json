@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "shop-api", "environment": "prod", "owner": "team-x"},
+  "requirements": {
+    "workload_type": "web_api",
+    "users_peak_concurrent": 2000,
+    "requests_per_second_peak": 300,
+    "data_size_gb": 200,
+    "availability_target_pct": 99.95,
+    "rto_minutes": 60,
+    "rpo_minutes": 15,
+    "data_classification": "confidential",
+    "compliance": ["privacy_act_au"],
+    "data_residency": "AU",
+    "budget_monthly_usd": 3000,
+    "team_ops_maturity": "small_team"
+  },
+  "placement": {"primary_region": "au_east", "zones": 3, "dr_region": null, "dr_strategy": "backup_restore"},
+  "nodes": [
+    {"id": "api", "kind": "container_service", "name": "API", "parent": "private_subnets",
+     "props": {"vcpu": 1, "memory_gb": 2, "min_instances": 2, "max_instances": 10},
+     "usage": {"hours_per_month": 730, "avg_instances": 3},
+     "overrides": {"aws": {}, "azure": {}, "gcp": {}}}
+  ],
+  "edges": [
+    {"from": "alb", "to": "api", "protocol": "https", "port": 443, "exposure": "private", "data_gb_month": 50}
+  ],
+  "decisions": [
+    {"id": "d1", "topic": "compute", "choice": "container_service", "why": "small ops team", "alternatives": ["vm_group", "kubernetes"]}
+  ]
+}

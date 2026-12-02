@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "topic": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        },
+        "choice": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice",
+          "type": "string"
+        },
+        "why": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        },
+        "alternatives": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "topic",
+        "choice",
+        "why"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "To",
+          "type": "string"
+        },
+        "protocol": {
+          "enum": [
+            "https",
+            "http",
+            "tcp",
+            "udp",
+            "grpc"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "exposure": {
+          "default": "private",
+          "enum": [
+            "public",
+            "private"
+          ],
+          "title": "Exposure",
+          "type": "string"
+        },
+        "data_gb_month": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Gb Month"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "protocol",
+        "port"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 63,
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "props": {
+          "additionalProperties": true,
+          "title": "Props",
+          "type": "object"
+        },
+        "usage": {
+          "additionalProperties": true,
+          "title": "Usage",
+          "type": "object"
+        },
+        "overrides": {
+          "$ref": "#/$defs/Overrides"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Overrides": {
+      "additionalProperties": false,
+      "properties": {
+        "aws": {
+          "additionalProperties": true,
+          "title": "Aws",
+          "type": "object"
+        },
+        "azure": {
+          "additionalProperties": true,
+          "title": "Azure",
+          "type": "object"
+        },
+        "gcp": {
+          "additionalProperties": true,
+          "title": "Gcp",
+          "type": "object"
+        }
+      },
+      "title": "Overrides",
+      "type": "object"
+    },
+    "Placement": {
+      "additionalProperties": false,
+      "properties": {
+        "primary_region": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Primary Region",
+          "type": "string"
+        },
+        "zones": {
+          "default": 2,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Zones",
+          "type": "integer"
+        },
+        "dr_region": {
+          "anyOf": [
+            {
+              "maxLength": 63,
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dr Region"
+        },
+        "dr_strategy": {
+          "default": "backup_restore",
+          "enum": [
+            "backup_restore",
+            "pilot_light",
+            "warm_standby",
+            "active_active"
+          ],
+          "title": "Dr Strategy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary_region"
+      ],
+      "title": "Placement",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "environment": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Environment",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "environment",
+        "owner"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "Requirements": {
+      "additionalProperties": false,
+      "description": "Everything is optional: the interview fills this in over several turns.",
+      "properties": {
+        "workload_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "web",
+                "web_api",
+                "batch",
+                "data_pipeline",
+                "internal_tool"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workload Type"
+        },
+        "users_peak_concurrent": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Users Peak Concurrent"
+        },
+        "requests_per_second_peak": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requests Per Second Peak"
+        },
+        "data_size_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Size Gb"
+        },
+        "availability_target_pct": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 100,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability Target Pct"
+        },
+        "rto_minutes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rto Minutes"
+        },
+        "rpo_minutes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpo Minutes"
+        },
+        "data_classification": {
+          "anyOf": [
+            {
+              "enum": [
+                "public",
+                "internal",
+                "confidential",
+                "restricted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Classification"
+        },
+        "compliance": {
+          "items": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "title": "Compliance",
+          "type": "array"
+        },
+        "data_residency": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Residency"
+        },
+        "budget_monthly_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Monthly Usd"
+        },
+        "team_ops_maturity": {
+          "anyOf": [
+            {
+              "enum": [
+                "solo",
+                "small_team",
+                "platform_team"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Team Ops Maturity"
+        },
+        "priorities": {
+          "items": {
+            "enum": [
+              "availability_first",
+              "recovery_first",
+              "security_first",
+              "cost_first",
+              "performance_first",
+              "simplicity_first"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Priorities",
+          "type": "array"
+        }
+      },
+      "title": "Requirements",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "requirements": {
+      "$ref": "#/$defs/Requirements"
+    },
+    "placement": {
+      "$ref": "#/$defs/Placement"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "maxItems": 1000,
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "maxItems": 5000,
+      "title": "Edges",
+      "type": "array"
+    },
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "maxItems": 500,
+      "title": "Decisions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project",
+    "placement"
+  ],
+  "title": "ArchitectureIR",
+  "type": "object"
+}

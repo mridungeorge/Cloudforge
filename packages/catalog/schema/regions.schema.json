@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "Region": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "aws": {
+          "title": "Aws",
+          "type": "string"
+        },
+        "azure": {
+          "title": "Azure",
+          "type": "string"
+        },
+        "gcp": {
+          "title": "Gcp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Region",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "regions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Region"
+      },
+      "title": "Regions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "regions"
+  ],
+  "title": "RegionsFile",
+  "type": "object"
+}

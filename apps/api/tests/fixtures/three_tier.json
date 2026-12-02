@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "shop-web", "environment": "prod", "owner": "team-x"},
+  "requirements": {
+    "workload_type": "web",
+    "availability_target_pct": 99.95,
+    "data_classification": "confidential",
+    "budget_monthly_usd": 3000,
+    "priorities": ["security_first", "availability_first", "cost_first"]
+  },
+  "placement": {"primary_region": "au_east", "zones": 3, "dr_region": null, "dr_strategy": "backup_restore"},
+  "nodes": [
+    {"id": "net", "kind": "network", "name": "Network"},
+    {"id": "public_subnets", "kind": "subnet_tier", "name": "Public", "parent": "net", "props": {"tier": "public"}},
+    {"id": "app_subnets", "kind": "subnet_tier", "name": "App", "parent": "net", "props": {"tier": "private"}},
+    {"id": "data_subnets", "kind": "subnet_tier", "name": "Data", "parent": "net", "props": {"tier": "data"}},
+    {"id": "alb", "kind": "load_balancer_http", "name": "Load balancer", "parent": "public_subnets"},
+    {"id": "web", "kind": "vm_group", "name": "Web", "parent": "app_subnets",
+     "props": {"vcpu": 2, "memory_gb": 4, "min_instances": 2, "max_instances": 6},
+     "usage": {"hours_per_month": 730, "avg_instances": 3}},
+    {"id": "db", "kind": "sql_database", "name": "Database", "parent": "data_subnets",
+     "props": {"engine": "postgresql", "multi_zone": true}}
+  ],
+  "edges": [
+    {"from": "internet", "to": "alb", "protocol": "https", "port": 443, "exposure": "public", "data_gb_month": 50},
+    {"from": "alb", "to": "web", "protocol": "https", "port": 443, "exposure": "private", "data_gb_month": 50},
+    {"from": "web", "to": "db", "protocol": "tcp", "port": 5432, "exposure": "private"}
+  ],
+  "decisions": [
+    {"id": "d1", "topic": "compute", "choice": "vm_group", "why": "existing images", "alternatives": ["container_service"]}
+  ]
+}

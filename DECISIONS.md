@@ -1,0 +1,29 @@
+# Decisions
+
+Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
+
+## Phase 0
+
+| # | Decision | Why |
+|---|----------|-----|
+| 1 | `internet` is a reserved edge source meaning a public client. It cannot be a node id, and every edge from it is public. | The IR has edges only between nodes, so public entry could not be expressed. |
+| 2 | The section 4 example is treated as a fragment. It must parse and round-trip, and graph validation must report its gaps. | It points at nodes it never defines (`alb`, `private_subnets`). |
+| 3 | The first five kinds are network, subnet_tier, load_balancer_http, vm_group, sql_database. | Enough to draw a three-tier design by hand in Phase 1. |
+| 4 | Catalog YAML is the single source for props and usage. A strict Pydantic model per kind is built from it at load time. | No second copy of defaults and bounds to drift. |
+| 5 | The IR stores only the props a user set. Defaults are applied when read. | Round-trips are exact and catalog default changes stay visible. |
+| 6 | `budget_monthly_usd` is `Decimal` in Python and a JSON number on the wire. | Matches the contract in section 4 and the "Decimal for money" rule. |
+| 7 | Every `requirements` field is optional. `placement.zones` defaults to 2. | The interview fills requirements over several turns. |
+| 8 | Values for `workload_type`, `data_classification` and `team_ops_maturity` are closed lists. | Rules and profiles need to match on them. Widen when the interview needs it. |
+| 9 | `tasks.py` holds the commands and the Makefile calls it. | `make` is not installed on the Windows development machine. |
+| 10 | The frontend schema is committed at `apps/web/schema/ir.schema.json`, and a test fails if it drifts. | The web app does not exist until Phase 1. |
+| 11 | Postgres checks use a stub of Supabase's `auth` schema in a throwaway container. | No Supabase project is needed. Run them against real Supabase before Phase 7. |
+| 12 | `jobs`, `exports`, `llm_calls` and `audit_log` are written only with the service key. | A member must not be able to forge an export or an audit entry. |
+| 13 | `audit_log` has no foreign key to projects. | The trail must survive project deletion. Retention still needs a policy (NFR-16). |
+| 14 | Catalog entries have no pricing recipe, size map, SLA key, icon or review rules yet. | They arrive in Phases 1 to 3 with the code that reads them. |
+| 15 | Directories for later phases are not created yet. | One phase at a time. |
+| 16 | The region map has Sydney and Melbourne only. | Australian regions first; the full map is needed before launch. |
+
+## Open questions
+
+- `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention
+  period when the Privacy Act mapping is done (NFR-16).

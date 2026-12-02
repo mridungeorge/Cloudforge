@@ -1,0 +1,11 @@
+regions:
+  au_east:
+    title: Australia East (Sydney)
+    aws: ap-southeast-2
+    azure: australiaeast
+    gcp: australia-southeast1
+  au_southeast:
+    title: Australia Southeast (Melbourne)
+    aws: ap-southeast-4
+    azure: australiasoutheast
+    gcp: australia-southeast2

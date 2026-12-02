@@ -1,0 +1,256 @@
+{
+  "$defs": {
+    "CloudMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "terraform_template": {
+          "title": "Terraform Template",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "aws",
+            "azurerm",
+            "google"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "sla_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sla Key"
+        },
+        "docs_url": {
+          "title": "Docs Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "terraform_template",
+        "provider",
+        "docs_url"
+      ],
+      "title": "CloudMapping",
+      "type": "object"
+    },
+    "Clouds": {
+      "additionalProperties": false,
+      "properties": {
+        "aws": {
+          "$ref": "#/$defs/CloudMapping"
+        },
+        "azure": {
+          "$ref": "#/$defs/CloudMapping"
+        },
+        "gcp": {
+          "$ref": "#/$defs/CloudMapping"
+        }
+      },
+      "required": [
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Clouds",
+      "type": "object"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "integer",
+            "number",
+            "string",
+            "boolean",
+            "cidr"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Default"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "type",
+        "default"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "group": {
+      "enum": [
+        "network",
+        "edge",
+        "compute",
+        "data",
+        "messaging",
+        "security",
+        "operations"
+      ],
+      "title": "Group",
+      "type": "string"
+    },
+    "props": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "title": "Props",
+      "type": "object"
+    },
+    "usage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "title": "Usage",
+      "type": "object"
+    },
+    "ordered": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Ordered",
+      "type": "array"
+    },
+    "allow_root": {
+      "default": false,
+      "title": "Allow Root",
+      "type": "boolean"
+    },
+    "allowed_parents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed Parents",
+      "type": "array"
+    },
+    "connects_to": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Connects To",
+      "type": "array"
+    },
+    "accepts_public": {
+      "default": false,
+      "title": "Accepts Public",
+      "type": "boolean"
+    },
+    "clouds": {
+      "$ref": "#/$defs/Clouds"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "kind",
+    "title",
+    "group",
+    "clouds"
+  ],
+  "title": "KindEntry",
+  "type": "object"
+}

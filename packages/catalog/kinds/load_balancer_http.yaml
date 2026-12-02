@@ -1,0 +1,28 @@
+kind: load_balancer_http
+title: HTTP load balancer
+group: edge
+allowed_parents: [subnet_tier]
+connects_to: [vm_group]
+accepts_public: true
+props:
+  health_check_path: {type: string, default: /}
+usage:
+  hours_per_month: {type: number, default: 730, min: 0, max: 744}
+  requests_per_second_avg: {type: number, default: 10, min: 0}
+clouds:
+  aws:
+    service: Application Load Balancer
+    terraform_template: aws/load_balancer_http.tf.j2
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html
+  azure:
+    service: Application Gateway
+    terraform_template: azure/load_balancer_http.tf.j2
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/application-gateway/overview
+  gcp:
+    service: External Application Load Balancer
+    terraform_template: gcp/load_balancer_http.tf.j2
+    provider: google
+    docs_url: https://docs.cloud.google.com/load-balancing/docs/https
+notes: Google's external Application Load Balancer can be global; the AWS and Azure services are regional.
