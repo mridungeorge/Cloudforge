@@ -1,0 +1,41 @@
+"""Daily check: newer price files, and recipes that no longer match a stored SKU."""
+
+import urllib.request
+
+from cloudforge.catalog.loader import Catalog
+from cloudforge.pricing.models import load_book
+from cloudforge.pricing.sync_aws import load_rules, source_url
+
+
+def publication_date(url: str) -> str:
+    """Read only the head of a price file."""
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "cloudforge-price-sync", "Range": "bytes=0-2000"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        head = response.read(2000).decode("utf-8", "replace")
+    for line in head.splitlines():
+        if line.startswith('"Publication Date"'):
+            return str(line.split(",", 1)[1].strip('"'))
+    raise ValueError(f"no publication date in {url}")
+
+
+def check(catalog: Catalog, regions: list[str]) -> list[str]:
+    problems = []
+    rules = load_rules(catalog.root)
+    for name in regions:
+        region = catalog.regions[name].aws
+        book = load_book(catalog.root, "aws", region)
+        if book is None:
+            problems.append(f"{region}: no price file")
+            continue
+        stored = {(s.service, s.usage) for s in book.skus}
+        for service, rule in rules.items():
+            if not any(s == service for s, _ in stored):
+                problems.append(f"{region}: {service} matches no SKU")
+            source = "global" if "global_prefix" in rule else "region"
+            url = source_url(rule.get("offer", service), region, source)
+            latest = publication_date(url)
+            if latest > book.publications.get(service, ""):
+                problems.append(f"{region}: {service} has a newer price file ({latest})")
+    return problems

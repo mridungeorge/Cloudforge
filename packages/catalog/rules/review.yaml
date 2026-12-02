@@ -1,0 +1,62 @@
+# Design review rules (brief section 12, step 2). The condition for each id is in
+# apps/api/cloudforge/review/rules.py. Priority profiles may override severities (phase 8).
+# severity: high | medium | low
+rules:
+  # Availability
+  - {id: AV01, lens: availability, severity: high, title: Database is in one zone while the availability target needs two}
+  - {id: AV02, lens: availability, severity: high, title: Cache is in one zone while the availability target needs two}
+  - {id: AV03, lens: availability, severity: high, title: The design runs in one zone}
+  - {id: AV04, lens: availability, severity: high, title: Virtual machine group can run as a single instance}
+  - {id: AV05, lens: availability, severity: high, title: Container service can run as a single task}
+  - {id: AV06, lens: availability, severity: high, title: Kubernetes cluster can run on a single node}
+  - {id: AV07, lens: availability, severity: medium, title: A single virtual machine is on a request path}
+  - {id: AV08, lens: availability, severity: medium, title: One NAT gateway serves every zone}
+  - {id: AV09, lens: availability, severity: low, title: Autoscaling cannot add capacity}
+  - {id: AV10, lens: availability, severity: high, title: The published SLAs cannot meet the availability target}
+  - {id: AV11, lens: availability, severity: medium, title: Availability is unknown because a component has no published SLA}
+  - {id: AV12, lens: availability, severity: low, title: Several instances with no load balancer or queue in front}
+  - {id: AV13, lens: availability, severity: medium, title: Two zones for a four-nines target}
+  # Reliability
+  - {id: RE01, lens: reliability, severity: high, title: Stateful data has no backup policy}
+  - {id: RE02, lens: reliability, severity: medium, title: Point-in-time recovery is off}
+  - {id: RE03, lens: reliability, severity: medium, title: Database backups are kept for less than seven days}
+  - {id: RE04, lens: reliability, severity: low, title: Backups are kept for less than 30 days}
+  - {id: RE05, lens: reliability, severity: high, title: Backups cannot meet the recovery point objective}
+  - {id: RE06, lens: reliability, severity: high, title: The DR strategy cannot meet the recovery time objective}
+  - {id: RE07, lens: reliability, severity: low, title: No RPO or RTO is set for stateful data}
+  - {id: RE08, lens: reliability, severity: medium, title: A DR strategy is chosen without a DR region}
+  - {id: RE09, lens: reliability, severity: high, title: The DR region is the primary region}
+  - {id: RE10, lens: reliability, severity: medium, title: Nothing consumes the queue}
+  - {id: RE11, lens: reliability, severity: medium, title: Object versioning is off}
+  - {id: RE12, lens: reliability, severity: medium, title: A backup policy protects nothing}
+  - {id: RE13, lens: reliability, severity: medium, title: Queue visibility timeout is shorter than six function timeouts}
+  - {id: RE14, lens: reliability, severity: low, title: A queue is not used between a topic and a worker}
+  # Confidentiality
+  - {id: CO01, lens: confidentiality, severity: high, title: The public entry point accepts unencrypted traffic}
+  - {id: CO02, lens: confidentiality, severity: medium, title: Internal traffic is unencrypted}
+  - {id: CO03, lens: confidentiality, severity: medium, title: Public HTTP entry has no web application firewall}
+  - {id: CO04, lens: confidentiality, severity: low, title: Sensitive data has no dedicated customer-managed key}
+  - {id: CO05, lens: confidentiality, severity: high, title: Compute or data is placed in a public subnet}
+  - {id: CO06, lens: confidentiality, severity: medium, title: Restricted data is served through a global edge network}
+  - {id: CO07, lens: confidentiality, severity: medium, title: Private compute has no outbound path for updates}
+  # Identity
+  - {id: ID01, lens: identity, severity: high, title: API accepts unauthenticated requests}
+  - {id: ID02, lens: identity, severity: low, title: The application behind the load balancer must authenticate callers}
+  - {id: ID03, lens: identity, severity: low, title: Workload identity grants nothing}
+  - {id: ID04, lens: identity, severity: medium, title: Pods have no workload identity configured}
+  # Cost
+  - {id: CS01, lens: cost, severity: high, title: The estimate is over budget}
+  - {id: CS02, lens: cost, severity: low, title: No monthly budget is set}
+  - {id: CS03, lens: cost, severity: medium, title: The estimate is incomplete because a price is unavailable}
+  - {id: CS04, lens: cost, severity: low, title: A one-year commitment would save more than ten percent}
+  - {id: CS05, lens: cost, severity: low, title: One NAT gateway per zone outside production}
+  - {id: CS06, lens: cost, severity: low, title: Multi-zone database outside production}
+  - {id: CS07, lens: cost, severity: low, title: Old object versions are kept for more than a year}
+  # Operations
+  - {id: OP01, lens: operations, severity: medium, title: No observability component}
+  - {id: OP02, lens: operations, severity: medium, title: Alerts go to a placeholder address}
+  - {id: OP03, lens: operations, severity: high, title: The API throttle is below the peak request rate}
+  - {id: OP04, lens: operations, severity: low, title: Load balancer health check uses the site root}
+  - {id: OP05, lens: operations, severity: medium, title: Kubernetes is a heavy choice for a solo operator}
+  - {id: OP06, lens: operations, severity: low, title: Virtual machines add patching work for a solo operator}
+  - {id: OP07, lens: operations, severity: low, title: No design decisions are recorded}

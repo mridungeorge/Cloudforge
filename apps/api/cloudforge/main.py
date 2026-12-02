@@ -1,10 +1,11 @@
-"""HTTP API. Phase 0: IR shape, graph validation and catalog reads. Nothing is stored yet."""
+"""HTTP API."""
 
 from typing import Any
 
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from cloudforge import engines_api
 from cloudforge.catalog.models import KindEntry, Region
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
@@ -15,6 +16,7 @@ from cloudforge.projects import get_store, router
 app = FastAPI(title="CloudForge API", version="0.1.0")
 
 app.include_router(router)
+app.include_router(engines_api.router)
 __all__ = ["app", "get_store"]
 
 

@@ -45,7 +45,19 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 31 | Instance sizes come from a hand-written ladder in `packages/catalog/sizes/`. | No price feed yet (phase 3). |
 | 32 | Unsupported shapes raise an error naming the node (two networks, one-zone database or load balancer, several backends per load balancer, WAF on an HTTP API). | Better than generating something that differs from the drawing. |
 
+| 33 | AWS prices come from the public bulk offer files, filtered to the SKUs the recipes use and committed per region under `packages/catalog/prices/`. | No credentials needed, the app works offline, and every figure keeps its SKU id, URL and fetch date. |
+| 34 | Commitment columns use No Upfront standard reservations, or Partial Upfront amortised when that is all AWS sells. Lines with no reservation carry the on-demand figure. Savings Plans are not loaded. | Fargate and Lambda commitment totals are therefore not discounted. |
+| 35 | Account-wide "Global" free allowances are not applied; tiers inside a SKU are. | The account may already use them elsewhere. |
+| 36 | The price database is a JSON file locally; migration 0002 defines the `price_sku` and `sla` tables for production. | Same reason as the SQLite store (20). |
+| 37 | Where an AWS SLA page states no figure in its text, the figure is the top row of its credit table, marked `basis: credit_table`. Route 53 is 100% on that basis. | An SLA is the threshold below which credits start. Confirm these with the owner. |
+| 38 | RTO floors per DR strategy (240, 30, 5, 0 minutes) are CloudForge planning thresholds. | The brief gives "hours, tens of minutes, minutes, near zero". |
+| 39 | A second region earns no parallel-availability credit. | The generator does not build it, so counting it would overstate the design. |
+| 40 | Composite availability is rounded down to three decimals. | A floor must not be overstated. |
+| 41 | Review conditions are Python; titles, lenses and severities are catalog YAML. | Conditions need the engines' results; profiles will override severities. |
+
 ## Open questions
+
+- Phase 3 cross-check against Infracost needs an Infracost API key, which only the owner can create.
 
 - `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention
   period when the Privacy Act mapping is done (NFR-16).

@@ -10,9 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.sizes import SizeError, fargate_size, instance_size
 from cloudforge.generate.hcl import Expr, attributes, to_hcl
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Edge, Node
 from cloudforge.ir.validate import validate_graph
@@ -56,15 +55,6 @@ IDENTITY_SERVICE = {
     "container": "ecs-tasks.amazonaws.com",
     "function": "lambda.amazonaws.com",
 }
-FARGATE = {
-    256: [512, 1024, 2048],
-    512: list(range(1024, 4097, 1024)),
-    1024: list(range(2048, 8193, 1024)),
-    2048: list(range(4096, 16385, 1024)),
-    4096: list(range(8192, 30721, 1024)),
-    8192: list(range(16384, 61441, 4096)),
-    16384: list(range(32768, 122881, 8192)),
-}
 
 
 class GenerationError(Exception):
@@ -91,8 +81,6 @@ class _Design:
         self.ir = ir
         self.catalog = catalog
         self.nodes = {n.id: n for n in ir.nodes}
-        sizes = catalog.root / "sizes" / "aws.yaml"
-        self.sizes: dict[str, list[dict[str, Any]]] = yaml.safe_load(sizes.read_text("utf-8"))
 
     def of(self, *kinds: str) -> list[Node]:
         return [n for n in self.ir.nodes if n.kind in kinds]
@@ -116,15 +104,10 @@ class _Design:
         return found
 
     def size(self, node: Node, ladder: str, vcpu: float, memory: float) -> str:
-        override = node.overrides.aws.get("instance_type")
-        if override is not None:
-            if not (isinstance(override, str) and re.fullmatch(r"[a-z0-9.\-]+", override)):
-                raise GenerationError(f"{node.id}: instance_type override is not a valid type")
-            return override
-        for entry in self.sizes[ladder]:
-            if entry["vcpu"] >= vcpu and entry["memory_gb"] >= memory:
-                return str(entry["type"])
-        raise GenerationError(f"{node.id}: no {ladder} size has {vcpu} vCPU and {memory} GB")
+        try:
+            return instance_size(self.catalog.root, node, ladder, vcpu, memory)
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
 
     def subnets(self, node: Node) -> Expr:
         return Expr(f'module.network.subnet_ids["{node.parent}"]')
@@ -349,15 +332,6 @@ def _target_groups(d: _Design, node_id: str) -> list[Expr]:
     ]
 
 
-def _fargate(node: Node, vcpu: float, memory_gb: float) -> tuple[int, int]:
-    for cpu, memories in FARGATE.items():
-        if cpu >= vcpu * 1024:
-            for memory in memories:
-                if memory >= memory_gb * 1024:
-                    return cpu, memory
-    raise GenerationError(f"{node.id}: no Fargate size has {vcpu} vCPU and {memory_gb} GB")
-
-
 def _compute(d: _Design, maps: dict[str, _Map]) -> None:
     def profile(node_id: str) -> Expr:
         return Expr(f'module.security.instance_profile_names["{node_id}"]')
@@ -395,7 +369,10 @@ def _compute(d: _Design, maps: dict[str, _Map]) -> None:
         )
     for node in d.of("container_service"):
         p = d.props(node)
-        cpu, memory = _fargate(node, p["vcpu"], p["memory_gb"])
+        try:
+            cpu, memory = fargate_size(node, p["vcpu"], p["memory_gb"])
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
         inbound = d.into(node.id, "load_balancer_http")
         maps["container_services"].add(
             node.id,

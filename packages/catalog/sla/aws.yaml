@@ -1,0 +1,36 @@
+# Published AWS SLA figures (brief section 11). An SLA is a service-credit threshold, not a forecast.
+# basis: stated = the page states the figure in its text;
+#        credit_table = no figure in the text; this is the threshold below which credits start.
+# Re-verify against the live page before relying on a figure.
+cloud: aws
+checked_on: 2026-12-03
+services:
+  ec2_multi_az: {pct: "99.99", basis: stated, url: https://aws.amazon.com/compute/sla/, applies: instances across two or more zones}
+  ec2_instance: {pct: "99.5", basis: stated, url: https://aws.amazon.com/compute/sla/, applies: a single instance}
+  ecs_multi_az: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/ecs/sla/, applies: tasks across two or more zones}
+  ecs_single: {pct: "99.5", basis: credit_table, url: https://aws.amazon.com/ecs/sla/, applies: a single task}
+  rds_multi_az: {pct: "99.95", basis: credit_table, url: https://aws.amazon.com/rds/sla/, applies: Multi-AZ DB instance}
+  rds_single: {pct: "99.5", basis: credit_table, url: https://aws.amazon.com/rds/sla/, applies: Single-AZ DB instance}
+  elb_multi_az: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/elasticloadbalancing/sla/, applies: load balancer across two or more zones}
+  cloudfront: {pct: "99.9", basis: stated, url: https://aws.amazon.com/cloudfront/sla/, applies: distribution}
+  route53: {pct: "100", basis: credit_table, url: https://aws.amazon.com/route53/sla/, applies: hosted zone}
+  api_gateway: {pct: "99.95", basis: stated, url: https://aws.amazon.com/api-gateway/sla/, applies: per region}
+  lambda: {pct: "99.95", basis: credit_table, url: https://aws.amazon.com/lambda/sla/, applies: per region}
+  eks: {pct: "99.95", basis: stated, url: https://aws.amazon.com/eks/sla/, applies: standard control plane}
+  dynamodb: {pct: "99.99", basis: stated, url: https://aws.amazon.com/dynamodb/sla/, applies: single-region table}
+  s3_standard: {pct: "99.9", basis: credit_table, url: https://aws.amazon.com/s3/sla/, applies: S3 Standard}
+  elasticache_multi_az: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/elasticache/sla/, applies: Multi-AZ Valkey}
+  elasticache_single: {pct: "99.5", basis: credit_table, url: https://aws.amazon.com/elasticache/sla/, applies: single-zone cache}
+  sqs: {pct: "99.9", basis: stated, url: https://aws.amazon.com/messaging/sla/, applies: per region}
+  sns: {pct: "99.9", basis: stated, url: https://aws.amazon.com/messaging/sla/, applies: per region}
+  secrets_manager: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/secrets-manager/sla/, applies: per region}
+  kms: {pct: "99.999", basis: stated, url: https://aws.amazon.com/kms/sla/, applies: per region}
+  waf: {pct: "99.95", basis: stated, url: https://aws.amazon.com/waf/sla/, applies: per region}
+  nat_gateway: {pct: "99.9", basis: stated, url: https://aws.amazon.com/vpc/sla/, applies: per NAT gateway}
+
+recovery:
+  # What each mechanism supports, with its source.
+  rds_pitr: {rpo_minutes: 5, url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html, applies: transaction logs are uploaded every five minutes}
+  dynamodb_pitr: {rpo_minutes: 5, url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html, applies: continuous backups; five minutes assumed}
+  # CloudForge's own planning thresholds for the DR ladder in brief section 11, not AWS figures.
+  rto_floor_minutes: {backup_restore: 240, pilot_light: 30, warm_standby: 5, active_active: 0}

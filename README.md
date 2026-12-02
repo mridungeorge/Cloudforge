@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0 (skeleton), 1 (canvas) and 2 (AWS Terraform) of 14. There is no pricing, agent or sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. There is no agent or sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -47,14 +47,22 @@ Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 | `POST /v1/ir/normalize` | Parse an IR and return it in canonical form |
 | `POST /v1/ir/validate` | Graph and catalog rules, with the node behind each issue |
 | `GET /v1/catalog` | Kinds, regions and catalog version |
+| `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
 
 The API has no authentication yet (Phase 7). Run it locally only.
+
+## Prices
+
+`python apps/workers/price_sync.py` refreshes AWS prices from the public bulk files (no credentials).
+`--check` reports newer files and recipes that no longer match. Totals are list-price estimates in
+USD, excluding tax, support plans and negotiated discounts.
 
 ## Layout
 
 ```
 apps/api            IR models, validator, catalog loader, API, tests
 apps/web            Next.js canvas; schema/ holds the IR JSON Schema
+apps/workers        price sync
 packages/catalog    kinds, regions, sizes, Terraform modules, policies
 sandbox             toolchain image and pipeline script
 supabase            migrations and database tests

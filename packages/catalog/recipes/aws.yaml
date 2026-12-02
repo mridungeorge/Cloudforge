@@ -1,0 +1,383 @@
+# Pricing recipes for AWS (brief section 10). Each line is one SKU query and one quantity formula.
+# Formulas may use the node's props and usage, `zones`, and the derived names listed in
+# apps/api/cloudforge/pricing/derive.py. {name} in a query is filled from the same context.
+# `commit: reserved` means 1 and 3 year reservation prices exist for the line.
+
+assumptions:
+  - 730 hours per month.
+  - Linux, shared tenancy. Prices are public list prices in USD.
+  - Account-wide free allowances (published as "Global" SKUs) are not applied.
+  - CloudFront traffic is served to viewers in Australia.
+  - Functions and Fargate use on-demand prices in the commitment totals (Savings Plans not loaded).
+
+# Where each service's price file comes from. "global" files hold edge services' prices.
+sources:
+  AmazonEC2:
+    keep: '(BoxUsage:{compute}|EBS:VolumeUsage\.gp3|EBS:SnapshotUsage|NatGateway-(Hours|Bytes))'
+    operations: '(RunInstances|NatGateway|CreateVolume|CreateSnapshot|)'
+  AmazonRDS:
+    keep: '((InstanceUsage|Multi-AZUsage):{database}|RDS:(GP3|Multi-AZ-GP3)-Storage|RDS:ChargedBackupUsage)'
+    attributes: {Database Engine: 'PostgreSQL|MySQL'}
+  AmazonS3: {keep: '(TimedStorage-ByteHrs|Requests-Tier[12])'}
+  AmazonElastiCache:
+    keep: 'NodeUsage:{cache}'
+    operations: 'CreateCacheCluster:Valkey'
+  AWSLambda: {keep: '(Lambda-GB-Second|Request)'}
+  AmazonDynamoDB: {keep: '(TimedStorage-ByteHrs|ReadRequestUnits|WriteRequestUnits|TimedPITRStorage-ByteHrs)'}
+  AmazonApiGateway: {keep: 'ApiGatewayHttpRequest'}
+  AWSQueueService: {keep: 'Requests-Tier1'}
+  AmazonSNS: {keep: 'Requests-Tier1'}
+  AWSELB:
+    keep: '(LoadBalancerUsage|LCUUsage)'
+    operations: 'LoadBalancing:Application'
+  AmazonVPC: {keep: 'PublicIPv4:InUseAddress'}
+  AmazonECS: {keep: '(Fargate-vCPU-Hours:perCPU|Fargate-GB-Hours)'}
+  AmazonEKS: {keep: 'AmazonEKS-Hours:perCluster'}
+  AWSSecretsManager: {keep: '(AWSSecretsManager-Secrets|AWSSecretsManagerAPIRequest)'}
+  awskms: {keep: '(KMS-Keys|KMS-Requests)'}
+  AmazonCloudWatch: {keep: '(DataProcessing-Bytes|TimedStorage-ByteHrs|CW:AlarmMonitorUsage)'}
+  AWSBackup: {keep: 'WarmStorage-ByteHrs-(DynamoDB|S3)'}
+  AWSDataTransfer: {keep: '(DataTransfer-Out-Bytes|DataTransfer-Regional-Bytes)'}
+  AmazonCloudFront: {keep: '(DataTransfer-Out-Bytes|Requests-Tier2-HTTPS)', global_prefix: 'AU-'}
+  awswaf:
+    keep: '(WebACLV2|RuleV2|RequestV2-Tier1)'
+    global_prefix: 'Global-'
+  awswafRegional: {keep: '(WebACLV2|RuleV2|RequestV2-Tier1)', offer: awswaf}
+  AmazonRoute53: {keep: '(HostedZone|DNS-Queries)', global_prefix: ''}
+
+# Applied once per design: resources the generator always creates.
+platform:
+  - id: platform_key
+    label: Platform encryption key
+    service: awskms
+    usage: KMS-Keys
+    quantity: "1"
+  - id: flow_and_trail_logs
+    label: Flow and audit log storage in S3 (5 GB assumed)
+    service: AmazonS3
+    usage: TimedStorage-ByteHrs
+    quantity: "5"
+
+kinds:
+  network: []
+  subnet_tier: []
+  firewall_rules: []
+  workload_identity: []
+
+  nat_egress:
+    - id: hours
+      label: NAT gateway hours
+      service: AmazonEC2
+      usage: NatGateway-Hours
+      operation: NatGateway
+      quantity: "nat_count * hours_per_month"
+    - id: data
+      label: Data processed
+      service: AmazonEC2
+      usage: NatGateway-Bytes
+      operation: NatGateway
+      quantity: "data_processed_gb_month"
+    - id: address
+      label: Public IPv4 addresses
+      service: AmazonVPC
+      usage: "PublicIPv4:InUseAddress"
+      quantity: "nat_count * hours_per_month"
+
+  load_balancer_http:
+    - id: hours
+      label: Load balancer hours
+      service: AWSELB
+      usage: LoadBalancerUsage
+      operation: "LoadBalancing:Application"
+      quantity: "hours_per_month"
+    - id: lcu
+      label: Capacity units (one new connection per request assumed)
+      service: AWSELB
+      usage: LCUUsage
+      operation: "LoadBalancing:Application"
+      quantity: "max(requests_per_second_avg / 25, data_in_gb / hours_per_month) * hours_per_month"
+    - id: address
+      label: Public IPv4 addresses
+      service: AmazonVPC
+      usage: "PublicIPv4:InUseAddress"
+      when: "public"
+      quantity: "zones * hours_per_month"
+
+  api_gateway:
+    - id: requests
+      label: HTTP API requests
+      service: AmazonApiGateway
+      usage: ApiGatewayHttpRequest
+      quantity: "requests_million_month * 1000000"
+
+  cdn:
+    - id: transfer
+      label: Data transfer to viewers
+      service: AmazonCloudFront
+      usage: DataTransfer-Out-Bytes
+      source: global
+      quantity: "data_gb_month"
+    - id: requests
+      label: HTTPS requests
+      service: AmazonCloudFront
+      usage: Requests-Tier2-HTTPS
+      source: global
+      quantity: "requests_million_month * 1000000"
+
+  waf:
+    - id: acl
+      label: Web ACL
+      service: "{waf_service}"
+      usage: WebACLV2
+      source: "{waf_source}"
+      quantity: "1"
+    - id: rules
+      label: Rules (two managed groups and a rate limit)
+      service: "{waf_service}"
+      usage: RuleV2
+      source: "{waf_source}"
+      quantity: "3"
+    - id: requests
+      label: Requests inspected
+      service: "{waf_service}"
+      usage: RequestV2-Tier1
+      source: "{waf_source}"
+      quantity: "requests_million_month * 1000000"
+
+  dns_zone:
+    - id: zone
+      label: Hosted zone
+      service: AmazonRoute53
+      usage: HostedZone
+      source: global
+      quantity: "1"
+    - id: queries
+      label: DNS queries (alias queries to AWS targets are free and not excluded)
+      service: AmazonRoute53
+      usage: DNS-Queries
+      source: global
+      quantity: "queries_million_month * 1000000"
+
+  vm_group:
+    - id: instances
+      label: Instance hours
+      service: AmazonEC2
+      usage: "BoxUsage:{size}"
+      operation: RunInstances
+      commit: reserved
+      quantity: "avg_instances * hours_per_month"
+    - id: disk
+      label: gp3 OS disks
+      service: AmazonEC2
+      usage: "EBS:VolumeUsage.gp3"
+      quantity: "avg_instances * os_disk_gb * hours_per_month / 730"
+
+  vm_single:
+    - id: instances
+      label: Instance hours
+      service: AmazonEC2
+      usage: "BoxUsage:{size}"
+      operation: RunInstances
+      commit: reserved
+      quantity: "hours_per_month"
+    - id: disk
+      label: gp3 OS disk
+      service: AmazonEC2
+      usage: "EBS:VolumeUsage.gp3"
+      quantity: "os_disk_gb"
+
+  container_service:
+    - id: vcpu
+      label: Fargate vCPU hours
+      service: AmazonECS
+      usage: "Fargate-vCPU-Hours:perCPU"
+      quantity: "avg_instances * hours_per_month * cpu_units / 1024"
+    - id: memory
+      label: Fargate memory GB hours
+      service: AmazonECS
+      usage: Fargate-GB-Hours
+      quantity: "avg_instances * hours_per_month * memory_mib / 1024"
+
+  kubernetes:
+    - id: cluster
+      label: EKS control plane hours
+      service: AmazonEKS
+      usage: "AmazonEKS-Hours:perCluster"
+      quantity: "hours_per_month"
+    - id: nodes
+      label: Worker node hours
+      service: AmazonEC2
+      usage: "BoxUsage:{size}"
+      operation: RunInstances
+      commit: reserved
+      quantity: "avg_nodes * hours_per_month"
+    - id: disk
+      label: gp3 node disks (20 GB each)
+      service: AmazonEC2
+      usage: "EBS:VolumeUsage.gp3"
+      quantity: "avg_nodes * 20 * hours_per_month / 730"
+
+  function:
+    - id: compute
+      label: Duration GB seconds
+      service: AWSLambda
+      usage: Lambda-GB-Second
+      quantity: "invocations_million_month * 1000000 * avg_duration_ms / 1000 * memory_mb / 1024"
+    - id: requests
+      label: Invocations
+      service: AWSLambda
+      usage: Request
+      quantity: "invocations_million_month * 1000000"
+
+  static_site:
+    - id: storage
+      label: Site storage
+      service: AmazonS3
+      usage: TimedStorage-ByteHrs
+      quantity: "storage_gb"
+    - id: transfer
+      label: Data transfer through the added CloudFront distribution
+      service: AmazonCloudFront
+      usage: DataTransfer-Out-Bytes
+      source: global
+      when: "not has_cdn"
+      quantity: "data_gb_month"
+
+  object_storage:
+    - id: storage
+      label: Standard storage
+      service: AmazonS3
+      usage: TimedStorage-ByteHrs
+      quantity: "storage_gb"
+    - id: writes
+      label: Write requests (half of requests assumed)
+      service: AmazonS3
+      usage: Requests-Tier1
+      quantity: "requests_million_month * 500000"
+    - id: reads
+      label: Read requests (half of requests assumed)
+      service: AmazonS3
+      usage: Requests-Tier2
+      quantity: "requests_million_month * 500000"
+
+  sql_database:
+    - id: instances
+      label: Database instance hours
+      service: AmazonRDS
+      usage: "{db_usage}:{size}"
+      attributes: {Database Engine: "{db_engine}"}
+      commit: reserved
+      quantity: "hours_per_month"
+    - id: storage
+      label: gp3 database storage
+      service: AmazonRDS
+      usage: "{db_storage}"
+      attributes: {Database Engine: "{db_engine}"}
+      quantity: "storage_gb"
+
+  nosql_database:
+    - id: storage
+      label: Table storage
+      service: AmazonDynamoDB
+      usage: TimedStorage-ByteHrs
+      quantity: "storage_gb"
+    - id: reads
+      label: Read request units
+      service: AmazonDynamoDB
+      usage: ReadRequestUnits
+      quantity: "reads_million_month * 1000000"
+    - id: writes
+      label: Write request units
+      service: AmazonDynamoDB
+      usage: WriteRequestUnits
+      quantity: "writes_million_month * 1000000"
+    - id: recovery
+      label: Point-in-time recovery storage
+      service: AmazonDynamoDB
+      usage: TimedPITRStorage-ByteHrs
+      when: "point_in_time_recovery"
+      quantity: "storage_gb"
+
+  cache:
+    - id: nodes
+      label: Valkey node hours
+      service: AmazonElastiCache
+      usage: "NodeUsage:{size}"
+      operation: "CreateCacheCluster:Valkey"
+      commit: reserved
+      quantity: "cache_nodes * hours_per_month"
+
+  queue:
+    - id: requests
+      label: Standard queue requests
+      service: AWSQueueService
+      usage: Requests-Tier1
+      quantity: "requests_million_month * 1000000"
+
+  pubsub_topic:
+    - id: requests
+      label: Publish requests (delivery to queues is free)
+      service: AmazonSNS
+      usage: Requests-Tier1
+      quantity: "messages_million_month * 1000000"
+
+  secrets:
+    - id: secrets
+      label: Stored secrets
+      service: AWSSecretsManager
+      usage: AWSSecretsManager-Secrets
+      quantity: "secrets_count"
+    - id: calls
+      label: API calls
+      service: AWSSecretsManager
+      usage: AWSSecretsManagerAPIRequest
+      quantity: "api_calls_10k_month * 10000"
+
+  kms_key:
+    - id: key
+      label: Customer-managed key
+      service: awskms
+      usage: KMS-Keys
+      quantity: "1"
+    - id: requests
+      label: Key requests
+      service: awskms
+      usage: KMS-Requests
+      quantity: "requests_10k_month * 10000"
+
+  observability:
+    - id: ingest
+      label: Log ingestion
+      service: AmazonCloudWatch
+      usage: DataProcessing-Bytes
+      operation: PutLogEvents
+      quantity: "logs_ingested_gb_month"
+    - id: storage
+      label: Log storage at steady state (uncompressed upper bound)
+      service: AmazonCloudWatch
+      usage: TimedStorage-ByteHrs
+      quantity: "logs_ingested_gb_month * log_retention_days / 30"
+    - id: alarms
+      label: Metric alarms
+      service: AmazonCloudWatch
+      usage: "CW:AlarmMonitorUsage"
+      quantity: "alarms_count"
+
+  backup_policy:
+    - id: storage
+      label: Backup storage
+      service: "{backup_service}"
+      usage: "{backup_usage}"
+      attributes: "{backup_attributes}"
+      quantity: "backup_storage_gb"
+
+# Data transfer comes from the design's edges. Always shown, even when zero.
+edges:
+  internet:
+    label: Data transfer out to the internet
+    service: AWSDataTransfer
+    usage: DataTransfer-Out-Bytes
+  cross_zone:
+    label: Cross-zone transfer (charged in each direction)
+    service: AWSDataTransfer
+    usage: DataTransfer-Regional-Bytes

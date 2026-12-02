@@ -1,0 +1,298 @@
+"""Combine stored prices with fixed recipes. A missing price is reported, never guessed."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel
+
+from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.sizes import SizeError
+from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
+from cloudforge.pricing.derive import context
+from cloudforge.pricing.formula import evaluate
+from cloudforge.pricing.models import PriceBook, PriceSku
+
+LABEL = "list-price estimate, excluding tax, support plans and negotiated discounts"
+PLATFORM = "_platform"
+CENT = Decimal("0.01")
+ZERO = Decimal(0)
+
+
+class Line(BaseModel):
+    node_id: str
+    kind: str
+    id: str
+    label: str
+    service: str
+    quantity: Decimal
+    unit: str | None = None
+    status: Literal["priced", "price_unavailable"]
+    on_demand: Decimal | None = None
+    reserved_1y: Decimal | None = None
+    reserved_3y: Decimal | None = None
+    commitment: bool = False
+    sku_id: str | None = None
+    commitment_sku_ids: dict[str, str] = {}
+    source_url: str | None = None
+    fetched_at: str | None = None
+    query: str
+
+
+class Totals(BaseModel):
+    on_demand: Decimal
+    reserved_1y: Decimal
+    reserved_3y: Decimal
+
+
+class Estimate(BaseModel):
+    cloud: str
+    region: str
+    currency: str = "USD"
+    label: str = LABEL
+    catalog_version: str
+    lines: list[Line]
+    totals: Totals
+    complete: bool
+    unavailable: list[str]
+    assumptions: list[str]
+    low: Totals | None = None
+    high: Totals | None = None
+    # A display currency is only shown with a dated rate from a named source.
+    fx: dict[str, str] | None = None
+
+
+@dataclass
+class _Pending:
+    node_id: str
+    kind: str
+    id: str
+    label: str
+    service: str
+    quantity: Decimal
+    query: str
+    commit: bool
+    skus: Mapping[str, PriceSku]
+
+
+def load_recipes(catalog_root: Path, cloud: str = "aws") -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(
+        (catalog_root / "recipes" / f"{cloud}.yaml").read_text("utf-8")
+    )
+    return data
+
+
+def tiered(quantity: Decimal, sku: PriceSku) -> Decimal:
+    """Graduated tiers exactly as the feed defines them."""
+    total = ZERO
+    for index, tier in enumerate(sku.tiers):
+        upper = sku.tiers[index + 1].start if index + 1 < len(sku.tiers) else None
+        band = (quantity if upper is None else min(quantity, upper)) - tier.start
+        if band > 0:
+            total += band * tier.usd
+    return total
+
+
+def _fill(value: Any, names: Mapping[str, Any]) -> Any:
+    if isinstance(value, str):
+        # A lone placeholder may stand for a mapping, such as extra SKU attributes.
+        if value.startswith("{") and value.endswith("}") and value.count("{") == 1:
+            return names[value[1:-1]]
+        return value.format_map(names)
+    if isinstance(value, dict):
+        return {k: _fill(v, names) for k, v in value.items()}
+    return value
+
+
+def _pending(
+    spec: Mapping[str, Any], node_id: str, kind: str, names: Mapping[str, Any], book: PriceBook
+) -> _Pending | None:
+    if "when" in spec and not evaluate(spec["when"], names):
+        return None
+    service = _fill(spec["service"], names)
+    usage = _fill(spec["usage"], names)
+    if service == "none":
+        return None
+    attributes = _fill(spec.get("attributes", {}), names)
+    source = _fill(spec.get("source", "region"), names)
+    skus = book.find(service, usage, spec.get("operation"), attributes, source)
+    return _Pending(
+        node_id=node_id,
+        kind=kind,
+        id=spec["id"],
+        label=spec["label"],
+        service=service,
+        quantity=Decimal(evaluate(spec.get("quantity", "0"), names)),
+        query=" ".join([service, usage, *attributes.values()]),
+        commit=spec.get("commit") == "reserved",
+        skus=skus,
+    )
+
+
+def _transfer(ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> tuple[Decimal, Decimal]:
+    """GB leaving to the internet, and GB charged for crossing zones."""
+    nodes = {n.id: n for n in ir.nodes}
+
+    def behind(node_id: str) -> Node:
+        node = nodes[node_id]
+        while node.kind in ("waf", "dns_zone"):
+            following = [e.to for e in ir.edges if e.from_ == node.id]
+            if not following:
+                break
+            node = nodes[following[0]]
+        return node
+
+    def zonal(node_id: str) -> bool:
+        node = nodes.get(node_id)
+        return (
+            node is not None
+            and node.parent is not None
+            and nodes[node.parent].kind == "subnet_tier"
+        )
+
+    internet = cross = ZERO
+    zones = Decimal(ir.placement.zones)
+    for edge in ir.edges:
+        gb = Decimal(str(edge.data_gb_month or 0)) * factor
+        if not gb:
+            continue
+        if edge.from_ == INTERNET:
+            if behind(edge.to).kind != "cdn":  # the CDN node prices its own transfer
+                internet += gb
+        elif (
+            zones > 1
+            and zonal(edge.from_)
+            and zonal(edge.to)
+            and nodes[edge.from_].kind != "load_balancer_http"  # no charge for ALB cross-zone
+        ):
+            cross += gb * (zones - 1) / zones * 2
+    return internet, cross
+
+
+def _collect(
+    ir: ArchitectureIR, catalog: Catalog, book: PriceBook, factor: Decimal
+) -> list[_Pending]:
+    recipes = load_recipes(catalog.root)
+    pending: list[_Pending] = []
+
+    def add(spec: Mapping[str, Any], node_id: str, kind: str, names: Mapping[str, Any]) -> None:
+        line = _pending(spec, node_id, kind, names, book)
+        if line is not None:
+            pending.append(line)
+
+    for spec in recipes["platform"]:
+        add(spec, PLATFORM, "platform", {})
+    nodes = list(ir.nodes)
+    if not any(n.kind == "observability" for n in nodes):
+        # The generator always creates logging and alarms, so they are always priced.
+        stand_in = Node(id="platform-observability", kind="observability", name="Platform")
+        for spec in recipes["kinds"]["observability"]:
+            add(spec, PLATFORM, "observability", context(stand_in, ir, catalog, factor))
+    for node in nodes:
+        if node.kind not in recipes["kinds"]:
+            raise KeyError(f"no pricing recipe for kind {node.kind}")
+        specs = recipes["kinds"][node.kind]
+        if not specs:
+            continue
+        try:
+            names = context(node, ir, catalog, factor)
+        except SizeError as error:
+            pending.append(
+                _Pending(
+                    node.id, node.kind, "size", "Instance size", "-", ZERO, str(error), False, {}
+                )
+            )
+            continue
+        for spec in specs:
+            add(spec, node.id, node.kind, names)
+
+    internet, cross = _transfer(ir, catalog, factor)
+    for key, gb in (("internet", internet), ("cross_zone", cross)):
+        spec = {**recipes["edges"][key], "id": key, "quantity": "gb"}
+        add(spec, "_transfer", "data_transfer", {"gb": gb})
+    return pending
+
+
+def _price(pending: list[_Pending]) -> list[Line]:
+    """Tiers apply to the total per SKU, then the cost is shared between its lines."""
+    quantities: dict[tuple[str, str], Decimal] = {}
+    for line in pending:
+        for price_type, sku in line.skus.items():
+            key = (sku.sku_id, price_type)
+            quantities[key] = quantities.get(key, ZERO) + line.quantity
+
+    def cost(line: _Pending, price_type: str) -> Decimal | None:
+        sku = line.skus.get(price_type)
+        if sku is None:
+            return None
+        total = quantities[(sku.sku_id, price_type)]
+        if not total:
+            return ZERO
+        return tiered(total, sku) * line.quantity / total
+
+    lines = []
+    for item in pending:
+        base = item.skus.get("on_demand")
+        result = Line(
+            node_id=item.node_id,
+            kind=item.kind,
+            id=item.id,
+            label=item.label,
+            service=item.service,
+            quantity=item.quantity.quantize(Decimal("0.0001")),
+            status="priced" if base else "price_unavailable",
+            query=item.query,
+        )
+        if base:
+            on_demand = cost(item, "on_demand")
+            assert on_demand is not None
+            result.on_demand = on_demand.quantize(CENT, ROUND_HALF_UP)
+            result.unit = base.unit
+            result.sku_id = base.sku_id
+            result.source_url = base.source_url
+            result.fetched_at = base.fetched_at.isoformat()
+            # Without a reservation price the on-demand figure carries into that column.
+            for price_type in ("reserved_1y", "reserved_3y"):
+                committed = cost(item, price_type) if item.commit else None
+                if committed is None:
+                    setattr(result, price_type, result.on_demand)
+                else:
+                    setattr(result, price_type, committed.quantize(CENT, ROUND_HALF_UP))
+                    result.commitment = True
+                    result.commitment_sku_ids[price_type] = item.skus[price_type].sku_id
+            if item.commit and not all(t in item.skus for t in ("reserved_1y", "reserved_3y")):
+                result.label += " (no reservation price for one term; on demand used)"
+        lines.append(result)
+    return lines
+
+
+def _totals(lines: list[Line]) -> Totals:
+    return Totals(
+        on_demand=sum((line.on_demand or ZERO for line in lines), ZERO),
+        reserved_1y=sum((line.reserved_1y or ZERO for line in lines), ZERO),
+        reserved_3y=sum((line.reserved_3y or ZERO for line in lines), ZERO),
+    )
+
+
+def estimate(
+    ir: ArchitectureIR, catalog: Catalog, book: PriceBook, with_range: bool = True
+) -> Estimate:
+    lines = _price(_collect(ir, catalog, book, Decimal(1)))
+    unavailable = [f"{line.node_id}: {line.query}" for line in lines if line.status != "priced"]
+    result = Estimate(
+        cloud=book.cloud,
+        region=book.region,
+        catalog_version=catalog.version,
+        lines=lines,
+        totals=_totals(lines),
+        complete=not unavailable,
+        unavailable=unavailable,
+        assumptions=list(load_recipes(catalog.root)["assumptions"]),
+    )
+    if with_range:
+        result.low = _totals(_price(_collect(ir, catalog, book, Decimal("0.5"))))
+        result.high = _totals(_price(_collect(ir, catalog, book, Decimal(2))))
+    return result
