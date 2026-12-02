@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. There is no sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. AWS Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phases 5 to 13 are not built: no Azure or GCP, no Ansible, no sign-in. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -59,6 +59,8 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `GET /v1/catalog` | Kinds, regions and catalog version |
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts |
+| `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image) |
+| `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
 | `GET /v1/chat/status` | Whether chat is available |
 | `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
 

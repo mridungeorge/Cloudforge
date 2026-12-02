@@ -25,6 +25,7 @@ import {
   type CanvasNode,
 } from "@/lib/graph";
 import { ChatPanel } from "./ChatPanel";
+import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
 import { Summary } from "./Summary";
@@ -307,6 +308,7 @@ function Canvas({ projectId }: { projectId: string }) {
           {busy ? "Saving…" : "Saved"}
         </span>
         <div className="ml-auto flex gap-2">
+          <ExportButton projectId={projectId} />
           <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
             Undo
           </button>

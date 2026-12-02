@@ -64,6 +64,7 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 49 | Tool parameters are all required; empty string, empty list or 0 means "not given". Props and patches travel as key/value strings typed on the server. | Strict schemas allow no free-form objects and limit optional parameters. |
 | 50 | The hub-and-spoke pattern builds the hub only and records spokes as an open decision; the data lake is queue-driven. | One network per design (32); the catalog has no peering, and AWS storage events are not generated. |
 | 51 | Intent router, critic, requirements extraction, retrieval and dashboards are phase 11. Model calls are logged to SQLite; the SDK's retry count is not captured. | Phase order. |
+| 52 | Zip export was pulled forward from phase 7. Jobs are held in memory, two at a time; GitHub export, audit log and rate limits are not built. | Without it no code can leave the app. |
 ## Open questions
 
 - Phase 3 cross-check against Infracost needs an Infracost API key, which only the owner can create.

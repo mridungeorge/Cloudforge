@@ -1,0 +1,65 @@
+"use client";
+
+// Starts validation and offers the zip only if every step passed.
+import { useState } from "react";
+
+interface ExportStatus {
+  id: string;
+  version: number;
+  status: "running" | "passed" | "failed";
+  steps: { name: string; passed: boolean; output: string }[];
+  message: string | null;
+}
+
+export function ExportButton({ projectId }: { projectId: string }) {
+  const [job, setJob] = useState<ExportStatus | null>(null);
+  const [error, setError] = useState("");
+  const running = job?.status === "running";
+
+  const start = async () => {
+    setError("");
+    setJob(null);
+    let response = await fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/export`, {
+      method: "POST",
+    });
+    for (;;) {
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(typeof body?.detail === "string" ? body.detail : "The export failed.");
+        return;
+      }
+      setJob(body as ExportStatus);
+      if (body.status !== "running") return;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      response = await fetch(`/api/v1/exports/${body.id}`, { cache: "no-store" });
+    }
+  };
+
+  return (
+    <span className="flex items-center gap-2">
+      <button className="btn" disabled={running} onClick={start}>
+        {running ? "Validating…" : "Export Terraform"}
+      </button>
+      <span role="status" className="text-sm">
+        {error}
+        {job?.status === "passed" && (
+          <a className="underline" href={`/api/v1/exports/${job.id}/download`}>
+            Download v{job.version}
+          </a>
+        )}
+        {job?.status === "failed" && (
+          <span
+            className="text-red-700"
+            title={job.steps.find((s) => !s.passed)?.output ?? job.message ?? ""}
+          >
+            Validation failed:{" "}
+            {job.steps
+              .filter((s) => !s.passed)
+              .map((s) => s.name)
+              .join(", ") || job.message}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
