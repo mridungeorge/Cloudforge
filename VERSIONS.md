@@ -27,6 +27,20 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.1.0 | `packages/catalog/VERSION` |
+| Catalog | 0.2.0 | `packages/catalog/VERSION` |
 
-Terraform, OpenTofu, scanners and Ansible are pinned when the sandbox image is built (Phase 2).
+## Sandbox image (`sandbox/Dockerfile`)
+
+| Tool | Version | Note |
+|------|---------|------|
+| Terraform | 1.17.3 | current line at build time; the brief names 1.16 |
+| OpenTofu | 1.13.11 | |
+| TFLint / aws ruleset | 0.66.0 / 0.50.0 | |
+| Checkov | 3.4.14 | |
+| Trivy | 0.77.0 | embedded checks only (no network in the sandbox) |
+| Conftest | 0.71.1 | |
+| Gitleaks | 8.30.1 | |
+| Providers aws / random / archive | 6.74.0 / 3.9.1 / 2.8.1 | resolved from the mirror at build time |
+| Base image | `python:3.12-slim-bookworm` | tag only, not pinned by digest |
+
+Ansible is pinned in phase 6.

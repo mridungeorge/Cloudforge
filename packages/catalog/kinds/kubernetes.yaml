@@ -1,0 +1,69 @@
+kind: kubernetes
+title: Kubernetes cluster
+group: compute
+allowed_parents:
+- subnet_tier
+connects_to:
+- sql_database
+- nosql_database
+- cache
+- queue
+- pubsub_topic
+- object_storage
+- secrets
+props:
+  version:
+    type: string
+    default: '1.35'
+    enum:
+    - '1.34'
+    - '1.35'
+    - '1.36'
+  node_vcpu:
+    type: integer
+    default: 2
+    min: 2
+    max: 96
+  node_memory_gb:
+    type: number
+    default: 8
+    min: 4
+    max: 768
+  min_nodes:
+    type: integer
+    default: 2
+    min: 1
+    max: 1000
+  max_nodes:
+    type: integer
+    default: 6
+    min: 1
+    max: 1000
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+  avg_nodes:
+    type: number
+    default: 3
+    min: 0
+    max: 1000
+clouds:
+  aws:
+    service: EKS
+    terraform_template: aws/kubernetes
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html
+  azure:
+    service: AKS
+    terraform_template: azure/kubernetes
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/aks/what-is-aks
+  gcp:
+    service: GKE
+    terraform_template: gcp/kubernetes
+    provider: google
+    docs_url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview
+notes: Only the cluster is provisioned; workloads and manifests are out of scope.

@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0 (skeleton) and 1 (canvas) of 14. There is no pricing, agent, code generation or sign-in yet.
+**Status:** Phases 0 (skeleton), 1 (canvas) and 2 (AWS Terraform) of 14. There is no pricing, agent or sign-in yet. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -33,6 +33,9 @@ Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 | `test` | Unit and API tests |
 | `lint` | ruff and mypy |
 | `schemas` | Regenerate the committed JSON Schemas |
+| `sandbox-build` | Build the toolchain image (needs Docker and network) |
+| `golden` | Generate the golden designs and validate them in the sandbox |
+| `snapshots` | Rewrite the generated-file snapshots |
 | `db-test` | Apply migrations and RLS checks in a throwaway Postgres (needs Docker) |
 
 ## API
@@ -52,6 +55,7 @@ The API has no authentication yet (Phase 7). Run it locally only.
 ```
 apps/api            IR models, validator, catalog loader, API, tests
 apps/web            Next.js canvas; schema/ holds the IR JSON Schema
-packages/catalog    kinds, regions and their schemas
+packages/catalog    kinds, regions, sizes, Terraform modules, policies
+sandbox             toolchain image and pipeline script
 supabase            migrations and database tests
 ```

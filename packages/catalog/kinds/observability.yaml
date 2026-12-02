@@ -1,0 +1,38 @@
+kind: observability
+title: Observability
+group: operations
+allow_root: true
+props:
+  log_retention_days:
+    type: integer
+    default: 365
+    min: 365
+    max: 3653
+  alert_email:
+    type: string
+    default: alerts@example.com
+usage:
+  logs_ingested_gb_month:
+    type: number
+    default: 10
+    min: 0
+  alarms_count:
+    type: integer
+    default: 10
+    min: 0
+clouds:
+  aws:
+    service: CloudWatch
+    terraform_template: aws/observability
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html
+  azure:
+    service: Azure Monitor + Log Analytics
+    terraform_template: azure/observability
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/azure-monitor/overview
+  gcp:
+    service: Cloud Monitoring + Logging
+    terraform_template: gcp/observability
+    provider: google
+    docs_url: https://docs.cloud.google.com/monitoring/docs/monitoring-overview

@@ -1,0 +1,66 @@
+kind: container_service
+title: Container service
+group: compute
+allowed_parents:
+- subnet_tier
+connects_to:
+- sql_database
+- nosql_database
+- cache
+- queue
+- pubsub_topic
+- object_storage
+- secrets
+props:
+  vcpu:
+    type: number
+    default: 1
+    min: 0.25
+    max: 16
+  memory_gb:
+    type: number
+    default: 2
+    min: 0.5
+    max: 120
+  min_instances:
+    type: integer
+    default: 2
+    min: 0
+    max: 1000
+  max_instances:
+    type: integer
+    default: 10
+    min: 1
+    max: 1000
+  container_port:
+    type: integer
+    default: 8080
+    min: 1
+    max: 65535
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+  avg_instances:
+    type: number
+    default: 2
+    min: 0
+    max: 1000
+clouds:
+  aws:
+    service: ECS on Fargate
+    terraform_template: aws/container_service
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
+  azure:
+    service: Container Apps
+    terraform_template: azure/container_service
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/container-apps/overview
+  gcp:
+    service: Cloud Run
+    terraform_template: gcp/container_service
+    provider: google
+    docs_url: https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "platform", "environment": "prod", "owner": "team-z"},
+  "requirements": {"workload_type": "web_api", "availability_target_pct": 99.95, "budget_monthly_usd": 5000},
+  "placement": {"primary_region": "au_east", "zones": 3},
+  "nodes": [
+    {"id": "net", "kind": "network", "name": "Network", "props": {"cidr": "10.20.0.0/16"}},
+    {"id": "public", "kind": "subnet_tier", "name": "Public", "parent": "net", "props": {"tier": "public"}},
+    {"id": "app", "kind": "subnet_tier", "name": "App", "parent": "net", "props": {"tier": "private"}},
+    {"id": "data", "kind": "subnet_tier", "name": "Data", "parent": "net", "props": {"tier": "data"}},
+    {"id": "nat", "kind": "nat_egress", "name": "NAT", "parent": "public"},
+    {"id": "waf", "kind": "waf", "name": "WAF"},
+    {"id": "alb", "kind": "load_balancer_http", "name": "Load balancer", "parent": "public"},
+    {"id": "svc", "kind": "container_service", "name": "Service", "parent": "app"},
+    {"id": "db", "kind": "sql_database", "name": "Database", "parent": "data", "props": {"engine": "mysql"}},
+    {"id": "events", "kind": "pubsub_topic", "name": "Events"},
+    {"id": "audit_queue", "kind": "queue", "name": "Audit"},
+    {"id": "data_key", "kind": "kms_key", "name": "Data key"},
+    {"id": "deployer", "kind": "workload_identity", "name": "Batch identity", "props": {"service": "container"}},
+    {"id": "monitoring", "kind": "observability", "name": "Monitoring", "props": {"alert_email": "ops@example.com"}}
+  ],
+  "edges": [
+    {"from": "internet", "to": "waf", "protocol": "https", "port": 443, "exposure": "public", "data_gb_month": 50},
+    {"from": "waf", "to": "alb", "protocol": "https", "port": 443},
+    {"from": "alb", "to": "svc", "protocol": "https", "port": 8443},
+    {"from": "svc", "to": "db", "protocol": "tcp", "port": 3306},
+    {"from": "svc", "to": "events", "protocol": "https", "port": 443},
+    {"from": "events", "to": "audit_queue", "protocol": "https", "port": 443},
+    {"from": "deployer", "to": "events", "protocol": "https", "port": 443}
+  ]
+}

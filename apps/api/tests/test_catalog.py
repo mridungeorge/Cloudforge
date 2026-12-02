@@ -19,14 +19,8 @@ from .conftest import ROOT
 CATALOG_DIR = ROOT / "packages" / "catalog"
 
 
-def test_phase_0_kinds(catalog: Catalog) -> None:
-    assert set(catalog.kinds) == {
-        "network",
-        "subnet_tier",
-        "load_balancer_http",
-        "vm_group",
-        "sql_database",
-    }
+def test_all_26_kinds(catalog: Catalog) -> None:
+    assert set(catalog.kinds) == NEUTRAL_KINDS
     assert len(NEUTRAL_KINDS) == 26
     assert catalog.version
 

@@ -24,6 +24,7 @@ class CatalogError(Exception):
 
 @dataclass(frozen=True)
 class Catalog:
+    root: Path
     version: str
     kinds: Mapping[str, KindEntry]
     regions: Mapping[str, Region]
@@ -123,6 +124,7 @@ def load_catalog(root: Path) -> Catalog:
     if not loaded:
         raise CatalogError(f"{root}: no kinds found")
     return Catalog(
+        root=root,
         version=version,
         kinds={entry.kind: entry for entry, _, _ in loaded},
         regions=regions,

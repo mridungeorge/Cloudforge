@@ -1,0 +1,34 @@
+kind: static_site
+title: Static site
+group: compute
+allow_root: true
+props:
+  index_document:
+    type: string
+    default: index.html
+usage:
+  storage_gb:
+    type: number
+    default: 1
+    min: 0
+  data_gb_month:
+    type: number
+    default: 10
+    min: 0
+accepts_public: true
+clouds:
+  aws:
+    service: S3 + CloudFront
+    terraform_template: aws/static_site
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html
+  azure:
+    service: Static Web Apps
+    terraform_template: azure/static_site
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/static-web-apps/overview
+  gcp:
+    service: Cloud Storage + CDN
+    terraform_template: gcp/static_site
+    provider: google
+    docs_url: https://docs.cloud.google.com/storage/docs/hosting-static-website

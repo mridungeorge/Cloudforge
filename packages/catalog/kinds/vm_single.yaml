@@ -1,0 +1,51 @@
+kind: vm_single
+title: Single VM
+group: compute
+allowed_parents:
+- subnet_tier
+connects_to:
+- sql_database
+- nosql_database
+- cache
+- queue
+- pubsub_topic
+- object_storage
+- secrets
+props:
+  vcpu:
+    type: integer
+    default: 2
+    min: 1
+    max: 96
+  memory_gb:
+    type: number
+    default: 4
+    min: 0.5
+    max: 768
+  os_disk_gb:
+    type: integer
+    default: 30
+    min: 8
+    max: 4096
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+clouds:
+  aws:
+    service: EC2 instance
+    terraform_template: aws/vm_single
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html
+  azure:
+    service: Virtual Machine
+    terraform_template: azure/vm_single
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/virtual-machines/overview
+  gcp:
+    service: Compute Engine instance
+    terraform_template: gcp/vm_single
+    provider: google
+    docs_url: https://docs.cloud.google.com/compute/docs/instances

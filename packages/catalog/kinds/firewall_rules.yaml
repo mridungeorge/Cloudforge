@@ -1,0 +1,22 @@
+kind: firewall_rules
+title: Firewall rules
+group: network
+allowed_parents:
+- network
+clouds:
+  aws:
+    service: Security groups
+    terraform_template: aws/firewall_rules
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+  azure:
+    service: Network security groups
+    terraform_template: azure/firewall_rules
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview
+  gcp:
+    service: VPC firewall rules
+    terraform_template: gcp/firewall_rules
+    provider: google
+    docs_url: https://docs.cloud.google.com/firewall/docs/firewalls
+notes: Rules are derived from the design's connections.

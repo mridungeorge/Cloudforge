@@ -8,8 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # One job per make target that exists so far. golden and sandbox-build arrive in phase 2,
-  # evals in phase 4.
+  # One job per make target that exists so far. evals arrive in phase 4.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -29,6 +28,16 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: make lint
+
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: make sandbox-build golden
 
   db-test:
     runs-on: ubuntu-latest

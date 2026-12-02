@@ -1,0 +1,36 @@
+kind: workload_identity
+title: Workload identity
+group: security
+allow_root: true
+connects_to:
+- sql_database
+- nosql_database
+- cache
+- queue
+- pubsub_topic
+- object_storage
+- secrets
+props:
+  service:
+    type: string
+    default: compute
+    enum:
+    - compute
+    - container
+    - function
+clouds:
+  aws:
+    service: IAM role
+    terraform_template: aws/workload_identity
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html
+  azure:
+    service: Managed identity
+    terraform_template: azure/workload_identity
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/active-directory/managed-identities-azure-resources/overview
+  gcp:
+    service: Service account
+    terraform_template: gcp/workload_identity
+    provider: google
+    docs_url: https://docs.cloud.google.com/iam/docs/service-account-overview

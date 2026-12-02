@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "orders-api", "environment": "prod", "owner": "team-y"},
+  "requirements": {"workload_type": "web_api", "availability_target_pct": 99.9, "data_classification": "confidential"},
+  "placement": {"primary_region": "au_east", "zones": 2},
+  "nodes": [
+    {"id": "api", "kind": "api_gateway", "name": "API"},
+    {"id": "handler", "kind": "function", "name": "Handler"},
+    {"id": "worker", "kind": "function", "name": "Worker", "props": {"runtime": "nodejs"}},
+    {"id": "orders", "kind": "nosql_database", "name": "Orders"},
+    {"id": "jobs", "kind": "queue", "name": "Jobs"},
+    {"id": "config", "kind": "secrets", "name": "Config"},
+    {"id": "backups", "kind": "backup_policy", "name": "Backups"}
+  ],
+  "edges": [
+    {"from": "internet", "to": "api", "protocol": "https", "port": 443, "exposure": "public", "data_gb_month": 20},
+    {"from": "api", "to": "handler", "protocol": "https", "port": 443},
+    {"from": "handler", "to": "orders", "protocol": "https", "port": 443},
+    {"from": "handler", "to": "jobs", "protocol": "https", "port": 443},
+    {"from": "handler", "to": "config", "protocol": "https", "port": 443},
+    {"from": "jobs", "to": "worker", "protocol": "https", "port": 443},
+    {"from": "worker", "to": "orders", "protocol": "https", "port": 443},
+    {"from": "backups", "to": "orders", "protocol": "https", "port": 443}
+  ]
+}

@@ -1,0 +1,28 @@
+kind: pubsub_topic
+title: Pub/sub topic
+group: messaging
+allow_root: true
+connects_to:
+- queue
+- function
+usage:
+  messages_million_month:
+    type: number
+    default: 1
+    min: 0
+clouds:
+  aws:
+    service: SNS
+    terraform_template: aws/pubsub_topic
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/sns/latest/dg/welcome.html
+  azure:
+    service: Event Grid or Service Bus topic
+    terraform_template: azure/pubsub_topic
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/event-grid/overview
+  gcp:
+    service: Pub/Sub
+    terraform_template: gcp/pubsub_topic
+    provider: google
+    docs_url: https://docs.cloud.google.com/pubsub/docs/overview

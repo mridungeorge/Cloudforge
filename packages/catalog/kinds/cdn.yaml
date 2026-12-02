@@ -1,0 +1,42 @@
+kind: cdn
+title: CDN
+group: edge
+allow_root: true
+connects_to:
+- load_balancer_http
+- api_gateway
+- object_storage
+- static_site
+props:
+  cache_seconds:
+    type: integer
+    default: 300
+    min: 0
+    max: 31536000
+usage:
+  data_gb_month:
+    type: number
+    default: 100
+    min: 0
+  requests_million_month:
+    type: number
+    default: 1
+    min: 0
+accepts_public: true
+clouds:
+  aws:
+    service: CloudFront
+    terraform_template: aws/cdn
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html
+  azure:
+    service: Front Door
+    terraform_template: azure/cdn
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/frontdoor/front-door-overview
+  gcp:
+    service: Cloud CDN
+    terraform_template: gcp/cdn
+    provider: google
+    docs_url: https://docs.cloud.google.com/cdn/docs/overview
+notes: Front Door is global; an ALB behind it is regional.

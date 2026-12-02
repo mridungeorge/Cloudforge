@@ -1,0 +1,38 @@
+kind: queue
+title: Queue
+group: messaging
+allow_root: true
+connects_to:
+- function
+props:
+  visibility_timeout_seconds:
+    type: integer
+    default: 180
+    min: 0
+    max: 43200
+  max_receive_count:
+    type: integer
+    default: 5
+    min: 1
+    max: 1000
+usage:
+  requests_million_month:
+    type: number
+    default: 1
+    min: 0
+clouds:
+  aws:
+    service: SQS
+    terraform_template: aws/queue
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html
+  azure:
+    service: Service Bus queue
+    terraform_template: azure/queue
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions
+  gcp:
+    service: Pub/Sub or Cloud Tasks
+    terraform_template: gcp/queue
+    provider: google
+    docs_url: https://docs.cloud.google.com/pubsub/docs/overview

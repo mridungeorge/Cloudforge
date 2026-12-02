@@ -1,0 +1,35 @@
+kind: dns_zone
+title: DNS zone
+group: edge
+allow_root: true
+connects_to:
+- waf
+- cdn
+- load_balancer_http
+- api_gateway
+props:
+  domain:
+    type: string
+    default: example.com
+usage:
+  queries_million_month:
+    type: number
+    default: 1
+    min: 0
+accepts_public: true
+clouds:
+  aws:
+    service: Route 53
+    terraform_template: aws/dns_zone
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html
+  azure:
+    service: Azure DNS
+    terraform_template: azure/dns_zone
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/dns/dns-overview
+  gcp:
+    service: Cloud DNS
+    terraform_template: gcp/dns_zone
+    provider: google
+    docs_url: https://docs.cloud.google.com/dns/docs/overview

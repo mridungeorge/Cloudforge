@@ -1,0 +1,31 @@
+kind: kms_key
+title: Encryption key
+group: security
+allow_root: true
+props:
+  deletion_window_days:
+    type: integer
+    default: 30
+    min: 7
+    max: 30
+usage:
+  requests_10k_month:
+    type: number
+    default: 1
+    min: 0
+clouds:
+  aws:
+    service: KMS
+    terraform_template: aws/kms_key
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/kms/latest/developerguide/overview.html
+  azure:
+    service: Key Vault keys
+    terraform_template: azure/kms_key
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys
+  gcp:
+    service: Cloud KMS
+    terraform_template: gcp/kms_key
+    provider: google
+    docs_url: https://docs.cloud.google.com/kms/docs/key-management-service

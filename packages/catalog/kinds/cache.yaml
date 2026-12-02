@@ -1,0 +1,36 @@
+kind: cache
+title: Cache
+group: data
+allowed_parents:
+- subnet_tier
+props:
+  memory_gb:
+    type: number
+    default: 1
+    min: 0.5
+    max: 400
+  multi_zone:
+    type: boolean
+    default: true
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+clouds:
+  aws:
+    service: ElastiCache
+    terraform_template: aws/cache
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html
+  azure:
+    service: Azure Cache for Redis
+    terraform_template: azure/cache
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-overview
+  gcp:
+    service: Memorystore
+    terraform_template: gcp/cache
+    provider: google
+    docs_url: https://docs.cloud.google.com/memorystore/docs/redis/memorystore-for-redis-overview

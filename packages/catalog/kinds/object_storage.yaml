@@ -1,0 +1,40 @@
+kind: object_storage
+title: Object storage
+group: data
+allow_root: true
+connects_to:
+- function
+props:
+  versioning:
+    type: boolean
+    default: true
+  noncurrent_expiry_days:
+    type: integer
+    default: 90
+    min: 1
+    max: 3650
+usage:
+  storage_gb:
+    type: number
+    default: 100
+    min: 0
+  requests_million_month:
+    type: number
+    default: 1
+    min: 0
+clouds:
+  aws:
+    service: S3
+    terraform_template: aws/object_storage
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+  azure:
+    service: Blob Storage
+    terraform_template: azure/object_storage
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction
+  gcp:
+    service: Cloud Storage
+    terraform_template: gcp/object_storage
+    provider: google
+    docs_url: https://docs.cloud.google.com/storage/docs/introduction

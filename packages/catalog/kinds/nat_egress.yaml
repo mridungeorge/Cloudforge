@@ -1,0 +1,35 @@
+kind: nat_egress
+title: NAT egress
+group: network
+allowed_parents:
+- subnet_tier
+props:
+  per_zone:
+    type: boolean
+    default: true
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+  data_processed_gb_month:
+    type: number
+    default: 100
+    min: 0
+clouds:
+  aws:
+    service: NAT Gateway
+    terraform_template: aws/nat_egress
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+  azure:
+    service: NAT Gateway
+    terraform_template: azure/nat_egress
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview
+  gcp:
+    service: Cloud NAT
+    terraform_template: gcp/nat_egress
+    provider: google
+    docs_url: https://docs.cloud.google.com/nat/docs/overview

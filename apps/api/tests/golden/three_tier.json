@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "shop-web", "environment": "prod", "owner": "team-x"},
+  "requirements": {"workload_type": "web", "availability_target_pct": 99.95, "data_classification": "confidential", "budget_monthly_usd": 3000},
+  "placement": {"primary_region": "au_east", "zones": 3},
+  "nodes": [
+    {"id": "net", "kind": "network", "name": "Network"},
+    {"id": "public", "kind": "subnet_tier", "name": "Public", "parent": "net", "props": {"tier": "public"}},
+    {"id": "app", "kind": "subnet_tier", "name": "App", "parent": "net", "props": {"tier": "private"}},
+    {"id": "data", "kind": "subnet_tier", "name": "Data", "parent": "net", "props": {"tier": "data"}},
+    {"id": "nat", "kind": "nat_egress", "name": "NAT", "parent": "public"},
+    {"id": "firewall", "kind": "firewall_rules", "name": "Firewall", "parent": "net"},
+    {"id": "dns", "kind": "dns_zone", "name": "DNS", "props": {"domain": "shop.example.com"}},
+    {"id": "cdn", "kind": "cdn", "name": "CDN"},
+    {"id": "waf", "kind": "waf", "name": "WAF"},
+    {"id": "alb", "kind": "load_balancer_http", "name": "Load balancer", "parent": "public"},
+    {"id": "web", "kind": "vm_group", "name": "Web", "parent": "app", "props": {"min_instances": 2, "max_instances": 6}},
+    {"id": "db", "kind": "sql_database", "name": "Orders", "parent": "data"},
+    {"id": "cache", "kind": "cache", "name": "Sessions", "parent": "data"},
+    {"id": "assets", "kind": "object_storage", "name": "Assets"},
+    {"id": "backups", "kind": "backup_policy", "name": "Backups"},
+    {"id": "monitoring", "kind": "observability", "name": "Monitoring", "props": {"alert_email": "ops@example.com"}}
+  ],
+  "edges": [
+    {"from": "internet", "to": "waf", "protocol": "https", "port": 443, "exposure": "public"},
+    {"from": "waf", "to": "cdn", "protocol": "https", "port": 443},
+    {"from": "dns", "to": "cdn", "protocol": "https", "port": 443},
+    {"from": "cdn", "to": "alb", "protocol": "https", "port": 443, "data_gb_month": 100},
+    {"from": "alb", "to": "web", "protocol": "https", "port": 443, "data_gb_month": 100},
+    {"from": "web", "to": "db", "protocol": "tcp", "port": 5432},
+    {"from": "web", "to": "cache", "protocol": "tcp", "port": 6379},
+    {"from": "web", "to": "assets", "protocol": "https", "port": 443},
+    {"from": "backups", "to": "db", "protocol": "https", "port": 443}
+  ]
+}

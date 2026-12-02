@@ -36,6 +36,15 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 23 | Provider icons are not shipped. | Each provider's icon terms need to be read and accepted by the owner (phase 5). |
 | 24 | The diff view is deferred to the agent phase. | It shows "what the last chat turn changed". |
 
+| 25 | AWS modules are fixed HCL with `for_each` over typed maps, not a Jinja template per kind. The generator writes only values and wiring. | User text can only appear as an escaped string value, and the HCL can be linted and reviewed as it is. |
+| 26 | Modules are local; no registry modules. | The sandbox has no network. |
+| 27 | A node is traced by its `for_each` key (the node id) and a `# ir node:` comment in `locals.tf`. | Brief section 8 traceability. |
+| 28 | Checkov OSS reports no severity, so every failure blocks. Each skip is inline with its reason; Trivy blocks HIGH and CRITICAL. | A skipped check stays visible in the generated code. |
+| 29 | Several checks are skipped because the value comes from the design (RDS backup days, S3 versioning, DynamoDB recovery, cache failover). | Scanners cannot resolve `for_each` values. Review rules (phase 3) must cover these. |
+| 30 | `.terraform.lock.hcl` is not shipped. The user commits the one `terraform init` writes. | A lock made from the sandbox mirror holds linux hashes only and fails on other platforms. |
+| 31 | Instance sizes come from a hand-written ladder in `packages/catalog/sizes/`. | No price feed yet (phase 3). |
+| 32 | Unsupported shapes raise an error naming the node (two networks, one-zone database or load balancer, several backends per load balancer, WAF on an HTTP API). | Better than generating something that differs from the drawing. |
+
 ## Open questions
 
 - `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention

@@ -1,30 +1,60 @@
 kind: sql_database
 title: SQL database
 group: data
-allowed_parents: [subnet_tier]
+allowed_parents:
+- subnet_tier
 props:
-  engine: {type: string, default: postgresql, enum: [postgresql, mysql]}
-  vcpu: {type: integer, default: 2, min: 1, max: 128}
-  memory_gb: {type: number, default: 8, min: 1, max: 1024}
-  storage_gb: {type: integer, default: 100, min: 20, max: 65536}
-  multi_zone: {type: boolean, default: true}
-  backup_retention_days: {type: integer, default: 7, min: 1, max: 35}
-  point_in_time_recovery: {type: boolean, default: true}
+  engine:
+    type: string
+    default: postgresql
+    enum:
+    - postgresql
+    - mysql
+  vcpu:
+    type: integer
+    default: 2
+    min: 1
+    max: 128
+  memory_gb:
+    type: number
+    default: 8
+    min: 1
+    max: 1024
+  storage_gb:
+    type: integer
+    default: 100
+    min: 20
+    max: 65536
+  multi_zone:
+    type: boolean
+    default: true
+  backup_retention_days:
+    type: integer
+    default: 7
+    min: 1
+    max: 35
+  point_in_time_recovery:
+    type: boolean
+    default: true
 usage:
-  hours_per_month: {type: number, default: 730, min: 0, max: 744}
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
 clouds:
   aws:
     service: RDS (PostgreSQL, MySQL)
-    terraform_template: aws/sql_database.tf.j2
+    terraform_template: aws/sql_database
     provider: aws
     docs_url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
   azure:
     service: Azure Database flexible server
-    terraform_template: azure/sql_database.tf.j2
+    terraform_template: azure/sql_database
     provider: azurerm
     docs_url: https://learn.microsoft.com/en-us/azure/postgresql/overview
   gcp:
     service: Cloud SQL
-    terraform_template: gcp/sql_database.tf.j2
+    terraform_template: gcp/sql_database
     provider: google
     docs_url: https://docs.cloud.google.com/sql/docs/introduction

@@ -1,0 +1,42 @@
+kind: backup_policy
+title: Backup policy
+group: operations
+allow_root: true
+connects_to:
+- sql_database
+- nosql_database
+- object_storage
+- vm_single
+props:
+  frequency:
+    type: string
+    default: daily
+    enum:
+    - hourly
+    - daily
+  retention_days:
+    type: integer
+    default: 35
+    min: 7
+    max: 3650
+usage:
+  backup_storage_gb:
+    type: number
+    default: 200
+    min: 0
+clouds:
+  aws:
+    service: AWS Backup
+    terraform_template: aws/backup_policy
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html
+  azure:
+    service: Azure Backup
+    terraform_template: azure/backup_policy
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/backup/backup-overview
+  gcp:
+    service: Backup and DR Service
+    terraform_template: gcp/backup_policy
+    provider: google
+    docs_url: https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-dr

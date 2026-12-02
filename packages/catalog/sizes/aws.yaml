@@ -1,0 +1,32 @@
+# Instance types in rough price order. The first that meets the requested vCPU and memory wins.
+# Price sync (phase 3) replaces this hand-written ladder with figures from the price feed.
+compute:
+  - {type: t3.small, vcpu: 2, memory_gb: 2}
+  - {type: t3.medium, vcpu: 2, memory_gb: 4}
+  - {type: c7i.large, vcpu: 2, memory_gb: 4}
+  - {type: t3.large, vcpu: 2, memory_gb: 8}
+  - {type: m7i.large, vcpu: 2, memory_gb: 8}
+  - {type: r7i.large, vcpu: 2, memory_gb: 16}
+  - {type: m7i.xlarge, vcpu: 4, memory_gb: 16}
+  - {type: r7i.xlarge, vcpu: 4, memory_gb: 32}
+  - {type: m7i.2xlarge, vcpu: 8, memory_gb: 32}
+  - {type: r7i.2xlarge, vcpu: 8, memory_gb: 64}
+  - {type: m7i.4xlarge, vcpu: 16, memory_gb: 64}
+  - {type: m7i.8xlarge, vcpu: 32, memory_gb: 128}
+database:
+  - {type: db.t4g.medium, vcpu: 2, memory_gb: 4}
+  - {type: db.m7g.large, vcpu: 2, memory_gb: 8}
+  - {type: db.r7g.large, vcpu: 2, memory_gb: 16}
+  - {type: db.m7g.xlarge, vcpu: 4, memory_gb: 16}
+  - {type: db.r7g.xlarge, vcpu: 4, memory_gb: 32}
+  - {type: db.m7g.2xlarge, vcpu: 8, memory_gb: 32}
+  - {type: db.r7g.2xlarge, vcpu: 8, memory_gb: 64}
+  - {type: db.m7g.4xlarge, vcpu: 16, memory_gb: 64}
+cache:
+  - {type: cache.t4g.micro, vcpu: 2, memory_gb: 0.5}
+  - {type: cache.t4g.small, vcpu: 2, memory_gb: 1.37}
+  - {type: cache.t4g.medium, vcpu: 2, memory_gb: 3.09}
+  - {type: cache.m7g.large, vcpu: 2, memory_gb: 6.38}
+  - {type: cache.r7g.large, vcpu: 2, memory_gb: 13.07}
+  - {type: cache.r7g.xlarge, vcpu: 4, memory_gb: 26.32}
+  - {type: cache.r7g.2xlarge, vcpu: 8, memory_gb: 52.82}

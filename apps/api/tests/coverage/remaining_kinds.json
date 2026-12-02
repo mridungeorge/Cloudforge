@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "extras", "environment": "dev", "owner": "team-x"},
+  "requirements": {"workload_type": "web", "availability_target_pct": 99.0},
+  "placement": {"primary_region": "au_east", "zones": 2},
+  "nodes": [
+    {"id": "net", "kind": "network", "name": "Network"},
+    {"id": "public", "kind": "subnet_tier", "name": "Public", "parent": "net", "props": {"tier": "public"}},
+    {"id": "app", "kind": "subnet_tier", "name": "App", "parent": "net", "props": {"tier": "private"}},
+    {"id": "nat", "kind": "nat_egress", "name": "NAT", "parent": "public"},
+    {"id": "alb", "kind": "load_balancer_http", "name": "Internal LB", "parent": "app"},
+    {"id": "box", "kind": "vm_single", "name": "Admin box", "parent": "app"},
+    {"id": "cluster", "kind": "kubernetes", "name": "Cluster", "parent": "app"},
+    {"id": "dns", "kind": "dns_zone", "name": "DNS", "props": {"domain": "docs.example.com"}},
+    {"id": "site", "kind": "static_site", "name": "Docs site"},
+    {"id": "cdn", "kind": "cdn", "name": "CDN"},
+    {"id": "backups", "kind": "backup_policy", "name": "Backups"}
+  ],
+  "edges": [
+    {"from": "internet", "to": "cdn", "protocol": "https", "port": 443, "exposure": "public"},
+    {"from": "dns", "to": "cdn", "protocol": "https", "port": 443},
+    {"from": "cdn", "to": "site", "protocol": "https", "port": 443},
+    {"from": "alb", "to": "box", "protocol": "http", "port": 8080},
+    {"from": "backups", "to": "box", "protocol": "https", "port": 443}
+  ]
+}

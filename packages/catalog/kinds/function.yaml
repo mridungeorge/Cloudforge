@@ -1,0 +1,54 @@
+kind: function
+title: Function
+group: compute
+allow_root: true
+connects_to:
+- sql_database
+- nosql_database
+- cache
+- queue
+- pubsub_topic
+- object_storage
+- secrets
+props:
+  runtime:
+    type: string
+    default: python
+    enum:
+    - python
+    - nodejs
+  memory_mb:
+    type: integer
+    default: 512
+    min: 128
+    max: 10240
+  timeout_seconds:
+    type: integer
+    default: 30
+    min: 1
+    max: 900
+usage:
+  invocations_million_month:
+    type: number
+    default: 1
+    min: 0
+  avg_duration_ms:
+    type: number
+    default: 100
+    min: 1
+clouds:
+  aws:
+    service: Lambda
+    terraform_template: aws/function
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+  azure:
+    service: Azure Functions
+    terraform_template: azure/function
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/azure-functions/functions-overview
+  gcp:
+    service: Cloud Run functions
+    terraform_template: gcp/function
+    provider: google
+    docs_url: https://docs.cloud.google.com/run/docs/functions-with-run

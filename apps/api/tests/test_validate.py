@@ -37,9 +37,8 @@ def test_three_tier_is_valid(three_tier: Doc, catalog: Catalog) -> None:
 
 
 def test_brief_example_is_a_fragment(catalog: Catalog) -> None:
-    # Shape-valid, but it names nodes it does not define and a kind not yet in the catalog.
+    # Shape-valid, but it names nodes it does not define.
     assert codes(read_fixture("brief_example.json"), catalog) == {
-        "unknown_kind",
         "unknown_parent",
         "dangling_edge",
     }

@@ -1,0 +1,41 @@
+kind: nosql_database
+title: NoSQL database
+group: data
+allow_root: true
+props:
+  partition_key:
+    type: string
+    default: id
+  point_in_time_recovery:
+    type: boolean
+    default: true
+usage:
+  storage_gb:
+    type: number
+    default: 10
+    min: 0
+  reads_million_month:
+    type: number
+    default: 10
+    min: 0
+  writes_million_month:
+    type: number
+    default: 2
+    min: 0
+clouds:
+  aws:
+    service: DynamoDB
+    terraform_template: aws/nosql_database
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html
+  azure:
+    service: Cosmos DB
+    terraform_template: azure/nosql_database
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/cosmos-db/introduction
+  gcp:
+    service: Firestore
+    terraform_template: gcp/nosql_database
+    provider: google
+    docs_url: https://docs.cloud.google.com/firestore/docs/overview
+notes: Firestore, DynamoDB and Cosmos DB have different data models and are not drop-in equivalents.

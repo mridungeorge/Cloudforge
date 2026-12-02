@@ -1,0 +1,44 @@
+kind: api_gateway
+title: API gateway
+group: edge
+allow_root: true
+connects_to:
+- function
+- container_service
+- load_balancer_http
+props:
+  throttle_rps:
+    type: integer
+    default: 100
+    min: 1
+    max: 100000
+  throttle_burst:
+    type: integer
+    default: 200
+    min: 1
+    max: 100000
+  require_auth:
+    type: boolean
+    default: true
+usage:
+  requests_million_month:
+    type: number
+    default: 1
+    min: 0
+accepts_public: true
+clouds:
+  aws:
+    service: API Gateway
+    terraform_template: aws/api_gateway
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html
+  azure:
+    service: API Management
+    terraform_template: azure/api_gateway
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/api-management/api-management-key-concepts
+  gcp:
+    service: API Gateway
+    terraform_template: gcp/api_gateway
+    provider: google
+    docs_url: https://docs.cloud.google.com/api-gateway/docs/about-api-gateway

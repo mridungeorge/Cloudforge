@@ -1,0 +1,96 @@
+"""Validate a rendered project in the toolchain sandbox (brief section 12).
+
+One fresh container per job: no network, read-only root, non-root user, CPU, memory and time
+limits. Only files rendered from validated IR are handed to it.
+"""
+
+import subprocess
+import tempfile
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+IMAGE = "cloudforge-sandbox:dev"
+TIMEOUT_SECONDS = 900
+
+
+@dataclass(frozen=True)
+class StepResult:
+    name: str
+    exit_code: int
+    output: str
+
+    @property
+    def passed(self) -> bool:
+        return self.exit_code == 0
+
+
+class SandboxError(Exception):
+    pass
+
+
+def write_files(files: Mapping[str, str], target: Path) -> None:
+    for name, text in files.items():
+        path = (target / name).resolve()
+        if not path.is_relative_to(target.resolve()):
+            raise SandboxError(f"refusing to write outside the job folder: {name}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def parse_steps(log: str) -> list[StepResult]:
+    steps: list[StepResult] = []
+    name = ""
+    lines: list[str] = []
+    for line in log.splitlines():
+        if line.startswith("@@step "):
+            name, lines = line.removeprefix("@@step "), []
+        elif line.startswith("@@exit ") and name:
+            steps.append(StepResult(name, int(line.removeprefix("@@exit ")), "\n".join(lines)))
+            name = ""
+        else:
+            lines.append(line)
+    if name:  # the container stopped in the middle of a step
+        steps.append(StepResult(name, -1, "\n".join(lines)))
+    return steps
+
+
+def run_pipeline(files: Mapping[str, str], root: Path) -> list[StepResult]:
+    """``root`` is the repository root, which holds the pipeline script and the policies."""
+    container = f"cloudforge-job-{uuid.uuid4().hex[:12]}"
+    with tempfile.TemporaryDirectory(prefix="cloudforge-") as folder:
+        work = Path(folder)
+        write_files(files, work)
+        work.chmod(0o755)  # the sandbox user must be able to read it
+        mounts = {
+            work: "/work",
+            root / "sandbox" / "pipeline.sh": "/pipeline.sh",
+            root / "packages" / "catalog" / "policies": "/policies",
+        }
+        command = [
+            "docker", "run", "--rm", "--name", container,
+            "--network", "none", "--read-only", "--tmpfs", "/tmp:exec,size=2g",
+            "--memory", "4g", "--cpus", "2", "--pids-limit", "512",
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        ]  # fmt: skip
+        for source, destination in mounts.items():
+            command += ["-v", f"{source}:{destination}:ro"]
+        command += [IMAGE, "bash", "/pipeline.sh"]
+        try:
+            done = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=TIMEOUT_SECONDS,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
+            raise SandboxError(f"validation took longer than {TIMEOUT_SECONDS}s") from error
+    steps = parse_steps(done.stdout)
+    if not steps:
+        raise SandboxError(done.stderr.strip() or "the sandbox produced no results")
+    return steps

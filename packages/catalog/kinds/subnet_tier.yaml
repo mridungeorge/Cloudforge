@@ -1,23 +1,30 @@
 kind: subnet_tier
 title: Subnet tier
 group: network
-allowed_parents: [network]
+allowed_parents:
+- network
 props:
-  tier: {type: string, default: private, enum: [public, private, data]}
+  tier:
+    type: string
+    default: private
+    enum:
+    - public
+    - private
+    - data
 clouds:
   aws:
     service: Subnets per AZ
-    terraform_template: aws/subnet_tier.tf.j2
+    terraform_template: aws/subnet_tier
     provider: aws
     docs_url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
   azure:
     service: Subnets
-    terraform_template: azure/subnet_tier.tf.j2
+    terraform_template: azure/subnet_tier
     provider: azurerm
     docs_url: https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-manage-subnet
   gcp:
     service: Regional subnets
-    terraform_template: gcp/subnet_tier.tf.j2
+    terraform_template: gcp/subnet_tier
     provider: google
     docs_url: https://docs.cloud.google.com/vpc/docs/subnets
 notes: AWS subnets belong to one zone each; Azure and Google subnets span the zones of a region.
