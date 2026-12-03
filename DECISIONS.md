@@ -84,6 +84,10 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 70 | Cloud Armor is a backend security policy; cached CDN responses bypass it | Matches the designs' WAF placement with the fewest resources. Stated in the export README. |
 | 71 | Cloud SQL uses custom machine tiers; machine, tier and Cloud Run size rules are hand-written | Not checked against Google's documentation: web access was denied. Confirm before first apply. |
 | 72 | Checkov database-flag and versioning checks are skipped with reasons where Checkov cannot evaluate the expression; a unit test guards the flags | Keeps one resource per database instead of one per engine. |
+| 73 | One application role per virtual machine node installs nginx and answers the health check | Machines pass health checks before the real application exists; the brief does not say what the app role installs. |
+| 74 | No log shipping agent in the baseline role | Cloud agents need vendor downloads that are not pinned or verified yet. Gap stated in the exported README; the brief asks for it. |
+| 75 | Google machines get an SSH rule for the Identity-Aware Proxy range only; Azure gets no Bastion; AWS uses Session Manager and an owner-supplied S3 bucket | No port 22 to the internet, and no extra billed resources the design did not draw. |
+| 76 | Idempotence was checked by running the Molecule converge playbook twice in a plain Ubuntu 24.04 container, not through Molecule | Molecule is not installed here. Service tasks and handlers are skipped without a service manager and remain unexercised. |
 
 ## Open questions
 

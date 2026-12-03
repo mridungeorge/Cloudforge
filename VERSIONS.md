@@ -29,7 +29,7 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.10.0 | `packages/catalog/VERSION` |
+| Catalog | 0.11.0 | `packages/catalog/VERSION` |
 
 ## Models (`config/llm.yaml`)
 
@@ -50,4 +50,8 @@ Not yet confirmed against the Models API: no credentials here.
 | Providers aws / azurerm / google / google-beta / random / archive | 6.74.0 / 5.15.0 / 8.12.0 / 8.12.0 / 3.9.1 / 2.8.1 | resolved from the mirror at build time |
 | Base image | `python:3.12-slim-bookworm` | tag only, not pinned by digest |
 
-Ansible is pinned in phase 6.
+| Tool | Version | Note |
+|------|---------|------|
+| ansible-core / ansible-lint / yamllint | 2.21.7 / 26.11.1 / 1.38.0 | own virtual environment in the sandbox |
+| ansible.posix / community.general | 2.2.2 / 14.1.0 | in the sandbox |
+| amazon.aws / azure.azcollection / google.cloud | 12.1.0 / 4.3.0 / 1.16.0 | pinned in exported `requirements.yml`; not installed or exercised here |

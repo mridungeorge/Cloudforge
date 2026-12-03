@@ -10,6 +10,7 @@ from cloudforge.ir.models import Edge, Node
 
 # Ranges Google's load balancers and health checks connect from.
 BALANCER_RANGES = ["130.211.0.0/22", "35.191.0.0/16"]
+IAP_RANGE = "35.235.240.0/20"
 DATABASE_VERSIONS = {"postgresql": "POSTGRES_17", "mysql": "MYSQL_8_4"}
 MAX_RETAINED_BACKUPS = 365
 MAX_REDIS_GB = 300
@@ -189,10 +190,15 @@ def machines(d: Design, maps: dict[str, Map], region: str, gaps: list[str]) -> N
             {"source_ranges": BALANCER_RANGES, "target_tag": tag(node.id), "port": edge.port},
             f"ir edge: {balancer.id} -> {node.id}",
         )
+        maps["firewall_rules"].add(
+            f"session.{node.id}",
+            {"source_ranges": [IAP_RANGE], "target_tag": tag(node.id), "port": 22},
+            f"SSH to {node.id} through Identity-Aware Proxy only",
+        )
         gaps.append(
             f"`{node.id}` machines are plain Ubuntu 24.04. Nothing listens on port {edge.port} "
-            "until you install the application, so health checks fail and the group keeps "
-            "replacing machines."
+            "until you run the Ansible project in `config/`, so health checks fail and the group "
+            "keeps replacing machines until then."
         )
 
 

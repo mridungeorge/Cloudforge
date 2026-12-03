@@ -179,6 +179,7 @@ resource "google_compute_instance_template" "this" {
   region       = var.region
   machine_type = each.value.machine_type
   tags         = [replace(each.key, "_", "-")]
+  labels       = { role = each.key } # Ansible groups hosts by this
 
   disk {
     source_image = data.google_compute_image.ubuntu[0].self_link

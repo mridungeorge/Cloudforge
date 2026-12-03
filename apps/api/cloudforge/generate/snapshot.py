@@ -7,14 +7,13 @@ templates, so the snapshot lists their names.
 from pathlib import Path
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.generate import aws, azure, gcp
+from cloudforge.generate.bundle import build
 from cloudforge.ir.models import ArchitectureIR
 
 TESTS = Path(__file__).resolve().parents[2] / "tests"
 GOLDEN = TESTS / "golden"
 SNAPSHOTS = TESTS / "snapshots"
 DESIGNS = [*sorted(GOLDEN.glob("*.json")), *sorted((TESTS / "coverage").glob("*.json"))]
-GENERATORS = {"aws": aws.generate, "azure": azure.generate, "gcp": gcp.generate}
 # Which designs each cloud can build. A cloud gains golden designs as its kinds land.
 CASES = [("aws", path) for path in DESIGNS] + [
     (cloud, GOLDEN / f"{name}.json")
@@ -30,8 +29,8 @@ def snapshot_name(cloud: str, design: Path) -> str:
 def render(design: Path, catalog: Catalog, cloud: str = "aws") -> str:
     ir = ArchitectureIR.model_validate_json(design.read_text("utf-8"))
     parts = []
-    for name, text in GENERATORS[cloud](ir, catalog).items():
-        copied = name.startswith("infra/modules/")
+    for name, text in build(cloud, ir, catalog).items():
+        copied = name.startswith(("infra/modules/", "config/roles/"))
         parts.append(f"==> {name}\n" + ("" if copied else text))
     return "\n".join(parts)
 

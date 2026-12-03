@@ -1094,8 +1094,8 @@ In `prod`, stateful resources have `prevent_destroy`. Remove it deliberately bef
 
 - Private endpoints are not created. Key Vault, Service Bus, Cosmos DB and storage are reachable
   on their public endpoints and protected by Entra ID roles. Local and shared keys are disabled.
-- Virtual machines are plain Ubuntu 24.04. Installing and configuring the application is not
-  generated yet. Encryption at host must be enabled for the subscription first:
+- Virtual machines are plain Ubuntu 24.04. The Ansible project in `config/` hardens them and
+  installs a placeholder web server. Encryption at host must be enabled for the subscription first:
   `az feature register --namespace Microsoft.Compute --name EncryptionAtHost`.
 - Behind a CDN, the load balancer accepts only Front Door traffic carrying this profile's id.
 - SQL servers are private to the network. Their passwords are generated at apply time and kept

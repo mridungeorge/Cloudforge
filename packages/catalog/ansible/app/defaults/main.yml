@@ -1,0 +1,6 @@
+---
+__ROLE___port: __PORT__
+__ROLE___protocol: __PROTOCOL__
+__ROLE___health_path: "__HEALTH_PATH__"
+__ROLE___manage_firewall: true
+__ROLE___manage_services: true

@@ -1,0 +1,5 @@
+---
+baseline_admin_users: []
+baseline_ssh_sources: []
+baseline_manage_firewall: true
+baseline_manage_services: true

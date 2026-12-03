@@ -45,5 +45,15 @@ policy() {
     | xargs -0 conftest test --parser hcl2 --policy /policies --no-color --combine
 }
 step policy policy
+# Only designs with virtual machines have an Ansible project.
+if [ -d /work/config ]; then
+  rm -rf /tmp/config && cp -r /work/config /tmp/config
+  ansible_check() {
+    (cd /tmp/config && ANSIBLE_HOME=/tmp/.ansible ANSIBLE_LOCAL_TEMP=/tmp/.ansible/tmp "$@")
+  }
+  step yamllint ansible_check yamllint --strict .
+  step ansible-syntax ansible_check ansible-playbook -i localhost, --syntax-check playbooks/site.yml
+  step ansible-lint ansible_check ansible-lint --offline --nocolor playbooks
+fi
 step test tf_run terraform test
-step secrets gitleaks dir /tmp/w --no-banner --no-color --exit-code 1 --redact
+step secrets gitleaks dir /work --no-banner --no-color --exit-code 1 --redact

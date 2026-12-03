@@ -12,6 +12,11 @@ ARG TRIVY=0.77.0
 ARG CONFTEST=0.71.1
 ARG GITLEAKS=8.30.1
 ARG CHECKOV=3.4.14
+ARG ANSIBLE_CORE=2.21.7
+ARG ANSIBLE_LINT=26.11.1
+ARG YAMLLINT=1.38.0
+ARG ANSIBLE_POSIX=2.2.2
+ARG COMMUNITY_GENERAL=14.1.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -66,6 +71,16 @@ RUN set -eu; mkdir -p /tmp/dl /opt/tflint; cd /tmp/dl; \
 
 RUN pip install --no-cache-dir checkov==${CHECKOV}
 
+# Ansible has its own environment so its dependencies cannot clash with Checkov's.
+RUN python -m venv /opt/ansible \
+    && /opt/ansible/bin/pip install --no-cache-dir \
+       ansible-core==${ANSIBLE_CORE} ansible-lint==${ANSIBLE_LINT} yamllint==${YAMLLINT} \
+    && /opt/ansible/bin/ansible-galaxy collection install -p /opt/ansible/collections \
+       ansible.posix:${ANSIBLE_POSIX} community.general:${COMMUNITY_GENERAL} \
+    && for c in ansible ansible-config ansible-galaxy ansible-playbook ansible-lint yamllint; do \
+         ln -s /opt/ansible/bin/$c /usr/local/bin/$c; done \
+    && rm -rf /root/.ansible
+
 # Provider mirror for both Terraform and OpenTofu.
 COPY mirror.tf /tmp/mirror/versions.tf
 RUN set -eu; cd /tmp/mirror; \
@@ -80,6 +95,7 @@ ENV TFLINT_PLUGIN_DIR=/opt/tflint \
     HOME=/tmp \
     CHECKPOINT_DISABLE=1 \
     CHECKOV_RUN_IN_DOCKER=1 \
-    BC_SKIP_MAPPING=TRUE
+    BC_SKIP_MAPPING=TRUE \
+    ANSIBLE_COLLECTIONS_PATH=/opt/ansible/collections
 USER sandbox
 WORKDIR /work

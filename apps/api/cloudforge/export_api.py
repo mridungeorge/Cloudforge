@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from cloudforge.deps import ROOT, CatalogDep
-from cloudforge.generate import aws, azure, gcp
+from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
 from cloudforge.projects import StoreDep
@@ -28,7 +28,6 @@ router = APIRouter(prefix="/v1")
 Cloud = Literal["aws", "azure", "gcp"]
 MAX_RUNNING = 2
 KEPT = 20
-GENERATORS = {"aws": aws.generate, "azure": azure.generate, "gcp": gcp.generate}
 
 
 class Step(BaseModel):
@@ -84,7 +83,7 @@ def start_export(
     if not project.ir.nodes:
         raise HTTPException(422, "there is nothing to export yet")
     try:
-        files = GENERATORS[cloud](project.ir, catalog)
+        files = build(cloud, project.ir, catalog)
     except GenerationError as error:
         raise HTTPException(422, str(error)) from error
     with _lock:

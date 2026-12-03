@@ -1,0 +1,15 @@
+# Managed by Ansible. Replace with your application.
+server {
+    listen {{ __ROLE___port }}{% if __ROLE___protocol == 'https' %} ssl{% endif %} default_server;
+{% if __ROLE___protocol == 'https' %}
+    ssl_certificate     /etc/ssl/certs/__ROLE__.crt;
+    ssl_certificate_key /etc/ssl/private/__ROLE__.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+{% endif %}
+    server_tokens off;
+
+    location = {{ __ROLE___health_path }} {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+}

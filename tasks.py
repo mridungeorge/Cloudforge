@@ -88,8 +88,9 @@ def golden() -> None:
     """Generate every golden design and run the full validation pipeline on it."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.catalog.loader import load_catalog
+    from cloudforge.generate.bundle import build
     from cloudforge.generate.pipeline import run_pipeline
-    from cloudforge.generate.snapshot import CASES, GENERATORS, snapshot_name
+    from cloudforge.generate.snapshot import CASES, snapshot_name
     from cloudforge.ir.models import ArchitectureIR
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
@@ -98,7 +99,7 @@ def golden() -> None:
     for cloud, path in CASES:
         label = snapshot_name(cloud, path)
         ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
-        files = GENERATORS[cloud](ir, catalog)
+        files = build(cloud, ir, catalog)
         results = run_pipeline(files, ROOT)
         log = ROOT / ".data" / "golden" / f"{label}.log"
         log.parent.mkdir(parents=True, exist_ok=True)

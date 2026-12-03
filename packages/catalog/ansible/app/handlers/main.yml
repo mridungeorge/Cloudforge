@@ -1,0 +1,6 @@
+---
+- name: Reload nginx for __ROLE__
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  when: __ROLE___manage_services

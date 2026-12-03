@@ -1,0 +1,48 @@
+---
+- name: Install the web server
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - openssl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# A self-signed certificate: the load balancer re-encrypts to the machines and does not
+# publish this certificate to users. Replace it if your policy needs a signed one.
+- name: Create a certificate for traffic from the load balancer
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=__ROLE__.internal"
+      -keyout /etc/ssl/private/__ROLE__.key -out /etc/ssl/certs/__ROLE__.crt
+    creates: /etc/ssl/certs/__ROLE__.crt
+  when: __ROLE___protocol == 'https'
+
+- name: Remove the default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx for __ROLE__
+
+- name: Configure the site
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: /etc/nginx/conf.d/__ROLE__.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx for __ROLE__
+
+- name: Allow traffic to the application port
+  community.general.ufw:
+    rule: allow
+    port: "{{ __ROLE___port | string }}"
+    proto: tcp
+  when: __ROLE___manage_firewall
+
+- name: Run the web server
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: started
+  when: __ROLE___manage_services

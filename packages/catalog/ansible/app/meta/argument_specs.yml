@@ -1,0 +1,28 @@
+---
+argument_specs:
+  main:
+    short_description: Web server for the __ROLE__ machines
+    options:
+      __ROLE___port:
+        type: int
+        default: __PORT__
+        description: Port the load balancer connects to.
+      __ROLE___protocol:
+        type: str
+        default: __PROTOCOL__
+        choices:
+          - http
+          - https
+        description: Protocol the load balancer speaks.
+      __ROLE___health_path:
+        type: str
+        default: "__HEALTH_PATH__"
+        description: Path the health check requests.
+      __ROLE___manage_firewall:
+        type: bool
+        default: true
+        description: Turn off only where the kernel firewall is not available.
+      __ROLE___manage_services:
+        type: bool
+        default: true
+        description: Turn off only where no service manager runs.
