@@ -167,13 +167,20 @@ def test_engine_tools_report_only_engine_numbers(catalog: Catalog) -> None:
     assert not failed and cost["currency"] == "USD"
     assert cost["label"].startswith("list-price estimate")
     assert float(cost["totals"]["on_demand"]) >= 0
-    assert run(space, "engine_get_cost", {"cloud": "azure"})[0]["available"] is False
+    azure, _ = run(space, "engine_get_cost", {"cloud": "azure"})
+    assert azure["cloud"] == "azure" and float(azure["totals"]["on_demand"]) > 0
+    assert azure["totals"] != cost["totals"]
+    azure_sla, _ = run(space, "engine_get_availability", {"cloud": "azure"})
+    # Cosmos DB serverless publishes no SLA, so the engine gives no composite figure.
+    assert azure_sla["cloud"] == "azure" and azure_sla["composite_pct"] is None
     availability, _ = run(space, "engine_get_availability", {"cloud": "aws"})
     assert availability["composite_pct"]
     review, _ = run(space, "engine_get_review", {})
     assert set(review) >= {"high", "medium", "low", "findings"}
     compare, _ = run(space, "engine_compare_clouds", {})
-    assert compare["aws"]["available"] and not compare["gcp"]["available"]
+    assert compare["aws"]["available"] and compare["azure"]["available"]
+    assert compare["azure"]["monthly"] == azure["totals"]
+    assert not compare["gcp"]["available"]
 
 
 def test_catalog_search(catalog: Catalog) -> None:

@@ -15,7 +15,8 @@ from jsonschema import Draft202012Validator
 from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
-from cloudforge.engines_api import price_book
+from cloudforge.engines_api import CLOUDS as PRICED
+from cloudforge.engines_api import Cloud, price_book
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
 from cloudforge.pricing.engine import Estimate
@@ -380,8 +381,9 @@ class Workspace:
 
     # -- engines (read only)
 
-    def evaluate(self) -> tuple[Estimate | None, Availability, Review]:
-        return evaluate_design(self.ir, self.catalog, price_book(self.ir, self.catalog))
+    def evaluate(self, cloud: Cloud = "aws") -> tuple[Estimate | None, Availability, Review]:
+        book = price_book(self.ir, self.catalog, cloud)
+        return evaluate_design(self.ir, self.catalog, book, cloud)
 
     def _engine_get_review(self, given: dict[str, Any]) -> dict[str, Any]:
         _, _, review = self.evaluate()
@@ -397,14 +399,14 @@ class Workspace:
         }
 
     def _unsupported(self, cloud: str) -> dict[str, Any] | None:
-        if cloud == "aws":
+        if cloud in PRICED:
             return None
-        return {"cloud": cloud, "available": False, "reason": "not supported yet"}
+        return {"cloud": cloud, "available": False, "reason": "no prices or SLA figures yet"}
 
     def _engine_get_cost(self, given: dict[str, Any]) -> dict[str, Any]:
         if missing := self._unsupported(given["cloud"]):
             return missing
-        cost, _, _ = self.evaluate()
+        cost, _, _ = self.evaluate(given["cloud"])
         if cost is None:
             return {"available": False, "reason": "no prices are synced for this region"}
         priced = sorted(
@@ -429,7 +431,7 @@ class Workspace:
     def _engine_get_availability(self, given: dict[str, Any]) -> dict[str, Any]:
         if missing := self._unsupported(given["cloud"]):
             return missing
-        _, result, _ = self.evaluate()
+        _, result, _ = self.evaluate(given["cloud"])
         change = result.cheapest_change
         return {
             "cloud": given["cloud"],
@@ -445,20 +447,20 @@ class Workspace:
         }
 
     def _engine_compare_clouds(self, given: dict[str, Any]) -> dict[str, Any]:
-        cost = self._engine_get_cost({"cloud": "aws"})
-        availability = self._engine_get_availability({"cloud": "aws"})
-        _, _, review = self.evaluate()
-        return {
-            "aws": {
+        compared: dict[str, Any] = {}
+        for cloud in PRICED:
+            cost = self._engine_get_cost({"cloud": cloud})
+            availability = self._engine_get_availability({"cloud": cloud})
+            _, _, review = self.evaluate(cloud)
+            compared[cloud] = {
                 "available": True,
                 "monthly": cost.get("totals"),
                 "currency": cost.get("currency"),
                 "composite_pct": availability["composite_pct"],
                 "findings": {"high": review.high, "medium": review.medium, "low": review.low},
-            },
-            "azure": self._unsupported("azure"),
-            "gcp": self._unsupported("gcp"),
-        }
+            }
+        compared["gcp"] = self._unsupported("gcp")
+        return compared
 
     # -- catalog
 
