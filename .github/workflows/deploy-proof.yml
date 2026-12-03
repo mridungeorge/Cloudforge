@@ -1,0 +1,100 @@
+name: Deploy proof
+
+# NFR-08: every golden design applies and destroys cleanly on each cloud, weekly.
+# This spends real money. It does nothing until the repository variable DEPLOY_PROOF_ENABLED is
+# "true", and it only runs against throwaway accounts that have a hard budget cap and their own
+# automatic nuke job (brief section 19). It never runs from the app.
+#
+# Sign-in uses short-lived OpenID Connect tokens; no long-lived keys are stored.
+#   AWS    vars.AWS_DEPLOY_PROOF_ROLE_ARN       role trusted for this repository
+#   Azure  vars.AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID  (federated credential)
+#   GCP    vars.GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID
+#   all    vars.DEPLOY_PROOF_ALERT_EMAIL         where the designs' alerts go
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-proof
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    if: vars.DEPLOY_PROOF_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: deploy-proof
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        cloud: [aws, azure, gcp]
+        design: [serverless_api, container_platform, three_tier]
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_alert_email: ${{ vars.DEPLOY_PROOF_ALERT_EMAIL }}
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: python tasks.py render ${{ matrix.design }} ${{ matrix.cloud }} bundle
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.14.x"
+
+      - if: matrix.cloud == 'aws'
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_PROOF_ROLE_ARN }}
+          aws-region: ap-southeast-2
+      - if: matrix.cloud == 'azure'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - if: matrix.cloud == 'azure'
+        run: |
+          {
+            echo "ARM_USE_OIDC=true"
+            echo "ARM_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}"
+            echo "ARM_TENANT_ID=${{ vars.AZURE_TENANT_ID }}"
+            echo "ARM_SUBSCRIPTION_ID=${{ vars.AZURE_SUBSCRIPTION_ID }}"
+          } >> "$GITHUB_ENV"
+      - if: matrix.cloud == 'gcp'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # State stays on the runner: apply and destroy happen in this one job.
+      - name: Prepare
+        working-directory: bundle/infra/envs/prod
+        run: |
+          rm -f backend.tf
+          cp terraform.tfvars.example terraform.tfvars
+          sed -i "s/-prod\"/-proof-${GITHUB_RUN_ID}\"/" terraform.tfvars
+          terraform init -input=false
+      - name: Apply
+        working-directory: bundle/infra/envs/prod
+        run: terraform apply -input=false -auto-approve
+      - name: Second plan shows no changes
+        working-directory: bundle/infra/envs/prod
+        run: terraform plan -input=false -detailed-exitcode
+      - name: Destroy
+        if: always()
+        working-directory: bundle/infra/envs/prod
+        run: terraform destroy -input=false -auto-approve
+      - name: Nothing left in state
+        if: always()
+        working-directory: bundle/infra/envs/prod
+        run: test -z "$(terraform state list 2>/dev/null)"

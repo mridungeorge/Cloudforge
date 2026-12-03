@@ -69,6 +69,17 @@ the sandbox validates and renders each one, and a diagram that fails blocks the 
 failed Terraform check. The rendered pages are added to the zip only after every step passed.
 For a PDF, open `index.html` and print it.
 
+## Bundle versions
+
+Every bundle has a `cloudforge.json` with the catalog and template versions it was built from and
+a digest of each file. Keep it with the bundle. Later, **Compare with an earlier bundle** in the
+export panel reads it and lists the upgrade notes between the two versions and the files that were
+added, removed or changed. Notes per version are in `packages/catalog/upgrades.yaml`.
+
+`python tasks.py render <design> <aws|azure|gcp> <folder>` writes a golden design's bundle to disk.
+`.github/workflows/deploy-proof.yml` applies and destroys each golden design weekly once
+`DEPLOY_PROOF_ENABLED` is set and capped sandbox accounts are connected (NFR-08; costs money).
+
 ## Local lab
 
 Every exported bundle has a `lab/` folder that runs the design on the user's machine with
@@ -104,6 +115,7 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image); `narrate=true` adds written section introductions |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
+| `POST /v1/projects/{id}/bundle/diff` | Upgrade notes and changed files since an earlier bundle's `cloudforge.json` |
 | `POST /v1/projects/{id}/priorities/preview`, `apply` | What a priority ranking would change, then accept it |
 | `GET /v1/library` | The principles library |
 | `POST /v1/projects/{id}/library/{entry}/preview`, `apply` | What one principle would change in a design, then apply it |

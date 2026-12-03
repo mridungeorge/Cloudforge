@@ -1,8 +1,8 @@
 "use client";
 
 // Starts validation and offers the zip only if every step passed.
-import { useState } from "react";
-import { CLOUD_NAMES, type Cloud } from "@/lib/api";
+import { useState, type ChangeEvent } from "react";
+import { api, CLOUD_NAMES, type BundleDiff, type Cloud } from "@/lib/api";
 
 interface ExportStatus {
   id: string;
@@ -15,12 +15,16 @@ interface ExportStatus {
 export function ExportButton({ projectId, cloud }: { projectId: string; cloud: Cloud }) {
   const [job, setJob] = useState<ExportStatus | null>(null);
   const [error, setError] = useState("");
+  const [narrate, setNarrate] = useState(false);
+  const [diff, setDiff] = useState<BundleDiff | null>(null);
   const running = job?.status === "running";
 
   const start = async () => {
     setError("");
     setJob(null);
-    const url = `/api/v1/projects/${encodeURIComponent(projectId)}/export?cloud=${cloud}`;
+    const url = `/api/v1/projects/${encodeURIComponent(projectId)}/export?cloud=${cloud}${
+      narrate ? "&narrate=true" : ""
+    }`;
     let response = await fetch(url, { method: "POST" });
     for (;;) {
       const body = await response.json().catch(() => null);
@@ -35,15 +39,39 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
     }
   };
 
+  // FR-20: compare the cloudforge.json of a bundle already in use with what would be built now.
+  const compare = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError("");
+    setDiff(null);
+    try {
+      setDiff(await api.bundleDiff(projectId, cloud, JSON.parse(await file.text())));
+    } catch (e) {
+      setError(e instanceof SyntaxError ? "That file is not JSON." : (e as Error).message);
+    }
+  };
+
   return (
-    <span className="flex items-center gap-2">
-      <button
-        className="btn"
-        disabled={running}
-        onClick={start}
-      >
+    <span className="flex flex-wrap items-center gap-2">
+      <button className="btn" disabled={running} onClick={start}>
         {running ? "Validating…" : "Export Terraform"}
       </button>
+      <label className="flex items-center gap-1 text-xs" title="One model call per section">
+        <input type="checkbox" checked={narrate} onChange={(e) => setNarrate(e.target.checked)} />
+        Written blueprint intros
+      </label>
+      <label className="btn cursor-pointer text-xs">
+        Compare with an earlier bundle
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          aria-label="Choose the cloudforge.json of an earlier bundle"
+          onChange={compare}
+        />
+      </label>
       <span role="status" className="text-sm">
         {error}
         {job?.status === "passed" && (
@@ -64,6 +92,20 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
           </span>
         )}
       </span>
+      {diff && (
+        <details open className="w-full rounded border bg-white p-2 text-sm">
+          <summary>
+            Catalog {diff.from_version} → {diff.to_version}: {diff.changed.length} changed,{" "}
+            {diff.added.length} added, {diff.removed.length} removed
+          </summary>
+          <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap font-sans">
+            {diff.markdown}
+          </pre>
+          <button className="btn mt-1" onClick={() => setDiff(null)}>
+            Close
+          </button>
+        </details>
+      )}
     </span>
   );
 }

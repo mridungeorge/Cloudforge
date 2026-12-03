@@ -4,13 +4,14 @@ Jobs live in memory, so a restart forgets them; the jobs table arrives with sign
 """
 
 import io
+import json
 import logging
 import threading
 import uuid
 import zipfile
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
@@ -18,13 +19,14 @@ from pydantic import BaseModel
 from cloudforge import priorities, ratelimit
 from cloudforge.agent.api import NO_CREDENTIALS, LLMDep
 from cloudforge.assist import call_row, sections
-from cloudforge.auth import EDITOR, CurrentUser, check_role
+from cloudforge.auth import EDITOR, VIEWER, CurrentUser, check_role
 from cloudforge.blueprint.document import Section
 from cloudforge.deps import ROOT, CatalogDep
 from cloudforge.engines_api import outlook
 from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
+from cloudforge.generate.stamp import STAMP, compare, load_upgrades, upgrade_notes
 from cloudforge.projects import StoreDep
 from cloudforge.store import NotFound
 
@@ -186,4 +188,48 @@ def download(job_id: str, user: CurrentUser, store: StoreDep) -> Response:
         headers={
             "content-disposition": f'attachment; filename="cloudforge-{job.status.cloud}.zip"'
         },
+    )
+
+
+class BundleDiff(BaseModel):
+    from_version: str
+    to_version: str
+    design_changed: bool
+    added: list[str]
+    removed: list[str]
+    changed: list[str]
+    notes: list[dict[str, Any]]
+    markdown: str
+
+
+@router.post("/projects/{project_id}/bundle/diff", dependencies=VIEWER)
+def bundle_diff(
+    project_id: str,
+    older: dict[str, Any],
+    store: StoreDep,
+    catalog: CatalogDep,
+    cloud: Cloud = "aws",
+) -> BundleDiff:
+    """Compare the cloudforge.json of a bundle the user already has with the bundle the current
+    design would produce now (FR-20). Nothing is validated or exported."""
+    try:
+        project = store.get(project_id)
+    except NotFound as error:
+        raise HTTPException(404, f"not found: {error}") from error
+    try:
+        current = json.loads(build(cloud, project.ir, catalog)[STAMP])
+        diff = compare(older, current, load_upgrades(catalog.root))
+    except GenerationError as error:
+        raise HTTPException(422, str(error)) from error
+    except (ValueError, TypeError, AttributeError) as error:
+        raise HTTPException(422, f"that is not a usable {STAMP}: {error}") from error
+    return BundleDiff(
+        from_version=diff.from_version,
+        to_version=diff.to_version,
+        design_changed=diff.design_changed,
+        added=diff.added,
+        removed=diff.removed,
+        changed=diff.changed,
+        notes=[n.model_dump() for n in diff.notes],
+        markdown=upgrade_notes(diff),
     )

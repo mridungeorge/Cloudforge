@@ -32,7 +32,14 @@ def render(design: Path, catalog: Catalog, cloud: str = "aws") -> str:
     for name, text in build(cloud, ir, catalog).items():
         # Copied files, and the HTML page that repeats the blueprint README, by name only.
         copied = name.startswith(
-            ("infra/modules/", "config/roles/", "lab/stub/", "lab/lab.sh", "blueprint/index.html")
+            (
+                "infra/modules/",
+                "config/roles/",
+                "lab/stub/",
+                "lab/lab.sh",
+                "blueprint/index.html",
+                "cloudforge.json",
+            )
         )
         parts.append(f"==> {name}\n" + ("" if copied else text))
     return "\n".join(parts)

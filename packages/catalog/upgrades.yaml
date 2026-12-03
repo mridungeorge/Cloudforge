@@ -1,0 +1,44 @@
+# Upgrade notes per catalog version (FR-20). The catalog, templates and recipes share one version,
+# and every bundle records it in cloudforge.json. Add an entry with every version bump.
+#   notes   what changed, in plain words
+#   action  what someone holding an older bundle should do, when anything
+- version: 0.1.0
+  notes: [IR models, graph validation and the first five kinds.]
+- version: 0.2.0
+  notes: [Terraform for all 26 kinds on AWS, validated in the toolchain sandbox.]
+- version: 0.3.0
+  notes:
+    - AWS prices and usage recipes, the SLA table, availability maths and 48 review rules.
+- version: 0.4.0
+  notes: [Reference patterns and questionnaire defaults for the architect agent.]
+- version: 0.5.0
+  notes: [Azure Terraform for the serverless design.]
+- version: 0.6.0
+  notes: [Azure Terraform for the container platform design.]
+- version: 0.7.0
+  notes: [Azure Terraform for the three-tier design.]
+- version: 0.8.0
+  notes: [Azure prices and SLA figures; per-cloud export.]
+- version: 0.9.0
+  notes: [Google Cloud Terraform for the serverless design.]
+- version: 0.10.0
+  notes: [Google Cloud Terraform for the container platform and three-tier designs.]
+- version: 0.11.0
+  notes: [Ansible projects for designs with virtual machines.]
+  action: Bundles with virtual machines gain a config/ folder; nothing in infra/ needs replacing.
+- version: 0.12.0
+  notes: [Six design priority profiles.]
+- version: 0.13.0
+  notes: [A local lab (Docker Compose and kind) in every bundle with something to run.]
+  action: The lab runs on your machine only; it does not touch infra/.
+- version: 0.14.0
+  notes: [Research worker sources and review rules for SLA and documentation pages.]
+- version: 0.15.0
+  notes: [Principles library with 39 entries.]
+- version: 0.16.0
+  notes: [Blueprint in every bundle, with Archify diagrams.]
+- version: 0.17.0
+  notes:
+    - Every bundle carries cloudforge.json with the catalog and template versions and a hash of each file.
+    - These upgrade notes.
+  action: Keep cloudforge.json with the bundle so a later one can be compared with it.

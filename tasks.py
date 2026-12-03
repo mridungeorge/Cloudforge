@@ -190,6 +190,26 @@ def lab_test() -> None:
     print("lab test passed")
 
 
+def render() -> None:
+    """Write one golden design's bundle to a folder: render <design> <cloud> <folder>."""
+    if len(sys.argv) != 5:
+        raise SystemExit("usage: tasks.py render <design> <aws|azure|gcp> <folder>")
+    design, cloud, folder = sys.argv[2:5]
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.catalog.loader import load_catalog
+    from cloudforge.generate.bundle import build
+    from cloudforge.ir.models import ArchitectureIR
+
+    source = ROOT / "apps" / "api" / "tests" / "golden" / f"{design}.json"
+    ir = ArchitectureIR.model_validate_json(source.read_text("utf-8"))
+    target = Path(folder)
+    for name, text in build(cloud, ir, load_catalog(ROOT / "packages" / "catalog")).items():
+        path = target / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {design} for {cloud} to {target}")
+
+
 def snapshots() -> None:
     """Rewrite the generated-file snapshots. Review the diff before committing."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -273,6 +293,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "sandbox-build": sandbox_build,
     "golden": golden,
     "lab-test": lab_test,
+    "render": render,
     "supabase-start": supabase_start,
     "supabase-stop": supabase_stop,
     "supabase-test": supabase_test,
@@ -282,6 +303,10 @@ TASKS: dict[str, Callable[[], None]] = {
 }
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in TASKS:
+    if (
+        len(sys.argv) < 2
+        or sys.argv[1] not in TASKS
+        or (len(sys.argv) > 2 and sys.argv[1] != "render")
+    ):
         raise SystemExit(f"usage: python tasks.py [{' | '.join(TASKS)}]")
     TASKS[sys.argv[1]]()

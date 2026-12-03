@@ -158,3 +158,16 @@ def test_rendered_diagrams_join_the_zip_only_when_every_step_passed(
 def test_an_unknown_cloud_is_refused(client: TestClient) -> None:
     response = client.post(f"/v1/projects/{project(client)}/export?cloud=oracle")
     assert response.status_code == 422
+
+
+def test_an_older_stamp_gives_upgrade_notes(client: TestClient) -> None:
+    """FR-20: a regenerated bundle shows its version diff."""
+    pid = project(client)
+    older = {"catalog_version": "0.15.0", "cloud": "aws", "files": {"infra/old.tf": "0" * 64}}
+    found = client.post(f"/v1/projects/{pid}/bundle/diff?cloud=aws", json=older).json()
+    assert found["from_version"] == "0.15.0"
+    assert found["notes"][0]["version"] == "0.16.0"
+    assert found["removed"] == ["infra/old.tf"] and found["added"]
+    assert "# Upgrade from catalog 0.15.0" in found["markdown"]
+    bad = client.post(f"/v1/projects/{pid}/bundle/diff", json={"hello": 1})
+    assert bad.status_code == 422

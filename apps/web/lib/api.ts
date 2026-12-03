@@ -190,6 +190,17 @@ export interface DeepReview {
   cost_usd: string;
 }
 
+export interface BundleDiff {
+  from_version: string;
+  to_version: string;
+  design_changed: boolean;
+  added: string[];
+  removed: string[];
+  changed: string[];
+  notes: { version: string; notes: string[]; action: string | null }[];
+  markdown: string;
+}
+
 export interface Metrics {
   days: number;
   calls: number;
@@ -219,6 +230,8 @@ export const api = {
     request<Extraction>("POST", `${project(id)}/requirements/extract`, { text }),
   critique: (id: string) => request<Critique>("POST", `${project(id)}/critique`),
   deepReview: (id: string) => request<DeepReview>("POST", `${project(id)}/deep-review`),
+  bundleDiff: (id: string, cloud: Cloud, older: unknown) =>
+    request<BundleDiff>("POST", `${project(id)}/bundle/diff?cloud=${cloud}`, older),
   metrics: (days = 7) => request<Metrics>("GET", `/v1/ops/metrics?days=${days}`),
   library: () => request<LibraryEntry[]>("GET", "/v1/library"),
   previewEntry: (id: string, entry: string, cloud: Cloud) =>
