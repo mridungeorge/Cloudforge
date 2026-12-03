@@ -37,4 +37,3 @@ The manual (script-free) pinned install of Google's Ops Agent was not found.
 - **Azure Static Web Apps in Australia:** search results suggest it is not offered there, but they
   conflict, and the [FAQ](https://learn.microsoft.com/en-us/azure/static-web-apps/faq) lists no
   regions. Check with the Azure products-by-region page.
-- **Savings Plans:** code written; price books not yet refreshed or verified.

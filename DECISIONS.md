@@ -182,6 +182,7 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 168 | Log shipping is part of the baseline role but installs nothing until the owner names the vendor package and its SHA-256. AWS machines write to one KMS-encrypted log group; Google Cloud machines get log and metric writer roles; Azure is not configured, because its agent is a VM extension the machines disallow. Replaces decision 74 | Agent packages are not in Ubuntu's archive and could not be verified here; the agents have not been run against a real cloud. |
 | 169 | Catalog and library proposals are made by code, with no model: a release-page sentence (at most 300 characters) naming a catalog service and a retirement or rename becomes a `catalog_note` item, written to `research/notes.yaml` on approval; a changed page that library entries cite becomes a `library` item naming them, for a person to reword. A rejected note is not raised again | No new model task is needed. |
 | 170 | The `research_extract` eval has 10 made-up pages, not the 30 saved provider pages the brief asks for | Real pages need fetching and hand labelling; `evals/research/README.md` says how to add them. |
+| 171 | Fargate, Lambda duration and Container Apps commitment columns use savings plan rates (AWS Compute Savings Plans, No Upfront; Azure savings plan for compute). Azure Functions stays on demand: its feed gives a zero unit price beside a non-zero retail price. Replaces the last sentence of decision 34 | Without these, containers and functions showed no saving for committing. |
 
 ## Open questions
 

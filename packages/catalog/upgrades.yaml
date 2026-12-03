@@ -82,3 +82,8 @@
   notes:
     - The research worker scans release pages for retired or renamed catalog services.
   action: None. Generated bundles are unchanged.
+- version: 0.26.0
+  notes:
+    - Commitment totals for Fargate, Lambda duration and Container Apps use savings plan rates.
+    - Price books refreshed; no existing price changed.
+  action: None. Compare commitment totals with earlier estimates.
