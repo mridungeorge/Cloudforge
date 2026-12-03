@@ -257,3 +257,137 @@ resource "azurerm_postgresql_flexible_server" "this" {
 
   # stateful
 }
+
+# Object storage: private containers, versioning and Entra ID access only.
+#trivy:ignore:AVD-AZU-0012 Private endpoints are not built yet; shared keys are disabled.
+resource "azurerm_storage_account" "objects" {
+  #checkov:skip=CKV_AZURE_33:Holds blobs only.
+  #checkov:skip=CKV_AZURE_59:Private endpoints are not built yet; shared keys are disabled.
+  #checkov:skip=CKV2_AZURE_33:Private endpoints are not built yet; shared keys are disabled.
+  #checkov:skip=CKV2_AZURE_1:Encrypted with Microsoft-managed keys.
+  #checkov:skip=CKV_AZURE_206:Replication follows the design's zone setting.
+  for_each = var.buckets
+
+  name                            = "st${substr(replace(replace(each.key, "_", ""), "-", ""), 0, 16)}${var.suffix}"
+  location                        = var.location
+  resource_group_name             = var.resource_group_name
+  account_tier                    = "Standard"
+  account_replication_type        = var.zone_redundant ? "ZRS" : "LRS"
+  min_tls_version                 = "TLS1_2"
+  https_traffic_only_enabled      = true
+  shared_access_key_enabled       = false
+  allow_nested_items_to_be_public = false
+  local_user_enabled              = false
+  tags                            = var.tags
+
+  blob_properties {
+    versioning_enabled = each.value.versioning
+
+    delete_retention_policy {
+      days = 7
+    }
+
+    container_delete_retention_policy {
+      days = 7
+    }
+  }
+
+  sas_policy {
+    expiration_period = "01.00:00:00"
+  }
+
+  # stateful
+}
+
+resource "azurerm_storage_container" "objects" {
+  #checkov:skip=CKV2_AZURE_21:Blob read logging is a cost choice left to the owner.
+  for_each = var.buckets
+
+  name                  = "data"
+  storage_account_id    = azurerm_storage_account.objects[each.key].id
+  container_access_type = "private"
+}
+
+resource "azurerm_storage_management_policy" "objects" {
+  for_each = { for k, v in var.buckets : k => v if v.versioning }
+
+  storage_account_id = azurerm_storage_account.objects[each.key].id
+
+  rule {
+    name    = "expire-old-versions"
+    enabled = true
+
+    filters {
+      blob_types = ["blockBlob"]
+    }
+
+    actions {
+      version {
+        delete_after_days_since_creation = each.value.noncurrent_expiry_days
+      }
+    }
+  }
+}
+
+resource "azurerm_managed_redis" "this" {
+  for_each = var.caches
+
+  name                      = "${var.name}-${replace(each.key, "_", "-")}-${var.suffix}"
+  location                  = var.location
+  resource_group_name       = var.resource_group_name
+  sku_name                  = each.value.sku_name
+  high_availability_enabled = each.value.multi_zone
+  public_network_access     = "Disabled"
+  tags                      = var.tags
+
+  default_database {
+    access_keys_authentication_enabled = false
+    client_protocol                    = "Encrypted"
+  }
+}
+
+resource "azurerm_managed_redis_access_policy_assignment" "this" {
+  for_each = var.cache_access
+
+  managed_redis_id = azurerm_managed_redis.this[each.value.cache].id
+  object_id        = each.value.principal_id
+}
+
+resource "azurerm_private_dns_zone" "redis" {
+  count = length(var.caches) > 0 ? 1 : 0
+
+  name                = "privatelink.redis.azure.net"
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "redis" {
+  count = length(var.caches) > 0 ? 1 : 0
+
+  name                = "network"
+  private_dns_zone_id = azurerm_private_dns_zone.redis[0].id
+  virtual_network_id  = var.vnet_id
+  tags                = var.tags
+}
+
+resource "azurerm_private_endpoint" "redis" {
+  for_each = var.caches
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  subnet_id           = each.value.subnet_id
+  tags                = var.tags
+
+  private_service_connection {
+    name                           = "redis"
+    private_connection_resource_id = azurerm_managed_redis.this[each.key].id
+    subresource_names              = ["redisEnterprise"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "redis"
+    private_dns_zone_ids = [azurerm_private_dns_zone.redis[0].id]
+  }
+}

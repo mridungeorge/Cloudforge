@@ -17,7 +17,8 @@ DESIGNS = [*sorted(GOLDEN.glob("*.json")), *sorted((TESTS / "coverage").glob("*.
 GENERATORS = {"aws": aws.generate, "azure": azure.generate}
 # Which designs each cloud can build. Azure gains the other golden designs as its kinds land.
 CASES = [("aws", path) for path in DESIGNS] + [
-    ("azure", GOLDEN / f"{name}.json") for name in ("serverless_api", "container_platform")
+    ("azure", GOLDEN / f"{name}.json")
+    for name in ("serverless_api", "container_platform", "three_tier")
 ]
 
 

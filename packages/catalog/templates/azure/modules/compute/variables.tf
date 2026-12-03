@@ -88,3 +88,29 @@ variable "container_services" {
   description = "Container apps by node id."
   default     = {}
 }
+
+variable "zones" {
+  type        = list(string)
+  description = "Availability zones for virtual machines."
+  default     = []
+}
+
+variable "admin_ssh_public_key" {
+  type        = string
+  description = "SSH public key for the administrator account on virtual machines."
+  default     = null
+}
+
+variable "vm_groups" {
+  type = map(object({
+    sku              = string
+    min_instances    = number
+    max_instances    = number
+    os_disk_gb       = number
+    subnet_id        = string
+    identity_id      = string
+    backend_pool_ids = list(string)
+  }))
+  description = "Virtual machine scale sets by node id."
+  default     = {}
+}

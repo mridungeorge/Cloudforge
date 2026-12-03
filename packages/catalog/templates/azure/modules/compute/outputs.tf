@@ -17,3 +17,8 @@ output "container_fqdns" {
   description = "Container app host names by node id."
   value       = { for k, v in azurerm_container_app.this : k => v.ingress[0].fqdn }
 }
+
+output "scale_set_ids" {
+  description = "Virtual machine scale set ids by node id."
+  value       = { for k, v in azurerm_linux_virtual_machine_scale_set.this : k => v.id }
+}

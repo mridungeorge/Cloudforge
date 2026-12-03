@@ -78,8 +78,11 @@ variable "load_balancers" {
     subnet_id         = string
     identity_id       = string
     backend_fqdn      = string
+    backend_protocol  = string
+    backend_port      = number
     health_check_path = string
     waf               = string
+    cdn               = string
   }))
   description = "Application gateways by node id."
   default     = {}
@@ -97,4 +100,44 @@ variable "certificate_secret_id" {
   type        = string
   description = "Key Vault secret id of the TLS certificate the gateway serves."
   default     = null
+}
+
+variable "domain_name" {
+  type        = string
+  description = "Host name the CDN serves and the certificate covers."
+  default     = null
+}
+
+variable "cdns" {
+  type = map(object({
+    origin = string
+  }))
+  description = "Front Door profiles by node id."
+  default     = {}
+}
+
+variable "cdn_wafs" {
+  type = map(object({
+    cdn        = string
+    rate_limit = number
+  }))
+  description = "Firewall policies on Front Door by node id."
+  default     = {}
+}
+
+variable "dns_zones" {
+  type = map(object({
+    domain = string
+  }))
+  description = "DNS zones by node id."
+  default     = {}
+}
+
+variable "dns_records" {
+  type = map(object({
+    zone = string
+    cdn  = string
+  }))
+  description = "Zones that point at a CDN."
+  default     = {}
 }

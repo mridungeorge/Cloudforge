@@ -1,6 +1,6 @@
 """Render an Azure Terraform project from the IR.
 
-Built so far: the serverless and container platform kinds. Other kinds are refused by name
+Built so far: the kinds the three golden designs use. Other kinds are refused by name
 rather than skipped, so a bundle never silently leaves part of the design out.
 """
 
@@ -33,6 +33,12 @@ TFLINT_AZURERM = "0.33.0"
 SUPPORTED = {
     "api_gateway",
     "backup_policy",
+    "cache",
+    "cdn",
+    "dns_zone",
+    "firewall_rules",
+    "object_storage",
+    "vm_group",
     "container_service",
     "load_balancer_http",
     "nat_egress",
@@ -53,6 +59,17 @@ RUNTIMES = {"python": ("python", "3.12"), "nodejs": ("node", "22")}
 FLEX_MEMORY = (512, 2048, 4096)
 COSMOS_MAX_BACKUP_DAYS = 30
 MAX_LOCK_SECONDS = 300
+# Azure Managed Redis balanced SKUs and the memory each holds, in GB.
+REDIS = (("B1", 1), ("B3", 3), ("B5", 6), ("B10", 12), ("B20", 24), ("B50", 60))
+UBUNTU_MIN_DISK_GB = 30
+MOCK_SSH_KEY = (
+    "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCfkOAKKCBW7uQ/fAbLhr34"
+    "BjSyMagOhBaaZmORmWZ9HMdnZNSSvxU1DWDhS7IJI9x0mlSEd87bHKtfWQCVlQ01WW5AOYWK2WI19zzY"
+    "FjkGifBo375sbJSWvP52NbFhkiDMqRjF30S6sCinGGYATXkEohMuhs/OZAG/oKJ7/MQ4ie0RggfoByPy"
+    "SCs3Cg1HZaoGyo65CocX77a6OYhOFhbIkOD56j4h9Re2oXDxk4zyLs31SBtPITeVS5C4AnTvgv4hEH5I"
+    "MZYHu6QFxqnGEvo/5DlB5IWjGNN1+RzGiPVfA0hoS1zyRZvsCCxWUrpmYxi6f8DcH1Qz2L6dujpnDzjD"
+    " mock-only"
+)  # a public key whose private half was discarded; used by mocked tests only
 GATEWAY = "gateway.identity"  # node ids cannot contain a dot, so this never collides
 MODULE_PROVIDERS = {"security": ["azurerm", "random"], "data": ["azurerm", "random"]}
 POSTGRES_STORAGE_GB = (32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384)
@@ -61,13 +78,38 @@ SQL_NAMESPACE = {
     "mysql": "Microsoft.DBforMySQL/flexibleServers",
     "postgresql": "Microsoft.DBforPostgreSQL/flexibleServers",
 }
-SUBNET_KINDS = ("load_balancer_http", "container_service", "sql_database")
+SUBNET_KINDS = (
+    "load_balancer_http",
+    "vm_group",
+    "container_service",
+    "sql_database",
+    "cache",
+)
 MAP_NAMES = {
     "security": ["secrets", "kms_keys", "workload_roles"],
-    "network": ["subnets", "flows", "public_ingress", "gateway_subnets"],
-    "data": ["tables", "table_access", "queues", "topics", "subscriptions", "sql_databases"],
-    "compute": ["functions", "container_services"],
-    "edge": ["apis", "api_functions", "wafs", "load_balancers"],
+    "network": ["subnets", "flows", "public_ingress", "cdn_ingress", "gateway_subnets"],
+    "data": [
+        "tables",
+        "table_access",
+        "queues",
+        "topics",
+        "subscriptions",
+        "sql_databases",
+        "buckets",
+        "caches",
+        "cache_access",
+    ],
+    "compute": ["functions", "container_services", "vm_groups"],
+    "edge": [
+        "apis",
+        "api_functions",
+        "wafs",
+        "load_balancers",
+        "cdns",
+        "cdn_wafs",
+        "dns_zones",
+        "dns_records",
+    ],
 }
 
 
@@ -131,15 +173,19 @@ def _network(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
     priority = 300
     for node in d.of("load_balancer_http"):
         direct = [e for e, _ in d.into(node.id, INTERNET, "waf")]
-        if not direct:
-            raise GenerationError(f"{node.id}: only public load balancers are built for Azure")
-        for port in sorted({e.port for e in direct} | {80, 443}):
-            maps["public_ingress"].add(
-                f"{node.id}.{port}",
-                {"to": node.id, "port": port, "priority": priority},
-                f"ir node: {node.id}",
-            )
+        if direct:
+            for port in sorted({e.port for e in direct} | {80, 443}):
+                maps["public_ingress"].add(
+                    f"{node.id}.{port}",
+                    {"to": node.id, "port": port, "priority": priority},
+                    f"ir node: {node.id}",
+                )
+                priority += 10
+        elif d.into(node.id, "cdn"):
+            maps["cdn_ingress"].add(node.id, {"to": node.id, "priority": priority})
             priority += 10
+        else:
+            raise GenerationError(f"{node.id}: only public load balancers are built for Azure")
     for nat in d.of("nat_egress"):
         if d.props(nat)["per_zone"]:
             gaps.append(
@@ -235,27 +281,40 @@ def _gateway_identity(node_id: str) -> str:
     return f"{node_id}.gateway"  # node ids cannot contain a dot
 
 
-def _load_balancers(d: Design, maps: dict[str, Map]) -> None:
+def _load_balancers(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
     protected: dict[str, str] = {}
     for node in d.of("waf"):
         targets = d.out(node.id)
         if not targets:
             raise GenerationError(f"{node.id}: connect the WAF to what it protects")
+        rate = d.props(node)["rate_limit_per_5_min"]
         for _, target in targets:
-            if target.kind != "load_balancer_http":
+            if target.kind == "load_balancer_http":
+                protected[target.id] = node.id
+                maps["wafs"].add(node.id, {"rate_limit": rate})
+            elif target.kind == "cdn":
+                maps["cdn_wafs"].add(node.id, {"cdn": target.id, "rate_limit": rate})
+            else:
                 raise GenerationError(
-                    f"{node.id} -> {target.id}: only load balancer WAFs are built for Azure"
+                    f"{node.id} -> {target.id}: a WAF here protects a CDN or a load balancer"
                 )
-            protected[target.id] = node.id
-        maps["wafs"].add(node.id, {"rate_limit": d.props(node)["rate_limit_per_5_min"]})
     for node in d.of("load_balancer_http"):
         targets = d.out(node.id)
-        if len(targets) != 1 or targets[0][1].kind != "container_service":
+        if len(targets) != 1 or targets[0][1].kind not in ("container_service", "vm_group"):
             raise GenerationError(
-                f"{node.id}: connect it to one container service; "
+                f"{node.id}: connect it to one container service or VM group; "
                 "other backends are not built for Azure yet"
             )
-        target = targets[0][1]
+        edge, target = targets[0]
+        container = target.kind == "container_service"
+        behind_cdn = next((s.id for _, s in d.into(node.id, "cdn") if s), None)
+        if behind_cdn and node.id not in maps["cdn_ingress"].values:
+            raise GenerationError(f"{node.id}: reach it either through the CDN or directly")
+        if not container and edge.protocol == "https":
+            gaps.append(
+                f"`{node.id}` calls `{target.id}` over HTTPS. Each virtual machine must serve a "
+                f"publicly trusted certificate for your domain on port {edge.port}."
+            )
         maps["load_balancers"].add(
             node.id,
             {
@@ -263,14 +322,103 @@ def _load_balancers(d: Design, maps: dict[str, Map]) -> None:
                 "identity_id": Expr(
                     f'module.security.identity_ids["{_gateway_identity(node.id)}"]'
                 ),
-                "backend_fqdn": Expr(f'module.compute.container_fqdns["{target.id}"]'),
+                "backend_fqdn": (
+                    Expr(f'module.compute.container_fqdns["{target.id}"]') if container else None
+                ),
+                "backend_protocol": "Https" if container or edge.protocol == "https" else "Http",
+                "backend_port": 443 if container else edge.port,
                 "health_check_path": d.props(node)["health_check_path"],
                 "waf": protected.get(node.id),
+                "cdn": behind_cdn,
+            },
+        )
+    for node in d.of("cdn"):
+        origins = d.out(node.id)
+        if len(origins) != 1 or origins[0][1].kind != "load_balancer_http":
+            raise GenerationError(
+                f"{node.id}: a CDN needs one load balancer origin; "
+                "other origins are not built for Azure yet"
+            )
+        maps["cdns"].add(node.id, {"origin": origins[0][1].id})
+        if d.props(node)["cache_seconds"]:
+            gaps.append(
+                f"`{node.id}` follows the cache headers your application sends. The design's "
+                f"{d.props(node)['cache_seconds']} second cache time is not forced."
+            )
+    if len(maps["cdns"].values) > 1:
+        raise GenerationError("one CDN per design is supported on Azure")
+    for node in d.of("dns_zone"):
+        maps["dns_zones"].add(node.id, {"domain": d.props(node)["domain"]})
+        pointed = [t for _, t in d.out(node.id)]
+        for target in pointed[:1]:
+            while target.kind == "waf":
+                target = d.out(target.id)[0][1]
+            if target.kind != "cdn":
+                raise GenerationError(f"{node.id} -> {target.id}: point DNS at a CDN on Azure")
+            maps["dns_records"].add(node.id, {"zone": node.id, "cdn": target.id})
+
+
+def _machines(d: Design, maps: dict[str, Map], zones: int) -> None:
+    for node in d.of("vm_group"):
+        p = d.props(node)
+        try:
+            sku = instance_size(d.catalog.root, node, "compute", p["vcpu"], p["memory_gb"], "azure")
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
+        if p["os_disk_gb"] < UBUNTU_MIN_DISK_GB:
+            raise GenerationError(
+                f"{node.id}: the Ubuntu image needs a disk of {UBUNTU_MIN_DISK_GB} GB or more"
+            )
+        maps["vm_groups"].add(
+            node.id,
+            {
+                "sku": sku,
+                "min_instances": p["min_instances"],
+                "max_instances": p["max_instances"],
+                "os_disk_gb": p["os_disk_gb"],
+                "subnet_id": _subnet(node.id),
+                "identity_id": Expr(f'module.security.identity_ids["{node.id}"]'),
+                "backend_pool_ids": [
+                    Expr(f'module.edge.backend_pool_ids["{source.id}"]')
+                    for _, source in d.into(node.id, "load_balancer_http")
+                    if source
+                ],
+            },
+        )
+
+
+def _stores(d: Design, maps: dict[str, Map], zones: int) -> None:
+    for node in d.of("object_storage"):
+        p = d.props(node)
+        if d.out(node.id):
+            raise GenerationError(f"{node.id}: storage events are not built for Azure yet")
+        maps["buckets"].add(
+            node.id,
+            {"versioning": p["versioning"], "noncurrent_expiry_days": p["noncurrent_expiry_days"]},
+        )
+    for node in d.of("cache"):
+        p = d.props(node)
+        sku = next((name for name, gb in REDIS if gb >= p["memory_gb"]), None)
+        if sku is None:
+            raise GenerationError(f"{node.id}: no balanced Redis size holds {p['memory_gb']} GB")
+        maps["caches"].add(
+            node.id,
+            {
+                "sku_name": f"Balanced_{sku}",
+                "multi_zone": p["multi_zone"] and zones > 1,
+                "subnet_id": _subnet(node.id),
             },
         )
 
 
 def _data(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
+    for policy in d.of("backup_policy"):
+        for _, target in d.out(policy.id):
+            if target.kind not in ("sql_database", "nosql_database"):
+                raise GenerationError(
+                    f"{policy.id} -> {target.id}: backing up {target.kind} is not built "
+                    "for Azure yet"
+                )
     backups = {
         target.id: (policy, d.props(policy)["retention_days"])
         for policy in d.of("backup_policy")
@@ -318,7 +466,7 @@ def _identities(d: Design, maps: dict[str, Map]) -> None:
         maps["secrets"].add(
             node.id, {"recovery_window_days": d.props(node)["recovery_window_days"]}
         )
-    for node in d.of("function", "container_service", "workload_identity"):
+    for node in d.of("function", "container_service", "vm_group", "workload_identity"):
         assignments: dict[str, Any] = {}
 
         for _, target in d.out(node.id):
@@ -327,6 +475,19 @@ def _identities(d: Design, maps: dict[str, Map]) -> None:
                 case "queue":
                     assignments[f"send.{t}"] = _grant(
                         "Azure Service Bus Data Sender", f'module.data.queue_ids["{t}"]'
+                    )
+                case "object_storage":
+                    assignments[f"objects.{t}"] = _grant(
+                        "Storage Blob Data Contributor", f'module.data.bucket_ids["{t}"]'
+                    )
+                case "cache":
+                    maps["cache_access"].add(
+                        f"{node.id}.{t}",
+                        {
+                            "cache": t,
+                            "principal_id": Expr(f'module.security.principal_ids["{node.id}"]'),
+                        },
+                        f"ir edge: {node.id} -> {t}",
                     )
                 case "pubsub_topic":
                     assignments[f"send.{t}"] = _grant(
@@ -380,6 +541,12 @@ def _settings(d: Design, node: Node) -> dict[str, Any]:
                 settings[f"COSMOS_ENDPOINT_{_env_name(t)}"] = Expr(
                     f'module.data.table_endpoints["{t}"]'
                 )
+            case "object_storage":
+                settings[f"BLOB_ENDPOINT_{_env_name(t)}"] = Expr(
+                    f'module.data.bucket_endpoints["{t}"]'
+                )
+            case "cache":
+                settings[f"REDIS_HOST_{_env_name(t)}"] = Expr(f'module.data.cache_hostnames["{t}"]')
             case "pubsub_topic":
                 settings["SERVICEBUS_NAMESPACE"] = Expr("module.data.namespace_fqdn")
                 settings[f"TOPIC_{_env_name(t)}"] = t
@@ -499,17 +666,25 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     _identities(d, maps)
     _compute(d, maps)
     _containers(d, maps, gaps)
-    _load_balancers(d, maps)
+    _stores(d, maps, ir.placement.zones)
+    _machines(d, maps, ir.placement.zones)
+    _load_balancers(d, maps, gaps)
     _edge(d, maps, gaps)
 
     network = next(iter(d.of("network")), None)
     has_data = any(maps[m].values for m in MAP_NAMES["data"])
     has_functions = bool(maps["functions"].values)
     containers = list(maps["container_services"].values)
-    has_compute = has_functions or bool(containers)
+    machines = list(maps["vm_groups"].values)
+    has_compute = has_functions or bool(containers) or bool(machines)
     has_apis = bool(maps["apis"].values)
     balancers = list(maps["load_balancers"].values)
-    has_edge = has_apis or bool(balancers)
+    cdns = list(maps["cdns"].values)
+    has_edge = has_apis or bool(balancers) or bool(maps["dns_zones"].values)
+    needs_domain = bool(cdns) or any(
+        v["backend_fqdn"] is None for v in maps["load_balancers"].values.values()
+    )
+    zone_list: Any = [str(z) for z in range(1, ir.placement.zones + 1)]
     present = {
         "security": True,
         "network": network is not None,
@@ -558,6 +733,15 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             "https://VAULT.vault.azure.net/secrets/NAME",
             "https://example.vault.azure.net/secrets/tls",
         )
+    if needs_domain:
+        require("domain_name", "Host name users visit.", "www.example.com", "www.example.com")
+    if machines:
+        require(
+            "admin_ssh_public_key",
+            "SSH public key for virtual machine administrators.",
+            "ssh-rsa AAAA... you@example.com",
+            MOCK_SSH_KEY,
+        )
     if has_apis:
         require(
             "backend_client_id",
@@ -597,6 +781,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         if nat:
             locals_text.append(f"\n  # ir node: {nat.id}")
         locals_text.append(f"  nat = {to_hcl(nat is not None)}")
+        for node in d.of("firewall_rules"):
+            locals_text.append(f"\n  # ir node: {node.id}")
+            locals_text.append("  # Its rules are flows and public_ingress above, from the edges.")
         for node in d.of("subnet_tier"):
             locals_text.append(f"\n  # ir node: {node.id}")
             locals_text.append("  # Its tier is set on the subnets of the workloads placed in it.")
@@ -659,6 +846,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         }
         if containers:
             arguments["vnet_id"] = Expr("module.network.vnet_id")
+        if machines:
+            arguments["zones"] = zone_list
+            arguments["admin_ssh_public_key"] = Expr("var.admin_ssh_public_key")
         if has_apis:
             arguments["backend_client_id"] = Expr("var.backend_client_id")
             arguments["gateway_client_id"] = Expr(f'module.security.client_ids["{GATEWAY}"]')
@@ -673,9 +863,10 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
                 "gateway_client_id": Expr(f'module.security.client_ids["{GATEWAY}"]'),
             }
         if balancers:
-            numbers: Any = [str(z) for z in range(1, ir.placement.zones + 1)]
-            edge_args["zones"] = numbers
+            edge_args["zones"] = zone_list
             edge_args["certificate_secret_id"] = Expr("var.certificate_secret_id")
+        if needs_domain:
+            edge_args["domain_name"] = Expr("var.domain_name")
         calls.append(module_call("edge", edge_args | local(*MAP_NAMES["edge"])))
 
     sources: dict[str, Any] = {}
@@ -687,6 +878,10 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         sources[f"gateway.{key}"] = Expr(f'module.edge.gateway_ids["{key}"]')
     for key in maps["sql_databases"].values:
         sources[f"sql.{key}"] = Expr(f'module.data.sql_server_ids["{key}"]')
+    for key in maps["buckets"].values:
+        sources[f"objects.{key}"] = Expr(
+            f'"${{module.data.bucket_ids["{key}"]}}/blobServices/default"'
+        )
     has_bus = bool(maps["queues"].values or maps["topics"].values)
     if has_bus:
         sources["servicebus"] = Expr("module.data.namespace_id")
@@ -718,6 +913,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             }
             for key, value in maps["sql_databases"].values.items()
         }
+    if machines:
+        observe["scale_set_ids"] = Expr("module.compute.scale_set_ids")
     if network:
         observe["networks"] = {network.id: Expr("module.network.vnet_id")}
     if budget:
@@ -743,6 +940,12 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
                 "Give these Key Vault Secrets User on the certificate vault.",
                 f"{{ {grants} }}",
             )
+        )
+    if cdns:
+        outputs.append(output("cdn_hostnames", "Front Door names.", "module.edge.cdn_hostnames"))
+    if maps["dns_zones"].values:
+        outputs.append(
+            output("name_servers", "Delegate your domain to these.", "module.edge.name_servers")
         )
     if has_functions:
         outputs.append(
@@ -837,6 +1040,10 @@ def _tests(maps: dict[str, Map], mock_vars: dict[str, Any]) -> str:
         ("sql_databases", "module.data.sql_server_ids", "databases"),
         ("container_services", "module.compute.container_fqdns", "container apps"),
         ("load_balancers", "module.edge.gateway_ids", "load balancers"),
+        ("buckets", "module.data.bucket_ids", "object stores"),
+        ("caches", "module.data.cache_ids", "caches"),
+        ("vm_groups", "module.compute.scale_set_ids", "scale sets"),
+        ("cdns", "module.edge.cdn_hostnames", "CDN endpoints"),
     ):
         count = len(maps[map_name].values)
         if count:
@@ -887,6 +1094,10 @@ In `prod`, stateful resources have `prevent_destroy`. Remove it deliberately bef
 
 - Private endpoints are not created. Key Vault, Service Bus, Cosmos DB and storage are reachable
   on their public endpoints and protected by Entra ID roles. Local and shared keys are disabled.
+- Virtual machines are plain Ubuntu 24.04. Installing and configuring the application is not
+  generated yet. Encryption at host must be enabled for the subscription first:
+  `az feature register --namespace Microsoft.Compute --name EncryptionAtHost`.
+- Behind a CDN, the load balancer accepts only Front Door traffic carrying this profile's id.
 - SQL servers are private to the network. Their passwords are generated at apply time and kept
   only in Key Vault.
 - A load balancer needs your TLS certificate in Key Vault, and its identity (see the

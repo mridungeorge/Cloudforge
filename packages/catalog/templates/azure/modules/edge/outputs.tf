@@ -17,3 +17,21 @@ output "public_addresses" {
   description = "Public address of each load balancer."
   value       = { for k, v in azurerm_public_ip.gateway : k => v.ip_address }
 }
+
+output "backend_pool_ids" {
+  description = "Backend pool of each load balancer, for scale sets to join."
+  value = {
+    for k, v in azurerm_application_gateway.this :
+    k => one([for pool in v.backend_address_pool : pool.id if pool.name == "backend"])
+  }
+}
+
+output "cdn_hostnames" {
+  description = "Front Door endpoint names by node id."
+  value       = { for k, v in azurerm_cdn_frontdoor_endpoint.this : k => v.host_name }
+}
+
+output "name_servers" {
+  description = "Delegate each domain to these name servers."
+  value       = { for k, v in azurerm_dns_zone.this : k => v.name_servers }
+}

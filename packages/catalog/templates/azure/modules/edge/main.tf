@@ -140,8 +140,11 @@ resource "azurerm_application_gateway" "this" {
   resource_group_name = var.resource_group_name
   zones               = var.zones
   http2_enabled       = true
-  firewall_policy_id  = each.value.waf == null ? null : azurerm_web_application_firewall_policy.this[each.value.waf].id
-  tags                = var.tags
+  firewall_policy_id = (
+    each.value.cdn != null ? azurerm_web_application_firewall_policy.origin[each.key].id :
+    each.value.waf != null ? azurerm_web_application_firewall_policy.this[each.value.waf].id : null
+  )
+  tags = var.tags
 
   identity {
     type         = "UserAssigned"
@@ -149,8 +152,8 @@ resource "azurerm_application_gateway" "this" {
   }
 
   sku {
-    name = each.value.waf == null ? "Standard_v2" : "WAF_v2"
-    tier = each.value.waf == null ? "Standard_v2" : "WAF_v2"
+    name = each.value.waf == null && each.value.cdn == null ? "Standard_v2" : "WAF_v2"
+    tier = each.value.waf == null && each.value.cdn == null ? "Standard_v2" : "WAF_v2"
   }
 
   autoscale_configuration {
@@ -190,25 +193,27 @@ resource "azurerm_application_gateway" "this" {
 
   backend_address_pool {
     name  = "backend"
-    fqdns = [each.value.backend_fqdn]
+    fqdns = each.value.backend_fqdn == null ? null : [each.value.backend_fqdn]
   }
 
   probe {
     name                                      = "health"
-    protocol                                  = "Https"
+    protocol                                  = each.value.backend_protocol
     path                                      = each.value.health_check_path
     interval                                  = 30
     timeout                                   = 10
     unhealthy_threshold                       = 3
-    pick_host_name_from_backend_http_settings = true
+    host                                      = each.value.backend_fqdn == null ? var.domain_name : null
+    pick_host_name_from_backend_http_settings = each.value.backend_fqdn != null
   }
 
   backend_http_settings {
     name                                = "backend"
-    protocol                            = "Https"
-    port                                = 443
+    protocol                            = each.value.backend_protocol
+    port                                = each.value.backend_port
     cookie_based_affinity               = "Disabled"
-    pick_host_name_from_backend_address = true
+    host_name                           = each.value.backend_fqdn == null ? var.domain_name : null
+    pick_host_name_from_backend_address = each.value.backend_fqdn != null
     request_timeout                     = 30
     probe_name                          = "health"
   }
@@ -252,4 +257,208 @@ resource "azurerm_application_gateway" "this" {
     http_listener_name          = "http"
     redirect_configuration_name = "to-https"
   }
+}
+
+# A load balancer behind the CDN rejects anything that did not come through this Front Door.
+resource "azurerm_web_application_firewall_policy" "origin" {
+  #checkov:skip=CKV_AZURE_135:Microsoft_DefaultRuleSet 2.1 includes the Log4j rules; the check only knows OWASP sets.
+  for_each = { for k, v in var.load_balancers : k => v if v.cdn != null }
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-origin"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+
+  policy_settings {
+    enabled = true
+    mode    = "Prevention"
+  }
+
+  custom_rules {
+    name      = "frontdooronly"
+    priority  = 10
+    rule_type = "MatchRule"
+    action    = "Block"
+
+    match_conditions {
+      operator           = "Equal"
+      negation_condition = true
+      match_values       = [azurerm_cdn_frontdoor_profile.this[each.value.cdn].resource_guid]
+
+      match_variables {
+        variable_name = "RequestHeaders"
+        selector      = "X-Azure-FDID"
+      }
+    }
+  }
+
+  managed_rules {
+    managed_rule_set {
+      type    = "Microsoft_DefaultRuleSet"
+      version = "2.1"
+    }
+  }
+}
+
+resource "azurerm_cdn_frontdoor_profile" "this" {
+  for_each = var.cdns
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}"
+  resource_group_name = var.resource_group_name
+  sku_name            = "Premium_AzureFrontDoor"
+  tags                = var.tags
+}
+
+resource "azurerm_cdn_frontdoor_endpoint" "this" {
+  for_each = var.cdns
+
+  name                     = "${var.name}-${replace(each.key, "_", "-")}-${var.suffix}"
+  cdn_frontdoor_profile_id = azurerm_cdn_frontdoor_profile.this[each.key].id
+  tags                     = var.tags
+}
+
+resource "azurerm_cdn_frontdoor_origin_group" "this" {
+  for_each = var.cdns
+
+  name                     = "origin"
+  cdn_frontdoor_profile_id = azurerm_cdn_frontdoor_profile.this[each.key].id
+
+  load_balancing {}
+
+  health_probe {
+    protocol            = "Https"
+    path                = var.load_balancers[each.value.origin].health_check_path
+    interval_in_seconds = 60
+  }
+}
+
+resource "azurerm_cdn_frontdoor_origin" "this" {
+  for_each = var.cdns
+
+  name                           = "gateway"
+  cdn_frontdoor_origin_group_id  = azurerm_cdn_frontdoor_origin_group.this[each.key].id
+  host_name                      = azurerm_public_ip.gateway[each.value.origin].ip_address
+  origin_host_header             = var.domain_name
+  certificate_name_check_enabled = true
+  https_port                     = 443
+}
+
+resource "azurerm_cdn_frontdoor_custom_domain" "this" {
+  for_each = var.cdns
+
+  name                     = "site"
+  cdn_frontdoor_profile_id = azurerm_cdn_frontdoor_profile.this[each.key].id
+  host_name                = var.domain_name
+
+  tls {
+    certificate_type = "ManagedCertificate"
+    minimum_version  = "TLS12"
+  }
+}
+
+resource "azurerm_cdn_frontdoor_route" "this" {
+  for_each = var.cdns
+
+  name                            = "all"
+  cdn_frontdoor_endpoint_id       = azurerm_cdn_frontdoor_endpoint.this[each.key].id
+  cdn_frontdoor_origin_group_id   = azurerm_cdn_frontdoor_origin_group.this[each.key].id
+  cdn_frontdoor_origin_ids        = [azurerm_cdn_frontdoor_origin.this[each.key].id]
+  cdn_frontdoor_custom_domain_ids = [azurerm_cdn_frontdoor_custom_domain.this[each.key].id]
+  patterns_to_match               = ["/*"]
+  supported_protocols             = ["Http", "Https"]
+  forwarding_protocol             = "HttpsOnly"
+  https_redirect_enabled          = true
+  link_to_default_domain          = false
+
+  cache {
+    query_string_caching_behavior = "UseQueryString"
+    compression_enabled           = true
+    content_types_to_compress     = ["text/html", "text/css", "application/javascript", "application/json"]
+  }
+}
+
+resource "azurerm_cdn_frontdoor_firewall_policy" "this" {
+  for_each = var.cdn_wafs
+
+  name                = "waf${replace(replace(each.key, "_", ""), "-", "")}${var.suffix}"
+  resource_group_name = var.resource_group_name
+  sku_name            = "Premium_AzureFrontDoor"
+  mode                = "Prevention"
+  tags                = var.tags
+
+  custom_rule {
+    name                           = "ratelimit"
+    action                         = "Block"
+    type                           = "RateLimitRule"
+    priority                       = 10
+    rate_limit_duration_in_minutes = 5
+    rate_limit_threshold           = each.value.rate_limit
+
+    match_condition {
+      match_variable = "RemoteAddr"
+      operator       = "IPMatch"
+      match_values   = ["0.0.0.0/0"]
+    }
+  }
+
+  managed_rule {
+    type    = "Microsoft_DefaultRuleSet"
+    version = "2.1"
+    action  = "Block"
+  }
+}
+
+resource "azurerm_cdn_frontdoor_security_policy" "this" {
+  for_each = var.cdn_wafs
+
+  name                     = "waf"
+  cdn_frontdoor_profile_id = azurerm_cdn_frontdoor_profile.this[each.value.cdn].id
+
+  security_policies {
+    firewall {
+      cdn_frontdoor_firewall_policy_id = azurerm_cdn_frontdoor_firewall_policy.this[each.key].id
+
+      association {
+        patterns_to_match = ["/*"]
+
+        domain {
+          cdn_frontdoor_domain_id = azurerm_cdn_frontdoor_custom_domain.this[each.value.cdn].id
+        }
+      }
+    }
+  }
+}
+
+resource "azurerm_dns_zone" "this" {
+  for_each = var.dns_zones
+
+  name                = each.value.domain
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+# Proves ownership of the domain so Front Door can issue its certificate.
+resource "azurerm_dns_txt_record" "validation" {
+  for_each = var.dns_records
+
+  name                = "_dnsauth"
+  zone_name           = azurerm_dns_zone.this[each.value.zone].name
+  resource_group_name = var.resource_group_name
+  ttl                 = 300
+
+  record {
+    value = azurerm_cdn_frontdoor_custom_domain.this[each.value.cdn].validation_token
+  }
+}
+
+resource "azurerm_dns_a_record" "site" {
+  for_each = var.dns_records
+
+  name                = "@"
+  zone_name           = azurerm_dns_zone.this[each.value.zone].name
+  resource_group_name = var.resource_group_name
+  ttl                 = 300
+  target_resource_id  = azurerm_cdn_frontdoor_endpoint.this[each.value.cdn].id
+
+  depends_on = [azurerm_cdn_frontdoor_route.this]
 }

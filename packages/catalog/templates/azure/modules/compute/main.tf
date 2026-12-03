@@ -255,3 +255,110 @@ resource "azurerm_private_dns_zone_virtual_network_link" "apps" {
   virtual_network_id  = var.vnet_id
   tags                = var.tags
 }
+
+resource "azurerm_linux_virtual_machine_scale_set" "this" {
+  #checkov:skip=CKV_AZURE_97:Encryption at host is on; the check does not read the attribute under this name.
+  #checkov:skip=CKV_AZURE_49:Password authentication is disabled; only the SSH key below is accepted.
+  for_each = var.vm_groups
+
+  name                            = "${var.name}-${replace(each.key, "_", "-")}"
+  location                        = var.location
+  resource_group_name             = var.resource_group_name
+  sku                             = each.value.sku
+  instances                       = each.value.min_instances
+  zones                           = var.zones
+  zone_balance                    = var.zone_redundant
+  admin_username                  = "azureuser"
+  disable_password_authentication = true
+  encryption_at_host_enabled      = true
+  secure_boot_enabled             = true
+  vtpm_enabled                    = true
+  tags                            = merge(var.tags, { role = each.key })
+
+  admin_ssh_key {
+    username   = "azureuser"
+    public_key = var.admin_ssh_public_key
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "ubuntu-24_04-lts"
+    sku       = "server"
+    version   = "latest"
+  }
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = each.value.os_disk_gb
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [each.value.identity_id]
+  }
+
+  # No public address. Port 22 is not open to the internet.
+  network_interface {
+    name    = "primary"
+    primary = true
+
+    ip_configuration {
+      name                                         = "internal"
+      primary                                      = true
+      subnet_id                                    = each.value.subnet_id
+      application_gateway_backend_address_pool_ids = each.value.backend_pool_ids
+    }
+  }
+
+  # The autoscale setting owns the instance count after creation.
+  lifecycle {
+    ignore_changes = [instances]
+  }
+}
+
+resource "azurerm_monitor_autoscale_setting" "this" {
+  for_each = var.vm_groups
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  target_resource_id  = azurerm_linux_virtual_machine_scale_set.this[each.key].id
+  tags                = var.tags
+
+  profile {
+    name = "cpu"
+
+    capacity {
+      minimum = each.value.min_instances
+      default = each.value.min_instances
+      maximum = each.value.max_instances
+    }
+
+    dynamic "rule" {
+      for_each = {
+        Increase = { operator = "GreaterThan", threshold = 70 }
+        Decrease = { operator = "LessThan", threshold = 30 }
+      }
+      content {
+        metric_trigger {
+          metric_name        = "Percentage CPU"
+          metric_resource_id = azurerm_linux_virtual_machine_scale_set.this[each.key].id
+          operator           = rule.value.operator
+          threshold          = rule.value.threshold
+          statistic          = "Average"
+          time_aggregation   = "Average"
+          time_grain         = "PT1M"
+          time_window        = "PT5M"
+        }
+
+        scale_action {
+          direction = rule.key
+          type      = "ChangeCount"
+          value     = 1
+          cooldown  = "PT5M"
+        }
+      }
+    }
+  }
+}

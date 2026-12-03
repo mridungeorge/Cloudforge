@@ -205,3 +205,26 @@ resource "azurerm_network_watcher_flow_log" "this" {
     days    = 90
   }
 }
+
+resource "azurerm_monitor_metric_alert" "machine_cpu" {
+  for_each = var.scale_set_ids
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-cpu"
+  resource_group_name = var.resource_group_name
+  scopes              = [each.value]
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+  tags                = var.tags
+
+  criteria {
+    metric_namespace = "Microsoft.Compute/virtualMachineScaleSets"
+    metric_name      = "Percentage CPU"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 80
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.this.id
+  }
+}

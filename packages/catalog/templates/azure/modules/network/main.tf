@@ -168,3 +168,20 @@ resource "azurerm_subnet_nat_gateway_association" "this" {
   subnet_id      = azurerm_subnet.this[each.key].id
   nat_gateway_id = azurerm_nat_gateway.this[0].id
 }
+
+# Entry points behind the CDN accept traffic from Front Door only.
+resource "azurerm_network_security_rule" "from_cdn" {
+  for_each = var.cdn_ingress
+
+  name                        = "front-door"
+  priority                    = each.value.priority
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "Tcp"
+  source_port_range           = "*"
+  destination_port_range      = "443"
+  source_address_prefix       = "AzureFrontDoor.Backend"
+  destination_address_prefix  = "*"
+  resource_group_name         = var.resource_group_name
+  network_security_group_name = azurerm_network_security_group.this[each.value.to].name
+}

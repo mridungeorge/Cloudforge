@@ -53,3 +53,23 @@ output "sql_vault_uris" {
   description = "Addresses of those vaults."
   value       = { for k, v in azurerm_key_vault.sql : k => v.vault_uri }
 }
+
+output "bucket_ids" {
+  description = "Storage account ids by node id."
+  value       = { for k, v in azurerm_storage_account.objects : k => v.id }
+}
+
+output "bucket_endpoints" {
+  description = "Blob endpoints by node id."
+  value       = { for k, v in azurerm_storage_account.objects : k => v.primary_blob_endpoint }
+}
+
+output "cache_ids" {
+  description = "Cache ids by node id."
+  value       = { for k, v in azurerm_managed_redis.this : k => v.id }
+}
+
+output "cache_hostnames" {
+  description = "Cache host names by node id."
+  value       = { for k, v in azurerm_managed_redis.this : k => v.hostname }
+}

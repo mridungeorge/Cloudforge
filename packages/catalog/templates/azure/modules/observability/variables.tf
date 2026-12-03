@@ -92,3 +92,9 @@ variable "networks" {
   description = "Virtual networks whose flows are logged."
   default     = {}
 }
+
+variable "scale_set_ids" {
+  type        = map(string)
+  description = "Virtual machine scale sets to watch for CPU."
+  default     = {}
+}

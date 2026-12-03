@@ -61,3 +61,12 @@ variable "nat" {
   type        = bool
   description = "Give private subnets outbound access through a NAT gateway."
 }
+
+variable "cdn_ingress" {
+  type = map(object({
+    to       = string
+    priority = number
+  }))
+  description = "Load balancers that only the CDN may reach."
+  default     = {}
+}

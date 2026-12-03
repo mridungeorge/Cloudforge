@@ -25,10 +25,10 @@ clouds:
     provider: aws
     docs_url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html
   azure:
-    service: Azure Cache for Redis
+    service: Azure Managed Redis
     terraform_template: azure/cache
     provider: azurerm
-    docs_url: https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-overview
+    docs_url: https://learn.microsoft.com/en-us/azure/redis/overview
   gcp:
     service: Memorystore
     terraform_template: gcp/cache
