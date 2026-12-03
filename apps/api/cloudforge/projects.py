@@ -1,28 +1,18 @@
 """Project routes: versioned designs edited only through operations."""
 
-import os
-from functools import lru_cache
-from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from cloudforge.deps import ROOT, CatalogDep
+from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role
+from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR, Placement, Project, Text
 from cloudforge.ir.ops import Op, OpError, apply_ops
-from cloudforge.store import Conflict, NotFound, ProjectState, ProjectSummary, Store, VersionInfo
+from cloudforge.projects_store import StoreDep, get_store
+from cloudforge.store import Conflict, NotFound, ProjectState, ProjectSummary, VersionInfo
 
 router = APIRouter(prefix="/v1/projects")
-
-
-@lru_cache
-def get_store() -> Store:
-    default = ROOT / ".data" / "cloudforge.db"
-    return Store(Path(os.environ.get("CLOUDFORGE_DB", default)))
-
-
-StoreDep = Annotated[Store, Depends(get_store)]
 
 
 class NewProject(BaseModel):
@@ -61,16 +51,16 @@ def _found(error: NotFound) -> HTTPException:
 
 
 @router.post("", status_code=201)
-def create_project(body: NewProject, store: StoreDep) -> ProjectState:
-    return store.create(body.name, body.ir or _blank(body.name))
+def create_project(body: NewProject, store: StoreDep, user: CurrentUser) -> ProjectState:
+    return store.create(body.name, body.ir or _blank(body.name), user.id)
 
 
 @router.get("")
-def list_projects(store: StoreDep) -> list[ProjectSummary]:
-    return store.list_projects()
+def list_projects(store: StoreDep, user: CurrentUser) -> list[ProjectSummary]:
+    return store.list_projects(user.id)
 
 
-@router.get("/{project_id}")
+@router.get("/{project_id}", dependencies=VIEWER)
 def get_project(project_id: str, store: StoreDep) -> ProjectState:
     try:
         return store.get(project_id)
@@ -78,7 +68,7 @@ def get_project(project_id: str, store: StoreDep) -> ProjectState:
         raise _found(error) from error
 
 
-@router.get("/{project_id}/versions")
+@router.get("/{project_id}/versions", dependencies=VIEWER)
 def list_versions(project_id: str, store: StoreDep) -> list[VersionInfo]:
     try:
         return store.versions(project_id)
@@ -93,7 +83,7 @@ class AuditEntry(BaseModel):
     at: str
 
 
-@router.get("/{project_id}/audit")
+@router.get("/{project_id}/audit", dependencies=VIEWER)
 def audit_log(project_id: str, store: StoreDep) -> list[AuditEntry]:
     try:
         return [AuditEntry(**row) for row in store.audit_log(project_id)]
@@ -101,7 +91,7 @@ def audit_log(project_id: str, store: StoreDep) -> list[AuditEntry]:
         raise _found(error) from error
 
 
-@router.post("/{project_id}/ops")
+@router.post("/{project_id}/ops", dependencies=EDITOR)
 def edit_project(project_id: str, body: Edit, store: StoreDep, catalog: CatalogDep) -> ProjectState:
     try:
         current = store.get(project_id)
@@ -116,7 +106,7 @@ def edit_project(project_id: str, body: Edit, store: StoreDep, catalog: CatalogD
         raise HTTPException(422, {"issues": [i.model_dump() for i in error.issues]}) from error
 
 
-@router.post("/{project_id}/undo")
+@router.post("/{project_id}/undo", dependencies=EDITOR)
 def undo(project_id: str, store: StoreDep) -> ProjectState:
     try:
         return store.undo(project_id)
@@ -124,7 +114,7 @@ def undo(project_id: str, store: StoreDep) -> ProjectState:
         raise _found(error) from error
 
 
-@router.post("/{project_id}/redo")
+@router.post("/{project_id}/redo", dependencies=EDITOR)
 def redo(project_id: str, store: StoreDep) -> ProjectState:
     try:
         return store.redo(project_id)
@@ -132,7 +122,7 @@ def redo(project_id: str, store: StoreDep) -> ProjectState:
         raise _found(error) from error
 
 
-@router.put("/{project_id}/versions/{version}/layout", status_code=204)
+@router.put("/{project_id}/versions/{version}/layout", status_code=204, dependencies=EDITOR)
 def save_layout(project_id: str, version: int, layout: Layout, store: StoreDep) -> Response:
     try:
         store.set_layout(
@@ -141,3 +131,44 @@ def save_layout(project_id: str, version: int, layout: Layout, store: StoreDep) 
     except NotFound as error:
         raise _found(error) from error
     return Response(status_code=204)
+
+
+class Member(BaseModel):
+    user_id: str
+    email: str
+    role: Role
+
+
+class MemberChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(max_length=254)
+    role: Role
+
+
+@router.get("/{project_id}/members", dependencies=VIEWER)
+def list_members(project_id: str, store: StoreDep) -> list[Member]:
+    return [Member(**row) for row in store.members(project_id)]
+
+
+@router.put("/{project_id}/members", dependencies=OWNER)
+def set_member(project_id: str, body: MemberChange, store: StoreDep) -> list[Member]:
+    found = store.user_by_email(body.email.strip().lower())
+    if found is None:
+        raise HTTPException(404, "nobody has signed up with that email yet")
+    try:
+        store.set_member(project_id, found["id"], body.role)
+    except Conflict as error:
+        raise HTTPException(409, str(error)) from error
+    return list_members(project_id, store)
+
+
+@router.delete("/{project_id}/members/{user_id}", status_code=204, dependencies=OWNER)
+def remove_member(project_id: str, user_id: str, store: StoreDep) -> Response:
+    try:
+        store.set_member(project_id, user_id, None)
+    except Conflict as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(status_code=204)
+
+
+__all__ = ["StoreDep", "get_store", "router"]

@@ -12,10 +12,11 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from cloudforge import ratelimit
+from cloudforge.auth import EDITOR, CurrentUser, check_role
 from cloudforge.deps import ROOT, CatalogDep
 from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
@@ -74,15 +75,15 @@ def _run(job: _Job) -> None:
         status.status, status.message = "failed", "validation could not run; see the API log"
 
 
-@router.post("/projects/{project_id}/export", status_code=202)
+@router.post("/projects/{project_id}/export", status_code=202, dependencies=EDITOR)
 def start_export(
     project_id: str,
-    request: Request,
+    user: CurrentUser,
     store: StoreDep,
     catalog: CatalogDep,
     cloud: Cloud = "aws",
 ) -> ExportStatus:
-    ratelimit.check("export", request)
+    ratelimit.check("export", user.id)
     try:
         project = store.get(project_id)
     except NotFound as error:
@@ -119,13 +120,16 @@ def _job(job_id: str) -> _Job:
 
 
 @router.get("/exports/{job_id}")
-def export_status(job_id: str) -> ExportStatus:
-    return _job(job_id).status
+def export_status(job_id: str, user: CurrentUser, store: StoreDep) -> ExportStatus:
+    job = _job(job_id)
+    check_role(store, job.project_id, user, "viewer")
+    return job.status
 
 
 @router.get("/exports/{job_id}/download")
-def download(job_id: str, store: StoreDep) -> Response:
+def download(job_id: str, user: CurrentUser, store: StoreDep) -> Response:
     job = _job(job_id)
+    check_role(store, job.project_id, user, "editor")
     if job.status.status != "passed":
         raise HTTPException(409, "only a bundle that passed validation can be downloaded")
     report = [

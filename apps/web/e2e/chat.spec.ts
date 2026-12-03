@@ -2,7 +2,15 @@
 // The model is scripted (e2e/api_server.py); this tests the wiring, not the model.
 import { expect, test } from "@playwright/test";
 
+async function signUp(page: import("@playwright/test").Page, email: string) {
+  const response = await page.request.post("/api/v1/auth/signup", {
+    data: { email, password: "a long enough password" },
+  });
+  expect(response.status()).toBe(201);
+}
+
 test("a chat turn changes the canvas and can be rejected", async ({ page }) => {
+  await signUp(page, "chat@example.com");
   await page.goto("/");
   await page.getByLabel("Project name").fill("chat");
   await page.getByRole("button", { name: "New design" }).click();

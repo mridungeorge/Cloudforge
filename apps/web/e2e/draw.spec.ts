@@ -30,7 +30,15 @@ const snapshot = (page: Page) =>
       .sort(),
   }));
 
-test("draw a three-tier design by hand and reload it identically", async ({ page, request }) => {
+async function signUp(page: import("@playwright/test").Page, email: string) {
+  const response = await page.request.post("/api/v1/auth/signup", {
+    data: { email, password: "a long enough password" },
+  });
+  expect(response.status()).toBe(201);
+}
+
+test("draw a three-tier design by hand and reload it identically", async ({ page }) => {
+  await signUp(page, "draw@example.com");
   await page.goto("/");
   await page.getByLabel("Project name").fill("three tier");
   await page.getByRole("button", { name: "New design" }).click();
@@ -58,7 +66,7 @@ test("draw a three-tier design by hand and reload it identically", async ({ page
   await saved(page);
 
   const id = page.url().split("/p/")[1];
-  const before = await (await request.get(`/api/v1/projects/${id}`)).json();
+  const before = await (await page.request.get(`/api/v1/projects/${id}`)).json();
   expect(
     before.ir.nodes.map((n: { id: string; parent: string | null }) => [n.id, n.parent]),
   ).toEqual([
@@ -70,7 +78,7 @@ test("draw a three-tier design by hand and reload it identically", async ({ page
     ["vm_group_1", "subnet_tier_2"],
     ["sql_database_1", "subnet_tier_3"],
   ]);
-  const check = await request.post("/api/v1/ir/validate", { data: before.ir });
+  const check = await page.request.post("/api/v1/ir/validate", { data: before.ir });
   expect(await check.json()).toEqual({ valid: true, issues: [] });
   const drawn = await snapshot(page);
 
@@ -78,7 +86,7 @@ test("draw a three-tier design by hand and reload it identically", async ({ page
   await expect(node(page, "sql_database_1")).toBeVisible();
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
   await expect.poll(() => snapshot(page)).toEqual(drawn);
-  expect(await (await request.get(`/api/v1/projects/${id}`)).json()).toEqual(before);
+  expect(await (await page.request.get(`/api/v1/projects/${id}`)).json()).toEqual(before);
 
   // A refused connection explains why and changes nothing.
   const start = node(page, "sql_database_1").locator(".react-flow__handle.source");

@@ -66,6 +66,19 @@ export interface Issue {
   node_id: string | null;
 }
 
+export type Role = "viewer" | "editor" | "owner";
+
+export interface Member {
+  user_id: string;
+  email: string;
+  role: Role;
+}
+
+export interface User {
+  id: string;
+  email: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -83,6 +96,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
+  // A signed-out visitor is sent to sign in; the sign-in calls report their own errors.
+  if (response.status === 401 && !path.startsWith("/v1/auth/")) {
+    window.location.assign("/signin");
+  }
   if (!response.ok) {
     const detail = (await response.json().catch(() => null))?.detail;
     const issues: Issue[] = detail?.issues ?? [];
@@ -99,6 +116,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
 
 export const api = {
+  signUp: (email: string, password: string) =>
+    request<User>("POST", "/v1/auth/signup", { email, password }),
+  logIn: (email: string, password: string) =>
+    request<User>("POST", "/v1/auth/login", { email, password }),
+  logOut: () => request<void>("POST", "/v1/auth/logout"),
+  members: (id: string) => request<Member[]>("GET", `${project(id)}/members`),
+  setMember: (id: string, email: string, role: Role) =>
+    request<Member[]>("PUT", `${project(id)}/members`, { email, role }),
+  removeMember: (id: string, userId: string) =>
+    request<void>("DELETE", `${project(id)}/members/${encodeURIComponent(userId)}`),
   catalog: () => request<Catalog>("GET", "/v1/catalog"),
   listProjects: () => request<ProjectSummary[]>("GET", "/v1/projects"),
   createProject: (name: string) => request<ProjectState>("POST", "/v1/projects", { name }),

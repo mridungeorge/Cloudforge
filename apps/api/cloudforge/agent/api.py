@@ -6,16 +6,18 @@ import queue
 import threading
 import uuid
 from collections.abc import Iterator
+from contextvars import copy_context
 from functools import lru_cache
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from cloudforge import ratelimit
 from cloudforge.agent.context import load_prompt
 from cloudforge.agent.graph import TASK, TurnResult, run_turn
+from cloudforge.auth import EDITOR, VIEWER, CurrentUser
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.ops import OpError, apply_ops
@@ -70,7 +72,7 @@ def chat_status(llm: LLMDep) -> ChatStatus:
     return ChatStatus(available=llm is not None, reason=None if llm else NO_CREDENTIALS)
 
 
-@router.get("/projects/{project_id}/chat")
+@router.get("/projects/{project_id}/chat", dependencies=VIEWER)
 def chat_history(project_id: str, store: StoreDep) -> list[ChatMessage]:
     try:
         return [ChatMessage(**row) for row in store.messages(project_id)]
@@ -187,16 +189,16 @@ def _stream(events: "queue.Queue[dict[str, Any] | None]") -> Iterator[str]:
         yield f"data: {json.dumps(event)}\n\n"
 
 
-@router.post("/projects/{project_id}/chat")
+@router.post("/projects/{project_id}/chat", dependencies=EDITOR)
 def chat(
     project_id: str,
     body: NewMessage,
-    request: Request,
+    user: CurrentUser,
     store: StoreDep,
     catalog: CatalogDep,
     llm: LLMDep,
 ) -> StreamingResponse:
-    ratelimit.check("chat", request)
+    ratelimit.check("chat", user.id)
     try:
         start = store.get(project_id)
     except NotFound as error:
@@ -216,8 +218,8 @@ def chat(
     events: queue.Queue[dict[str, Any] | None] = queue.Queue()
     # The turn finishes and is saved even if the browser goes away.
     threading.Thread(
-        target=_work,
-        args=(llm, store, catalog, start, body.message, events, remaining),
+        target=copy_context().run,
+        args=(_work, llm, store, catalog, start, body.message, events, remaining),
         daemon=True,
     ).start()
     return StreamingResponse(

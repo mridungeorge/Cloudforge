@@ -341,6 +341,9 @@ function Canvas({ projectId }: { projectId: string }) {
           </button>
         </fieldset>
         <div className="ml-auto flex gap-2">
+          <a className="text-sm underline" href={`/members/${projectId}`}>
+            Members
+          </a>
           <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
           <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
             Undo

@@ -17,7 +17,15 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-xl p-8">
-      <h1 className="mb-4 text-2xl font-semibold">CloudForge</h1>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">CloudForge</h1>
+        <button
+          className="text-sm underline"
+          onClick={() => api.logOut().then(() => router.push("/signin"))}
+        >
+          Sign out
+        </button>
+      </div>
       <form
         className="mb-6 flex gap-2"
         onSubmit={async (event) => {

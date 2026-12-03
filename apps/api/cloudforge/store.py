@@ -8,6 +8,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -24,6 +25,23 @@ create table if not exists projects (
   head integer not null,
   redo text not null default '[]',
   created_at text not null
+);
+create table if not exists users (
+  id text primary key,
+  email text not null unique,
+  password_hash text not null,
+  created_at text not null
+);
+create table if not exists sessions (
+  token_hash text primary key,
+  user_id text not null references users (id) on delete cascade,
+  expires_at text not null
+);
+create table if not exists project_members (
+  project_id text not null references projects (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  role text not null check (role in ('owner', 'editor', 'viewer')),
+  primary key (project_id, user_id)
 );
 create table if not exists versions (
   project_id text not null references projects (id) on delete cascade,
@@ -139,11 +157,15 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+# Who is acting, set for the current request by sign-in.
+actor: ContextVar[str | None] = ContextVar("actor", default=None)
+
+
 def _audit(db: sqlite3.Connection, project_id: str, action: str, **detail: Any) -> None:
-    """Written in the caller's transaction. The actor stays empty until there is sign-in."""
+    """Written in the caller's transaction."""
     db.execute(
-        "insert into audit_log (project_id, actor, action, detail, at) values (?, null, ?, ?, ?)",
-        (project_id, action, json.dumps(detail), _now()),
+        "insert into audit_log (project_id, actor, action, detail, at) values (?, ?, ?, ?, ?)",
+        (project_id, actor.get(), action, json.dumps(detail), _now()),
     )
 
 
@@ -193,7 +215,7 @@ class Store:
             can_redo=bool(json.loads(project["redo"])),
         )
 
-    def create(self, name: str, ir: ArchitectureIR) -> ProjectState:
+    def create(self, name: str, ir: ArchitectureIR, owner: str | None = None) -> ProjectState:
         project_id = uuid.uuid4().hex
         with self._db(write=True) as db:
             db.execute(
@@ -205,12 +227,21 @@ class Store:
                 "values (?, 1, null, ?, ?)",
                 (project_id, ir.model_dump_json(), _now()),
             )
+            if owner:
+                db.execute(
+                    "insert into project_members values (?, ?, 'owner')", (project_id, owner)
+                )
             _audit(db, project_id, "project.created", version=1)
             return self._state(db, project_id)
 
-    def list_projects(self) -> list[ProjectSummary]:
+    def list_projects(self, user_id: str) -> list[ProjectSummary]:
         with self._db() as db:
-            rows = db.execute("select id, name, created_at from projects order by created_at desc")
+            rows = db.execute(
+                "select p.id, p.name, p.created_at from projects p "
+                "join project_members m on m.project_id = p.id "
+                "where m.user_id = ? order by p.created_at desc",
+                (user_id,),
+            )
             return [ProjectSummary(**dict(r)) for r in rows]
 
     def get(self, project_id: str) -> ProjectState:
@@ -282,6 +313,85 @@ class Store:
             ).rowcount
             if not changed:
                 raise NotFound(f"{project_id} version {version}")
+
+    # -- accounts, sessions and members
+
+    def add_user(self, email: str, password_hash: str) -> str:
+        user_id = uuid.uuid4().hex
+        with self._db(write=True) as db:
+            if db.execute("select 1 from users where email = ?", (email,)).fetchone():
+                raise Conflict("there is already an account with that email")
+            first = db.execute("select 1 from users limit 1").fetchone() is None
+            db.execute(
+                "insert into users values (?, ?, ?, ?)", (user_id, email, password_hash, _now())
+            )
+            if first:  # projects made before sign-in existed would otherwise be unreachable
+                db.execute(
+                    "insert into project_members select id, ?, 'owner' from projects", (user_id,)
+                )
+        return user_id
+
+    def user_by_email(self, email: str) -> dict[str, Any] | None:
+        with self._db() as db:
+            row = db.execute("select * from users where email = ?", (email,)).fetchone()
+            return dict(row) if row else None
+
+    def add_session(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("delete from sessions where expires_at <= ?", (_now(),))
+            db.execute("insert into sessions values (?, ?, ?)", (token_hash, user_id, expires_at))
+
+    def session_user(self, token_hash: str) -> dict[str, Any] | None:
+        with self._db() as db:
+            row = db.execute(
+                "select u.id, u.email from sessions s join users u on u.id = s.user_id "
+                "where s.token_hash = ? and s.expires_at > ?",
+                (token_hash, _now()),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def end_session(self, token_hash: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("delete from sessions where token_hash = ?", (token_hash,))
+
+    def role(self, project_id: str, user_id: str) -> str | None:
+        with self._db() as db:
+            row = db.execute(
+                "select role from project_members where project_id = ? and user_id = ?",
+                (project_id, user_id),
+            ).fetchone()
+            return str(row["role"]) if row else None
+
+    def members(self, project_id: str) -> list[dict[str, Any]]:
+        with self._db() as db:
+            rows = db.execute(
+                "select u.id as user_id, u.email, m.role from project_members m "
+                "join users u on u.id = m.user_id where m.project_id = ? order by u.email",
+                (project_id,),
+            )
+            return [dict(r) for r in rows]
+
+    def set_member(self, project_id: str, user_id: str, role: str | None) -> None:
+        """Add, change or, with no role, remove a member. A project keeps an owner."""
+        with self._db(write=True) as db:
+            owners = {
+                r["user_id"]
+                for r in db.execute(
+                    "select user_id from project_members where project_id = ? and role = 'owner'",
+                    (project_id,),
+                )
+            }
+            if role != "owner" and owners == {user_id}:
+                raise Conflict("a project needs at least one owner")
+            db.execute(
+                "delete from project_members where project_id = ? and user_id = ?",
+                (project_id, user_id),
+            )
+            if role:
+                db.execute(
+                    "insert into project_members values (?, ?, ?)", (project_id, user_id, role)
+                )
+            _audit(db, project_id, "member.changed", user_id=user_id, role=role)
 
     # -- audit log
 

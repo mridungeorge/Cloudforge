@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: an append-only audit log and rate limits on export and chat. There is no sign-in, members, roles or GitHub export yet. Phases 8 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: local sign-in, project members with owner, editor and viewer roles, an append-only audit log and rate limits. There is no Supabase sign-in, MFA, password reset or GitHub export yet. Phases 8 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -58,13 +58,20 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `POST /v1/ir/validate` | Graph and catalog rules, with the node behind each issue |
 | `GET /v1/catalog` | Kinds, regions and catalog version |
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
-| `/v1/projects/...` | Create, edit by operations, undo, redo, layouts |
+| `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
+| `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image) |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
 | `GET /v1/chat/status` | Whether chat is available |
 | `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
 
-The API has no authentication yet (Phase 7). Run it locally only.
+Every route that touches a design needs a signed-in session, and other people's projects answer
+"not found". Sign in at `/signin`. The first account also becomes owner of designs made before
+sign-in existed.
+
+Sign-in is local and interim: there is no email verification, password reset or MFA. Before putting
+it anywhere others can reach, serve it over HTTPS, set `CLOUDFORGE_SECURE_COOKIES=1` and decide who
+may create accounts: anyone who can reach the app can sign up.
 
 ## Prices
 

@@ -5,9 +5,17 @@ import path from "node:path";
 
 const golden = path.resolve(import.meta.dirname, "../../api/tests/golden/three_tier.json");
 
-test("switching clouds relabels the canvas and changes the figures", async ({ page, request }) => {
+async function signUp(page: import("@playwright/test").Page, email: string) {
+  const response = await page.request.post("/api/v1/auth/signup", {
+    data: { email, password: "a long enough password" },
+  });
+  expect(response.status()).toBe(201);
+}
+
+test("switching clouds relabels the canvas and changes the figures", async ({ page }) => {
+  await signUp(page, "lens@example.com");
   const ir = JSON.parse(readFileSync(golden, "utf-8"));
-  const created = await request.post("/api/v1/projects", { data: { name: "lens", ir } });
+  const created = await page.request.post("/api/v1/projects", { data: { name: "lens", ir } });
   const { id } = await created.json();
   await page.goto(`/p/${id}`);
 

@@ -90,6 +90,9 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 76 | Idempotence was checked by running the Molecule converge playbook twice in a plain Ubuntu 24.04 container, not through Molecule | Molecule is not installed here. Service tasks and handlers are skipped without a service manager and remain unexercised. |
 | 77 | Rate limits are in memory and keyed by client address: 20 exports and 120 chat messages an hour | No users until sign-in. A restart resets them and they are not shared between processes. |
 | 78 | Local audit entries have no actor yet | Sign-in does not exist; the Supabase schema already records the actor. |
+| 79 | Sign-in is local accounts (scrypt, server-side sessions) in SQLite, not yet Supabase Auth | No Supabase project is available. Departs from the brief: no MFA, email verification or password reset. Replace before external users. |
+| 80 | Roles are enforced by the API; the Supabase row security policies are not used by the running app yet | The app still stores data in SQLite. |
+| 81 | Rate limits are per user, and per address and email for sign-in | The web app proxies requests, so address alone would be shared by everyone. Replaces the earlier per-address rule. |
 
 ## Open questions
 

@@ -1,7 +1,7 @@
 """Sliding-window rate limits for model and generation endpoints (brief section 12).
 
-Kept in memory and keyed by client address: there are no users until sign-in exists, and a
-restart or a second API process starts counting again.
+Kept in memory and keyed by user (by address and email for sign-in), so a restart or a second
+API process starts counting again.
 """
 
 import math
@@ -17,6 +17,7 @@ HOUR = 3600
 LIMITS = {
     "export": ("CLOUDFORGE_EXPORTS_PER_HOUR", 20),
     "chat": ("CLOUDFORGE_CHAT_PER_HOUR", 120),
+    "auth": ("CLOUDFORGE_LOGINS_PER_HOUR", 30),
 }
 
 
@@ -44,11 +45,14 @@ class Limiter:
 limiter = Limiter()
 
 
-def check(group: str, request: Request) -> None:
+def address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def check(group: str, key: str) -> None:
     variable, default = LIMITS[group]
     limit = int(os.environ.get(variable, default))
-    client = request.client.host if request.client else "unknown"
-    if seconds := limiter.wait(f"{group}:{client}", limit, HOUR, time.monotonic()):
+    if seconds := limiter.wait(f"{group}:{key}", limit, HOUR, time.monotonic()):
         raise HTTPException(
             429,
             f"Too many requests. Try again in {seconds} seconds.",
