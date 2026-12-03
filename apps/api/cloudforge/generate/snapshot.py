@@ -20,6 +20,8 @@ CASES = [("aws", path) for path in DESIGNS] + [
     for cloud in ("azure", "gcp")
     for name in ("serverless_api", "container_platform", "three_tier")
 ]
+# Kinds the golden designs do not use, built for Azure.
+CASES.append(("azure", TESTS / "azure" / "azure_extras.json"))
 
 
 def snapshot_name(cloud: str, design: Path) -> str:

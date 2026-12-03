@@ -176,8 +176,12 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 162 | The architect's cost, availability and compare tools answer for every cloud the engines price (AWS and Azure). Google Cloud answers `available: false` with the reason, and the tool schema is unchanged | The engines already covered Azure; only the agent was still limited to AWS. |
 | 163 | A 3D view beside the 2D canvas, with three, @react-three/fiber and @react-three/drei (owner approved). It reuses the canvas positions (containment goes up), colours blocks by the worst finding, shares the Inspector, and is read-only with no palette. Labels are canvas textures, not HTML overlays or web fonts (the overlays broke on switching back to 2D). A component list gives keyboard access and works without WebGL. The owner's reference page could not be read (HTTP 403), so the look is ours | One design, one way to edit it; no second layout engine. Availability zones are not drawn: the design does not place components in zones. |
 | 164 | A scanner suppression is `suppressions: [{check, reason}]` in the IR, for the whole design, with a reason of at least 20 characters. Generation writes it to `.checkov.yaml` (`skip-check`) or `.trivyignore`, each reason in a comment, and the blueprint and VALIDATION.txt list it. Only a person can add one: the agent has no tool for it. The OPA policies cannot be suppressed. This is separate from an accepted review risk (#119) | The brief asks for a written reason in the IR; both scanners read these files from the project, so the same skips apply in the user's own CI. Checked in the sandbox against a deliberately open rule. |
+| 165 | Azure: `vm_single` is a Linux VM with no public address, configured by Ansible; `kubernetes` is a private AKS cluster (Standard tier, Entra ID only, one autoscaling pool, NAT egress required); `static_site` is a Static Web App managed from `eastasia` by default because the service has no Australian region (from memory, not checked against the docs). Load balancers in front of a VM or cluster and VM backups are still refused | Cluster workloads and federated credentials are out of scope; the bundle's README states each gap. |
 
 ## Open questions
+
+- Confirm that Azure Static Web Apps has no Australian region before using `static_site` where
+  data residency matters.
 
 - The 3D view was built without seeing the reference page (HTTP 403). Send screenshots
   or the page's HTML to match its look.

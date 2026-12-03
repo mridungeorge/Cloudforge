@@ -213,3 +213,15 @@ def test_sync_refuses_another_currency() -> None:
             "https://prices.azure.com/x",
             datetime(2026, 12, 3, tzinfo=UTC),
         )
+
+
+def test_single_vms_are_priced_and_missing_prices_are_shown(
+    catalog: Catalog, book: PriceBook
+) -> None:
+    path = TESTS / "azure" / "azure_extras.json"
+    found = estimate(ArchitectureIR.model_validate_json(path.read_text("utf-8")), catalog, book)
+    vm = {line.id: line for line in found.lines if line.node_id == "box"}
+    assert vm["instances"].status == "priced" and vm["instances"].quantity == D("730")
+    unpriced = {(x.node_id, x.id) for x in found.lines if x.status != "priced"}
+    assert {("cluster", "not_priced"), ("site", "not_priced")} <= unpriced
+    assert not found.complete

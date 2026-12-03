@@ -22,3 +22,13 @@ output "scale_set_ids" {
   description = "Virtual machine scale set ids by node id."
   value       = { for k, v in azurerm_linux_virtual_machine_scale_set.this : k => v.id }
 }
+
+output "vm_ids" {
+  description = "Single virtual machine ids by node id."
+  value       = { for k, v in azurerm_linux_virtual_machine.this : k => v.id }
+}
+
+output "cluster_names" {
+  description = "Kubernetes cluster names by node id."
+  value       = { for k, v in azurerm_kubernetes_cluster.this : k => v.name }
+}

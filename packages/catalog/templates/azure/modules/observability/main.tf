@@ -228,3 +228,26 @@ resource "azurerm_monitor_metric_alert" "machine_cpu" {
     action_group_id = azurerm_monitor_action_group.this.id
   }
 }
+
+resource "azurerm_monitor_metric_alert" "single_machine_cpu" {
+  for_each = var.vm_ids
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-cpu"
+  resource_group_name = var.resource_group_name
+  scopes              = [each.value]
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+  tags                = var.tags
+
+  criteria {
+    metric_namespace = "Microsoft.Compute/virtualMachines"
+    metric_name      = "Percentage CPU"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 80
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.this.id
+  }
+}

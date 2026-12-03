@@ -107,11 +107,12 @@ def test_what_a_service_cannot_do_is_refused(catalog: Catalog) -> None:
         generate(ArchitectureIR.model_validate(data), catalog)
 
 
-def test_kinds_not_built_yet_are_refused_by_name(catalog: Catalog) -> None:
+def test_features_not_built_yet_are_refused_by_name(catalog: Catalog) -> None:
     ir = ArchitectureIR.model_validate_json(
         (GOLDEN.parent / "coverage" / "remaining_kinds.json").read_text("utf-8")
     )
-    with pytest.raises(GenerationError, match="not built for Azure yet"):
+    # An internal load balancer is one of them.
+    with pytest.raises(GenerationError, match="alb"):
         generate(ir, catalog)
 
 

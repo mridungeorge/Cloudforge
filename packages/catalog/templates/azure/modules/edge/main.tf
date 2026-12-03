@@ -462,3 +462,14 @@ resource "azurerm_dns_a_record" "site" {
 
   depends_on = [azurerm_cdn_frontdoor_route.this]
 }
+
+resource "azurerm_static_web_app" "this" {
+  for_each = var.static_sites
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-${var.suffix}"
+  location            = var.static_site_location
+  resource_group_name = var.resource_group_name
+  sku_tier            = "Standard"
+  sku_size            = "Standard"
+  tags                = var.tags
+}

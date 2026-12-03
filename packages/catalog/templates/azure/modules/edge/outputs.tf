@@ -35,3 +35,8 @@ output "name_servers" {
   description = "Delegate each domain to these name servers."
   value       = { for k, v in azurerm_dns_zone.this : k => v.name_servers }
 }
+
+output "static_site_hostnames" {
+  description = "Static site host names by node id."
+  value       = { for k, v in azurerm_static_web_app.this : k => v.default_host_name }
+}

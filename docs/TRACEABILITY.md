@@ -17,7 +17,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | FR-10 | Review findings by lens with severity and one-click fixes | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_availability_azure.py`, `apps/api/tests/test_availability_review.py` | tested |
 | FR-11 | Principles library, searchable, with one-click pattern application | `apps/api/tests/test_library.py`, `apps/api/tests/test_retrieval.py` | tested |
 | FR-12 | Simulate panel: path trace, failure drill, load slider | `apps/api/tests/test_simulate.py`, `apps/web/e2e/simulate.spec.ts` | tested |
-| FR-13 | Terraform project generated for the chosen cloud and passing the pipeline | `apps/api/tests/test_generate_aws.py`, `apps/api/tests/test_generate_azure.py`, `apps/api/tests/test_generate_gcp.py` | tested |
+| FR-13 | Terraform project generated for the chosen cloud and passing the pipeline | `apps/api/tests/test_generate_aws.py`, `apps/api/tests/test_generate_azure.py`, `apps/api/tests/test_generate_azure_extras.py`, `apps/api/tests/test_generate_gcp.py` | tested |
 | FR-14 | Ansible project generated when the design has VMs | `apps/api/tests/test_generate_ansible.py` | tested |
 | FR-15 | Blueprint export in HTML, PDF and Markdown with Archify diagrams | `apps/api/tests/test_archify.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_blueprint.py`, `apps/api/tests/test_pdf.py` | tested |
 | FR-16 | Local lab bundle for Docker Compose and Kubernetes with drills | `apps/api/tests/test_generate_lab.py` | tested |

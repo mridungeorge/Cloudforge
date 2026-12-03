@@ -64,3 +64,8 @@
     - Review rules are tagged to the Essential Eight, ISM, Privacy Act, ISO/IEC 27001, SOC 2 and PCI DSS
       controls they help with; the blueprint lists them for the frameworks a project names.
     - JSON Schemas for pricing recipes and the compliance map.
+- version: 0.22.0
+  notes:
+    - Azure Terraform for single virtual machines, AKS clusters and Static Web Apps.
+    - Azure estimates price single VMs and AKS node hours, and mark what the price book lacks.
+  action: Plan before applying an Azure bundle; observability and compute modules gain resources.

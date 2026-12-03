@@ -114,3 +114,26 @@ variable "vm_groups" {
   description = "Virtual machine scale sets by node id."
   default     = {}
 }
+
+variable "vms" {
+  type = map(object({
+    sku         = string
+    os_disk_gb  = number
+    subnet_id   = string
+    identity_id = string
+  }))
+  description = "Single virtual machines by node id."
+  default     = {}
+}
+
+variable "clusters" {
+  type = map(object({
+    version   = string
+    node_sku  = string
+    min_nodes = number
+    max_nodes = number
+    subnet_id = string
+  }))
+  description = "Kubernetes clusters by node id."
+  default     = {}
+}

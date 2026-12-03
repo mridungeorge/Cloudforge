@@ -70,6 +70,7 @@ class RecipesFile(_Model):
     shared: list[RecipeLine] = Field(default_factory=list)
     kinds: dict[str, list[RecipeLine]]
     edges: dict[str, RecipeEdge]
+    unpriced: dict[str, str] = Field(default_factory=dict)  # kind: why a cost is missing
 
 
 # name -> (catalog files it covers, schema builder)

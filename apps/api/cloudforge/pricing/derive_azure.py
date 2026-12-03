@@ -54,6 +54,14 @@ def add_azure_names(
             names["size_product"], names["size_meter"] = entry["product"], entry["meter"]
             disk = max(UBUNTU_MIN_DISK_GB, props["os_disk_gb"])
             names["disk"] = _first(node, "premium disk", PREMIUM_DISKS, disk)[0]
+        case "vm_single":
+            entry = _entry(node, catalog, "compute", props["vcpu"], props["memory_gb"])
+            names["size_product"], names["size_meter"] = entry["product"], entry["meter"]
+            disk = max(UBUNTU_MIN_DISK_GB, props["os_disk_gb"])
+            names["disk"] = _first(node, "premium disk", PREMIUM_DISKS, disk)[0]
+        case "kubernetes":
+            entry = _entry(node, catalog, "compute", props["node_vcpu"], props["node_memory_gb"])
+            names["size_product"], names["size_meter"] = entry["product"], entry["meter"]
         case "container_service":
             cpu = container_app_cpu(props["vcpu"], props["memory_gb"])
             if cpu > 4:

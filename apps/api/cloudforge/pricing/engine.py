@@ -204,6 +204,10 @@ def _collect(
         if node.kind not in recipes["kinds"]:
             raise KeyError(f"no pricing recipe for kind {node.kind}")
         specs = recipes["kinds"][node.kind]
+        if reason := recipes.get("unpriced", {}).get(node.kind):
+            pending.append(
+                _Pending(node.id, node.kind, "not_priced", reason, "-", ZERO, reason, False, {})
+            )
         if not specs:
             continue
         try:

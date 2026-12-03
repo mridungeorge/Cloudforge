@@ -291,6 +291,13 @@
       },
       "title": "Edges",
       "type": "object"
+    },
+    "unpriced": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Unpriced",
+      "type": "object"
     }
   },
   "required": [

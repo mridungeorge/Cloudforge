@@ -141,3 +141,15 @@ variable "dns_records" {
   description = "Zones that point at a CDN."
   default     = {}
 }
+
+variable "static_sites" {
+  type        = map(object({}))
+  description = "Static sites by node id."
+  default     = {}
+}
+
+variable "static_site_location" {
+  type        = string
+  description = "Region that manages the Static Web Apps."
+  default     = "eastasia"
+}

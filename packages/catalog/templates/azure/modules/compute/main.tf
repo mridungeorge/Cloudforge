@@ -362,3 +362,153 @@ resource "azurerm_monitor_autoscale_setting" "this" {
     }
   }
 }
+
+resource "azurerm_network_interface" "vm" {
+  for_each = var.vms
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+
+  # No public address. Port 22 is not open to the internet.
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = each.value.subnet_id
+    private_ip_address_allocation = "Dynamic"
+  }
+}
+
+resource "azurerm_linux_virtual_machine" "this" {
+  #checkov:skip=CKV_AZURE_50:Ansible configures the machine; no VM extensions are added.
+  for_each = var.vms
+
+  name                            = "${var.name}-${replace(each.key, "_", "-")}"
+  location                        = var.location
+  resource_group_name             = var.resource_group_name
+  size                            = each.value.sku
+  zone                            = var.zones[0]
+  network_interface_ids           = [azurerm_network_interface.vm[each.key].id]
+  admin_username                  = "azureuser"
+  disable_password_authentication = true
+  encryption_at_host_enabled      = true
+  secure_boot_enabled             = true
+  vtpm_enabled                    = true
+  allow_extension_operations      = false
+  tags                            = merge(var.tags, { role = each.key })
+
+  admin_ssh_key {
+    username   = "azureuser"
+    public_key = var.admin_ssh_public_key
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "ubuntu-24_04-lts"
+    sku       = "server"
+    version   = "latest"
+  }
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = each.value.os_disk_gb
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [each.value.identity_id]
+  }
+}
+
+# The cluster's own identity manages its network; workloads use their node identity instead.
+resource "azurerm_user_assigned_identity" "cluster" {
+  for_each = var.clusters
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-control"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_role_assignment" "cluster_network" {
+  for_each = var.clusters
+
+  principal_id         = azurerm_user_assigned_identity.cluster[each.key].principal_id
+  principal_type       = "ServicePrincipal"
+  role_definition_name = "Network Contributor"
+  scope                = each.value.subnet_id
+}
+
+# Private API server, Entra ID sign-in only, no local accounts.
+resource "azurerm_kubernetes_cluster" "this" {
+  #checkov:skip=CKV_AZURE_117:Disks use Microsoft-managed keys.
+  #checkov:skip=CKV_AZURE_232:One node pool runs system and application pods to keep the minimum cost low.
+  #checkov:skip=CKV_AZURE_226:Ephemeral OS disks depend on the node size the design picks.
+  for_each = var.clusters
+
+  name                              = "${var.name}-${replace(each.key, "_", "-")}"
+  location                          = var.location
+  resource_group_name               = var.resource_group_name
+  dns_prefix                        = "${var.name}-${replace(each.key, "_", "-")}"
+  kubernetes_version                = each.value.version
+  sku_tier                          = "Standard"
+  private_cluster_enabled           = true
+  local_account_disabled            = true
+  role_based_access_control_enabled = true
+  azure_policy_enabled              = true
+  oidc_issuer_enabled               = true
+  workload_identity_enabled         = true
+  automatic_upgrade_channel         = "patch"
+  node_os_upgrade_channel           = "NodeImage"
+  tags                              = var.tags
+
+  # The design sets the node size and limits, so the cluster does not provision nodes itself.
+  node_provisioning_profile {
+    mode = "Manual"
+  }
+
+  default_node_pool {
+    name                    = "default"
+    vm_size                 = each.value.node_sku
+    vnet_subnet_id          = each.value.subnet_id
+    zones                   = var.zones
+    auto_scaling_enabled    = true
+    min_count               = each.value.min_nodes
+    max_count               = each.value.max_nodes
+    max_pods                = 50
+    host_encryption_enabled = true
+
+    upgrade_settings {
+      max_surge = "10%"
+    }
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.cluster[each.key].id]
+  }
+
+  azure_active_directory_role_based_access_control {
+    azure_rbac_enabled = true
+    tenant_id          = var.tenant_id
+  }
+
+  network_profile {
+    network_plugin      = "azure"
+    network_plugin_mode = "overlay"
+    network_policy      = "azure"
+    outbound_type       = "userAssignedNATGateway"
+  }
+
+  key_vault_secrets_provider {
+    secret_rotation_enabled = true
+  }
+
+  oms_agent {
+    log_analytics_workspace_id      = var.workspace_id
+    msi_auth_for_monitoring_enabled = true
+  }
+
+  depends_on = [azurerm_role_assignment.cluster_network]
+}

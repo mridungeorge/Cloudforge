@@ -28,7 +28,9 @@ def _yaml(data: Any) -> str:
     return "---\n" + yaml.safe_dump(data, sort_keys=False, width=100)
 
 
-def _inventory(cloud: str, environment: str, region: str) -> tuple[str, dict[str, Any]]:
+def _inventory(
+    cloud: str, environment: str, region: str, singles: bool = False
+) -> tuple[str, dict[str, Any]]:
     if cloud == "aws":
         return "aws_ec2.yml", {
             "plugin": "amazon.aws.aws_ec2",
@@ -38,7 +40,8 @@ def _inventory(cloud: str, environment: str, region: str) -> tuple[str, dict[str
             "keyed_groups": [{"key": "tags.role", "prefix": "role"}],
         }
     if cloud == "azure":
-        return "azure_rm.yml", {
+        single = {"include_vm_resource_groups": ["*"]} if singles else {}
+        return "azure_rm.yml", single | {
             "plugin": "azure.azcollection.azure_rm",
             "auth_source": "auto",
             "include_vmss_resource_groups": ["*"],
@@ -151,7 +154,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]
             relative = source.relative_to(templates / "app").as_posix()
             files[f"config/roles/{node.id}/{relative}"] = text
 
-    inventory_name, inventory = _inventory(cloud, environment, region)
+    inventory_name, inventory = _inventory(cloud, environment, region, bool(d.of("vm_single")))
     base = f"config/inventories/{environment}"
     files[f"{base}/{inventory_name}"] = _yaml(inventory)
     files[f"{base}/group_vars/all.yml"] = _yaml(_group_vars(cloud, region, cidr))

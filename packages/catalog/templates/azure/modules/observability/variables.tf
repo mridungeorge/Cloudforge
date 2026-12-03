@@ -98,3 +98,9 @@ variable "scale_set_ids" {
   description = "Virtual machine scale sets to watch for CPU."
   default     = {}
 }
+
+variable "vm_ids" {
+  type        = map(string)
+  description = "Single virtual machines to watch for CPU."
+  default     = {}
+}

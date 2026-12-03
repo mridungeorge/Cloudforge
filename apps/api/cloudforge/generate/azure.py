@@ -62,6 +62,9 @@ SUPPORTED = {
     "queue",
     "secrets",
     "workload_identity",
+    "vm_single",
+    "kubernetes",
+    "static_site",
 }
 RUNTIMES = {"python": ("python", "3.12"), "nodejs": ("node", "22")}
 COSMOS_MAX_BACKUP_DAYS = 30
@@ -87,6 +90,8 @@ SUBNET_KINDS = (
     "container_service",
     "sql_database",
     "cache",
+    "vm_single",
+    "kubernetes",
 )
 MAP_NAMES = {
     "security": ["secrets", "kms_keys", "workload_roles"],
@@ -102,7 +107,7 @@ MAP_NAMES = {
         "caches",
         "cache_access",
     ],
-    "compute": ["functions", "container_services", "vm_groups"],
+    "compute": ["functions", "container_services", "vm_groups", "vms", "clusters"],
     "edge": [
         "apis",
         "api_functions",
@@ -112,6 +117,7 @@ MAP_NAMES = {
         "cdn_wafs",
         "dns_zones",
         "dns_records",
+        "static_sites",
     ],
 }
 
@@ -434,6 +440,82 @@ def _machines(d: Design, maps: dict[str, Map], zones: int) -> None:
         )
 
 
+def _image_disk(d: Design, node: Node) -> tuple[str, int]:
+    """The VM size and OS disk for a single machine."""
+    p = d.props(node)
+    try:
+        sku = instance_size(d.catalog.root, node, "compute", p["vcpu"], p["memory_gb"], "azure")
+    except SizeError as error:
+        raise GenerationError(str(error)) from error
+    if p["os_disk_gb"] < UBUNTU_MIN_DISK_GB:
+        raise GenerationError(
+            f"{node.id}: the Ubuntu image needs a disk of {UBUNTU_MIN_DISK_GB} GB or more"
+        )
+    return sku, p["os_disk_gb"]
+
+
+def _single_machines(d: Design, maps: dict[str, Map]) -> None:
+    for node in d.of("vm_single"):
+        sku, disk = _image_disk(d, node)
+        maps["vms"].add(
+            node.id,
+            {
+                "sku": sku,
+                "os_disk_gb": disk,
+                "subnet_id": _subnet(node.id),
+                "identity_id": Expr(f'module.security.identity_ids["{node.id}"]'),
+            },
+        )
+
+
+def _clusters(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
+    for node in d.of("kubernetes"):
+        p = d.props(node)
+        tier = d.props(d.nodes[node.parent])["tier"] if node.parent in d.nodes else None
+        if tier != "private" or not d.of("nat_egress"):
+            raise GenerationError(
+                f"{node.id}: a cluster needs a private subnet tier and NAT egress to pull images"
+            )
+        try:
+            sku = instance_size(
+                d.catalog.root, node, "compute", p["node_vcpu"], p["node_memory_gb"], "azure"
+            )
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
+        if p["min_nodes"] > p["max_nodes"]:
+            raise GenerationError(f"{node.id}: min_nodes is above max_nodes")
+        maps["clusters"].add(
+            node.id,
+            {
+                "version": p["version"],
+                "node_sku": sku,
+                "min_nodes": p["min_nodes"],
+                "max_nodes": p["max_nodes"],
+                "subnet_id": _subnet(node.id),
+            },
+        )
+        gaps.append(
+            f"`{node.id}` has a workload identity with the roles its connections need, but pods "
+            "can use it only after you add a federated credential for your service account."
+        )
+
+
+def _static_sites(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
+    for node in d.of("static_site"):
+        maps["static_sites"].add(node.id, {})
+        gaps.append(
+            f"`{node.id}` is a Static Web App. The service has no Australian region, so its "
+            "management location is outside Australia (`static_site_location`) and content is "
+            "served from Azure's global network. Publish the files with your own pipeline."
+        )
+        index = d.props(node)["index_document"]
+        if index != "index.html":
+            gaps.append(
+                f"`{node.id}` asks for `{index}`. Static Web Apps serves index.html; add a "
+                "route rule in staticwebapp.config.json."
+            )
+
+
 def _stores(d: Design, maps: dict[str, Map], zones: int) -> None:
     for node in d.of("object_storage"):
         p = d.props(node)
@@ -511,7 +593,9 @@ def _identities(d: Design, maps: dict[str, Map]) -> None:
         maps["secrets"].add(
             node.id, {"recovery_window_days": d.props(node)["recovery_window_days"]}
         )
-    for node in d.of("function", "container_service", "vm_group", "workload_identity"):
+    for node in d.of(
+        "function", "container_service", "vm_group", "vm_single", "kubernetes", "workload_identity"
+    ):
         assignments: dict[str, Any] = {}
 
         for _, target in d.out(node.id):
@@ -714,6 +798,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     _stores(d, maps, ir.placement.zones)
     _private_stores(d, maps, gaps)
     _machines(d, maps, ir.placement.zones)
+    _single_machines(d, maps)
+    _clusters(d, maps, gaps)
+    _static_sites(d, maps, gaps)
     _load_balancers(d, maps, gaps)
     _edge(d, maps, gaps)
 
@@ -722,11 +809,14 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     has_functions = bool(maps["functions"].values)
     containers = list(maps["container_services"].values)
     machines = list(maps["vm_groups"].values)
-    has_compute = has_functions or bool(containers) or bool(machines)
+    vms = list(maps["vms"].values)
+    clusters = list(maps["clusters"].values)
+    sites = list(maps["static_sites"].values)
+    has_compute = has_functions or bool(containers or machines or vms or clusters)
     has_apis = bool(maps["apis"].values)
     balancers = list(maps["load_balancers"].values)
     cdns = list(maps["cdns"].values)
-    has_edge = has_apis or bool(balancers) or bool(maps["dns_zones"].values)
+    has_edge = has_apis or bool(balancers or sites or maps["dns_zones"].values)
     needs_domain = bool(cdns) or any(
         v["backend_fqdn"] is None for v in maps["load_balancers"].values.values()
     )
@@ -781,7 +871,16 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         )
     if needs_domain:
         require("domain_name", "Host name users visit.", "www.example.com", "www.example.com")
-    if machines:
+    if sites:
+        variables.append(
+            variable(
+                "static_site_location",
+                "string",
+                "Region that manages the Static Web App; it has no Australian region.",
+                "eastasia",
+            )
+        )
+    if machines or vms or clusters:
         require(
             "admin_ssh_public_key",
             "SSH public key for virtual machine administrators.",
@@ -894,7 +993,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         }
         if containers:
             arguments["vnet_id"] = Expr("module.network.vnet_id")
-        if machines:
+        if machines or vms or clusters:
             arguments["zones"] = zone_list
             arguments["admin_ssh_public_key"] = Expr("var.admin_ssh_public_key")
         if has_apis:
@@ -915,6 +1014,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             edge_args["certificate_secret_id"] = Expr("var.certificate_secret_id")
         if needs_domain:
             edge_args["domain_name"] = Expr("var.domain_name")
+        if sites:
+            edge_args["static_site_location"] = Expr("var.static_site_location")
         calls.append(module_call("edge", edge_args | local(*MAP_NAMES["edge"])))
 
     sources: dict[str, Any] = {}
@@ -963,6 +1064,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         }
     if machines:
         observe["scale_set_ids"] = Expr("module.compute.scale_set_ids")
+    if vms:
+        observe["vm_ids"] = Expr("module.compute.vm_ids")
     if network:
         observe["networks"] = {network.id: Expr("module.network.vnet_id")}
     if budget:
@@ -995,6 +1098,12 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         outputs.append(
             output("name_servers", "Delegate your domain to these.", "module.edge.name_servers")
         )
+    if sites:
+        outputs.append(
+            output("static_site_hostnames", "Site addresses.", "module.edge.static_site_hostnames")
+        )
+    if clusters:
+        outputs.append(output("cluster_names", "AKS clusters.", "module.compute.cluster_names"))
     if has_functions:
         outputs.append(
             output("function_names", "Publish code to these.", "module.compute.function_names")
