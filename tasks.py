@@ -166,7 +166,7 @@ def _supabase_env() -> dict[str, str]:
 def supabase_start() -> None:
     """Start the local stack and apply any new migrations (needs Docker)."""
     run(*_supabase("start"))
-    run(*_supabase("migration", "up", "--local"))
+    run(*_supabase("migration", "up"))
 
 
 def supabase_stop() -> None:
