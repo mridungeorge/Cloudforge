@@ -136,6 +136,7 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/ir/validate` | Graph and catalog rules, with the node behind each issue |
 | `GET /v1/catalog` | Kinds, regions and catalog version |
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
+| `POST /v1/engines/preview?node=ID` | The generated code entries for one node, for the inspector |
 | `POST /v1/engines/simulate` | Path trace, failure drill and load scaling for the simulate panel |
 | `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
 | `GET /v1/auth/me/export`, `DELETE /v1/auth/me` | Download all your data; delete your account |

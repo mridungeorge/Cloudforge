@@ -13,7 +13,7 @@ export interface Line {
   source_url: string | null;
 }
 
-interface Finding {
+export interface Finding {
   rule_id: string;
   severity: "high" | "medium" | "low";
   node_id: string | null;
@@ -42,6 +42,23 @@ export interface Evaluation {
     sla_checked_on: string;
     notes: string[];
     single_points_of_failure: { node_id: string; reason: string }[];
+    paths: {
+      nodes: string[];
+      components: {
+        node_id: string;
+        availability_pct: string | null;
+        configuration: string;
+        source_url: string | null;
+        basis: string | null;
+      }[];
+    }[];
+    recovery: {
+      node_id: string;
+      rpo_minutes: number | null;
+      rpo_met: boolean | null;
+      mechanism: string;
+      source_url: string | null;
+    }[];
   };
   review: { high: number; medium: number; low: number; findings: Finding[] };
 }
@@ -50,10 +67,12 @@ export function Summary({
   ir,
   cloud,
   onOps,
+  onResult,
 }: {
   ir: CloudForgeIR;
   cloud: Cloud;
   onOps: (ops: Op[]) => void;
+  onResult?: (result: Evaluation | null) => void;
 }) {
   const [result, setResult] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
@@ -85,6 +104,10 @@ export function Summary({
       current = false;
     };
   }, [ir, cloud]);
+
+  useEffect(() => {
+    onResult?.(result);
+  }, [result, onResult]);
 
   if (!result) {
     return (

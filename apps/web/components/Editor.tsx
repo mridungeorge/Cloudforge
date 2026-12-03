@@ -43,7 +43,7 @@ import { Assistant } from "./Assistant";
 import { Simulate } from "./Simulate";
 import { Library } from "./Library";
 import { Priorities } from "./Priorities";
-import { Summary } from "./Summary";
+import { Summary, type Evaluation } from "./Summary";
 
 const DRAG_TYPE = "application/cloudforge-kind";
 
@@ -71,6 +71,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [assisting, setAssisting] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [labbing, setLabbing] = useState(false);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
@@ -426,7 +427,7 @@ function Canvas({ projectId }: { projectId: string }) {
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      <Summary ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} />
+      <Summary ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onResult={setEvaluation} />
       {ranking && (
         <Priorities
           projectId={projectId}
@@ -570,6 +571,8 @@ function Canvas({ projectId }: { projectId: string }) {
           node={state.ir.nodes?.find((n) => n.id === selectedNode) ?? null}
           edge={state.ir.edges?.find((e) => `${e.from}->${e.to}` === selectedEdge) ?? null}
           onOps={(ops) => edit(ops)}
+          evaluation={evaluation}
+          cloud={cloud}
         />
       </div>
     </div>
