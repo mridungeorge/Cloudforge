@@ -67,15 +67,22 @@
     default: deny
   when: baseline_manage_firewall
 
-- name: Run time sync and auditing
+- name: Run time sync
   ansible.builtin.service:
-    name: "{{ item }}"
+    name: chrony
     enabled: true
     state: started
-  loop:
-    - chrony
-    - auditd
   when: baseline_manage_services
+
+# The kernel's audit system belongs to the host, so auditd cannot run inside a container.
+- name: Run auditing
+  ansible.builtin.service:
+    name: auditd
+    enabled: true
+    state: started
+  when:
+    - baseline_manage_services
+    - ansible_virtualization_type not in ['docker', 'container', 'podman', 'lxc']
 
 # Off until a package is named: vendor agents are not in Ubuntu's archive, so you choose the
 # version and give its checksum.

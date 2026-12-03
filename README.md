@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** all fourteen phases are built and run on one machine; none has passed in CI, because the repository is not on GitHub yet. Passing locally: phases 0, 1, 2, 5, 8 and 10, the Phase 9 lab on kind, and Phase 7s sign-up to validated export (49 s of machine time; a persons clicking is not timed). Not yet passed: Phase 3's Infracost cross-check (needs a key), Phase 4's live interviews and Phase 11's live AI targets (need `ANTHROPIC_API_KEY` or `NVIDIA_API_KEY`), Phase 6's Molecule run (idempotence was shown in a plain container), Phase 12's weekly real deployments (need cloud accounts) and Phase 13's sign-offs (`docs/signoff.yaml`). Google Cloud has no prices or SLA figures. No generated Terraform has been applied to a real account. Open items are in `DECISIONS.md` and `docs/OPEN_ITEMS.md`.
+**Status:** all fourteen phases are built and run on one machine; none has passed in CI, because the repository is not on GitHub yet. Passing locally: phases 0, 1, 2, 5, 6, 8 and 10, the Phase 9 lab on kind, and Phase 7s sign-up to validated export (49 s of machine time; a persons clicking is not timed). Not yet passed: Phase 3's Infracost cross-check (needs a key), Phase 4's live interviews and Phase 11's live AI targets (need `ANTHROPIC_API_KEY` or `NVIDIA_API_KEY`), Phase 12's weekly real deployments (need cloud accounts) and Phase 13's sign-offs (`docs/signoff.yaml`). Google Cloud has no prices or SLA figures. No generated Terraform has been applied to a real account. Open items are in `DECISIONS.md` and `docs/OPEN_ITEMS.md`.
 
 ## Setup
 

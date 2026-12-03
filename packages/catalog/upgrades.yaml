@@ -91,3 +91,7 @@
   notes:
     - Google Cloud static sites, as a private bucket served through Cloud CDN.
   action: None unless the design has a static site; those were refused before.
+- version: 0.28.0
+  notes:
+    - The baseline role starts auditd only on machines that are not containers.
+  action: None for virtual machines.

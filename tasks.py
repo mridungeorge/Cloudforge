@@ -268,6 +268,90 @@ def lab_test() -> None:
     print("lab test passed")
 
 
+CONVERGE_IMAGE = "cloudforge-converge:dev"
+
+
+def _recap(output: str) -> tuple[int, int]:
+    import re
+
+    found = re.search(r"changed=(\d+)\s+unreachable=(\d+)\s+failed=(\d+)", output)
+    if found is None:
+        raise SystemExit("converge: no play recap in the output")
+    return int(found[1]), int(found[2]) + int(found[3])
+
+
+def converge() -> None:
+    """Phase 6 done-when: apply the three-tier design's Ansible roles twice to an Ubuntu 24.04
+    machine running systemd, with services and the firewall managed; the second run must change
+    nothing. Then check the services and the firewall are really up. Needs Docker."""
+    import yaml
+
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.catalog.loader import load_catalog
+    from cloudforge.generate.bundle import build
+    from cloudforge.ir.models import ArchitectureIR
+
+    catalog = load_catalog(ROOT / "packages" / "catalog")
+    golden = ROOT / "apps" / "api" / "tests" / "golden" / "three_tier.json"
+    ir = ArchitectureIR.model_validate_json(golden.read_text("utf-8"))
+    files = build("aws", ir, catalog)
+    work = ROOT / ".data" / "converge"
+    shutil.rmtree(work, ignore_errors=True)
+    for name, text in files.items():
+        if name.startswith("config/"):
+            path = work / name.removeprefix("config/")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, "utf-8", newline="\n")
+    play = yaml.safe_load((work / "molecule" / "default" / "converge.yml").read_text("utf-8"))
+    play[0]["hosts"] = "localhost"
+    play[0]["connection"] = "local"
+    play[0]["vars"] = {name: True for name in play[0]["vars"]}  # services and firewall on
+    (work / "converge-systemd.yml").write_text(yaml.safe_dump(play, sort_keys=False), "utf-8")
+    roles = play[0]["roles"]
+
+    run("docker", "build", "-q", "-t", CONVERGE_IMAGE, str(ROOT / "sandbox" / "converge"))
+    name = "cloudforge-converge"
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+    run("docker", "run", "-d", "--name", name, "--privileged", "--cgroupns=host",
+        "-v", "/sys/fs/cgroup:/sys/fs/cgroup:rw", "--tmpfs", "/run", "--tmpfs", "/run/lock",
+        "-v", f"{work}:/work", CONVERGE_IMAGE)  # fmt: skip
+    env = ["-e", "ANSIBLE_ROLES_PATH=/work/roles", "-e", "ANSIBLE_INVENTORY_ENABLED=host_list",
+           "-e", "ANSIBLE_FORCE_COLOR=0"]  # fmt: skip
+    playbook = [*env, "-w", "/work", name, "/opt/ansible/bin/ansible-playbook", "-i", "localhost,",
+                "converge-systemd.yml"]  # fmt: skip
+    try:
+        subprocess.run(["docker", "exec", name, "systemctl", "is-system-running", "--wait"],
+                       capture_output=True, timeout=120)  # fmt: skip
+        changes = []
+        for attempt in (1, 2):
+            done = subprocess.run(["docker", "exec", *playbook], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")  # fmt: skip
+            changed, failed = _recap(done.stdout)
+            print(f"converge run {attempt}: changed={changed} failed={failed}")
+            if done.returncode or failed:
+                print(done.stdout[-4000:], done.stderr[-2000:])
+                raise SystemExit(f"converge: run {attempt} failed")
+            changes.append(changed)
+        if changes[1]:
+            raise SystemExit(f"converge: the second run changed {changes[1]} things")
+        # auditd is skipped in a container; the kernel audit system is the host's.
+        units = ["chrony", "nginx", "ssh"]
+        active = subprocess.run(["docker", "exec", name, "systemctl", "is-active", *units],
+                                capture_output=True, text=True)  # fmt: skip
+        firewall = subprocess.run(["docker", "exec", name, "ufw", "status"],
+                                  capture_output=True, text=True)  # fmt: skip
+        states = dict(zip(units, active.stdout.split(), strict=False))
+        print(f"services: {states}; firewall: {firewall.stdout.splitlines()[:1]}")
+        if (
+            any(state != "active" for state in states.values())
+            or "Status: active" not in firewall.stdout
+        ):
+            raise SystemExit("converge: a service or the firewall is not running")
+        print(f"converge passed: roles {', '.join(roles)}; second run changed nothing")
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
+
 def journey() -> None:
     """Phase 7 done-when, the machine half: sign up, start from the three-tier reference design,
     export, wait for the sandbox to validate it and download the zip. Needs Docker and the sandbox
@@ -428,6 +512,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "golden": golden,
     "lab-test": lab_test,
     "journey": journey,
+    "converge": converge,
     "render": render,
     "supabase-start": supabase_start,
     "supabase-stop": supabase_stop,

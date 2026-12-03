@@ -73,6 +73,7 @@ Not yet confirmed against the Models API: no credentials here.
 
 | Image or tool | Version | Note |
 |------|---------|------|
+| Converge test machine | `ubuntu:24.04` with systemd, ansible-core 2.21.7 | sandbox/converge/Dockerfile; same collections as the sandbox |
 | kind / node image | 0.33.0 / `kindest/node:v1.35.0` | kind is installed by the user; CI checks its sha256 |
 | Stub base image | `python:3.12.12-slim-bookworm` | with psycopg[binary] 3.3.9 and redis 8.2.0 |
 | PostgreSQL / Valkey | `postgres:17.7-alpine` / `valkey/valkey:8.1.4-alpine` | stand-ins for databases, caches, queues and topics |
