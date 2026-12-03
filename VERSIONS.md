@@ -26,6 +26,7 @@ locked yet (needed for NFR-17).
 | Next.js / React | 16.4.6 / 19.3.1 | |
 | @xyflow/react | 12.12.1 | |
 | elkjs / html-to-image | 0.12.2 / 1.11.13 | |
+| three / @react-three/fiber / @react-three/drei | 0.187.0 / 9.8.2 / 10.7.9 | 3D view; @types/three 0.187.0 |
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |

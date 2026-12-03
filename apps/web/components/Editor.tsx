@@ -13,6 +13,7 @@ import {
   type NodeChange,
 } from "@xyflow/react";
 import { toPng, toSvg } from "html-to-image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -54,6 +55,12 @@ function download(url: string, name: string) {
   link.click();
 }
 
+// Loaded only when asked for, so the 3D libraries stay out of the first page load.
+const Scene3D = dynamic(() => import("./Scene3D"), {
+  ssr: false,
+  loading: () => <p className="p-8">Loading the 3D view…</p>,
+});
+
 function Canvas({ projectId }: { projectId: string }) {
   const flow = useReactFlow<CanvasNode>();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -71,6 +78,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [assisting, setAssisting] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [labbing, setLabbing] = useState(false);
+  const [spatial, setSpatial] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
@@ -337,7 +345,7 @@ function Canvas({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-2 border-b bg-white px-3 py-2">
+      <header className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
         <Link href="/" className="font-semibold">
           CloudForge
         </Link>
@@ -392,6 +400,9 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={labbing} onClick={() => setLabbing(!labbing)}>
             Lab evidence
           </button>
+          <button className="btn" aria-pressed={spatial} onClick={() => setSpatial(!spatial)}>
+            3D view
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -413,10 +424,10 @@ function Canvas({ projectId }: { projectId: string }) {
           >
             Auto layout
           </button>
-          <button className="btn" onClick={() => exportImage("svg")}>
+          <button className="btn" disabled={spatial} onClick={() => exportImage("svg")}>
             SVG
           </button>
-          <button className="btn" onClick={() => exportImage("png")}>
+          <button className="btn" disabled={spatial} onClick={() => exportImage("png")}>
             PNG
           </button>
         </div>
@@ -487,7 +498,11 @@ function Canvas({ projectId }: { projectId: string }) {
           onChanged={refreshAfterChat}
           onReject={() => history("undo")}
         />
-        <nav aria-label="Palette" className="w-48 shrink-0 overflow-y-auto border-r bg-white p-3">
+        <nav
+          aria-label="Palette"
+          hidden={spatial}
+          className="w-48 shrink-0 overflow-y-auto border-r bg-white p-3"
+        >
           <p className="mb-2 text-xs text-slate-500">Drag onto the canvas, or press Enter.</p>
           {groups.map((group) => (
             <div key={group} className="mb-3">
@@ -519,12 +534,26 @@ function Canvas({ projectId }: { projectId: string }) {
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
+            if (spatial) return;
             const kind = e.dataTransfer.getData(DRAG_TYPE);
             if (kinds.has(kind)) {
               addNode(kind, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
             }
           }}
         >
+          {spatial ? (
+            <Scene3D
+              nodes={nodes}
+              edges={edges}
+              findings={evaluation?.review.findings ?? []}
+              selectedNode={selectedNode}
+              selectedEdge={selectedEdge}
+              onSelectNode={(id) => {
+                setSelectedNode(id === INTERNET ? null : id);
+                setSelectedEdge(null);
+              }}
+            />
+          ) : (
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -564,6 +593,7 @@ function Canvas({ projectId }: { projectId: string }) {
             <Background />
             <Controls />
           </ReactFlow>
+          )}
         </main>
         <Inspector
           ir={state.ir}

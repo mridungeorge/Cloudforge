@@ -174,8 +174,12 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 160 | Briefs can be uploaded as .txt, .md or .csv; the browser reads the text into the brief box (200,000 characters at most). PDF and Word files are not parsed | Parsing either needs a new dependency; saving as text first is one step for the user. |
 | 161 | The compliance control map is its own catalog file (`compliance/controls.yaml`): framework ids match `requirements.compliance`, and each review rule lists the controls it helps with. Findings carry them; the blueprint's review section lists them only for the frameworks the project names, says the design is not thereby compliant, and names any framework without a map. ISO/IEC 27001:2022 tags use Annex A numbers, SOC 2 the trust services criteria, PCI DSS v4.0 the requirement numbers, Essential Eight the strategy, the Privacy Act the APP or Part, and the ISM the guideline name rather than control numbers | The brief refreshes the map twice a year on its own cadence. Control numbers the research worker has not checked against the publication are not guessed. |
 | 162 | The architect's cost, availability and compare tools answer for every cloud the engines price (AWS and Azure). Google Cloud answers `available: false` with the reason, and the tool schema is unchanged | The engines already covered Azure; only the agent was still limited to AWS. |
+| 163 | A 3D view beside the 2D canvas, with three, @react-three/fiber and @react-three/drei (owner approved). It reuses the canvas positions (containment goes up), colours blocks by the worst finding, shares the Inspector, and is read-only with no palette. Labels are canvas textures, not HTML overlays or web fonts (the overlays broke on switching back to 2D). A component list gives keyboard access and works without WebGL. The owner's reference page could not be read (HTTP 403), so the look is ours | One design, one way to edit it; no second layout engine. Availability zones are not drawn: the design does not place components in zones. |
 
 ## Open questions
+
+- The 3D view was built without seeing the reference page (HTTP 403). Send screenshots
+  or the page's HTML to match its look.
 
 - The compliance control map (`packages/catalog/compliance/controls.yaml`) was written without
   fetching the publications. Check it against the current Essential Eight, ISM, APPs, ISO/IEC 27001:2022
