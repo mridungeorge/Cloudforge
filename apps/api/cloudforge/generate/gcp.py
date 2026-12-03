@@ -50,12 +50,7 @@ SUPPORTED = {
     "workload_identity",
     "vm_single",
     "kubernetes",
-}
-# Kinds left out on purpose, with the reason given to the user.
-REFUSED = {
-    "static_site": (
-        "a Cloud Storage website needs a public bucket, which the Google Cloud policy forbids"
-    ),
+    "static_site",
 }
 PROVIDERS = {
     "google": ("hashicorp/google", "~> 8.0"),
@@ -81,6 +76,7 @@ MAP_NAMES = {
     "database": ["sql_databases", "sql_access", "caches"],
     "compute": ["functions", "invokers", "services", "vm_groups", "vms", "clusters"],
     "edge": ["apis", "load_balancers", "dns_zones"],
+    "site": ["static_sites"],
 }
 # The runtime, the files of a placeholder that answers 503 until real code is published.
 RUNTIMES = {
@@ -127,6 +123,7 @@ KIND_SERVICES = {
     "load_balancer_http": ("compute.googleapis.com",),
     "container_service": ("run.googleapis.com",),
     "vm_group": ("compute.googleapis.com",),
+    "static_site": ("compute.googleapis.com", "storage.googleapis.com"),
     "vm_single": ("compute.googleapis.com", "iap.googleapis.com"),
     "kubernetes": ("compute.googleapis.com", "container.googleapis.com"),
     "sql_database": (
@@ -384,9 +381,6 @@ def _provider(name: str) -> str:
 def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     """Return every file of the project, keyed by path. Deterministic for a given input."""
     d = Design(ir, catalog)
-    for node in ir.nodes:
-        if reason := REFUSED.get(node.kind):
-            raise GenerationError(f"{node.id}: not built for Google Cloud, because {reason}")
     missing = [f"{n.id} ({n.kind})" for n in ir.nodes if n.kind not in SUPPORTED]
     if missing:
         raise GenerationError(f"not built for Google Cloud yet: {', '.join(missing)}")
@@ -409,6 +403,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     platform.balancers(d, maps, gaps)
     platform.single_machines(d, maps, region)
     platform.clusters(d, maps, region, gaps)
+    platform.static_sites(d, maps, gaps)
     _edge(d, maps, gaps)
 
     def present(*names: str) -> bool:
@@ -422,6 +417,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     machines = list(maps["vm_groups"].values)
     vms = list(maps["vms"].values)
     clusters = list(maps["clusters"].values)
+    sites = list(maps["static_sites"].values)
     has_compute = has_functions or bool(services or machines or vms or clusters)
     has_apis = present("apis")
     balancers = list(maps["load_balancers"].values)
@@ -435,6 +431,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             ("database", has_database),
             ("compute", has_compute),
             ("edge", has_edge),
+            ("site", bool(sites)),
             ("observability", True),
         )
         if here
@@ -493,6 +490,11 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             )
         else:
             require("domain_name", "Host name users visit.", "www.example.com", "www.example.com")
+    if sites:
+        variables.append(variable("site_domains", "map(string)", "Host name of each static site."))
+        domains = {s: f"{platform.tag(s)}.example.com" for s in sites}
+        tfvars.append(f"site_domains = {to_hcl(domains)}")
+        mock_vars["site_domains"] = domains
     if obs is None:
         require("alert_email", "Address for alerts.", "ops@example.com", "a@b.co")
     if budget:
@@ -630,6 +632,14 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
             }
         calls.append(module_call("edge", edge_args | local(*MAP_NAMES["edge"])))
 
+    if sites:
+        site_args = regional | {
+            "suffix": suffix,
+            "project_number": Expr("module.security.project_number"),
+            "site_domains": Expr("var.site_domains"),
+        }
+        calls.append(module_call("site", site_args | local(*MAP_NAMES["site"])))
+
     observe: dict[str, Any] = base | {
         "project_id": project,
         "project_number": Expr("module.security.project_number"),
@@ -661,6 +671,11 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         outputs.append(
             output("function_names", "Publish code to these.", "module.compute.function_names")
         )
+    if sites:
+        addresses = "module.site.site_addresses"
+        outputs.append(output("site_addresses", "Point each site's DNS here.", addresses))
+        buckets = "module.site.site_buckets"
+        outputs.append(output("site_buckets", "Upload each site's files here.", buckets))
     if clusters:
         names = "module.compute.cluster_names"
         outputs.append(output("cluster_names", "GKE clusters.", names))
@@ -749,6 +764,7 @@ def _tests(maps: dict[str, Map], mock_vars: dict[str, Any], has_beta: bool) -> s
         ("vm_groups", "module.compute.instance_groups", "instance groups"),
         ("vms", "module.compute.vm_names", "virtual machines"),
         ("clusters", "module.compute.cluster_names", "clusters"),
+        ("static_sites", "module.site.site_buckets", "static sites"),
         ("tables", "module.data.table_names", "databases"),
         ("queues", "module.data.queue_subscriptions", "queues"),
         ("topics", "module.data.topic_ids", "topics"),

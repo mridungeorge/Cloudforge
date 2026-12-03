@@ -2,19 +2,12 @@
 
 Researched 2026-12-04. Nothing here has been built or loaded into the catalog yet.
 
-## Static sites on Google Cloud: no longer blocked
+## Static sites on Google Cloud: built, not applied
 
-Cloud CDN can serve a **private** bucket to anonymous visitors, with no signed URLs
-([private bucket access](https://docs.cloud.google.com/cdn/docs/configure-private-bucket-access),
-[setup](https://docs.cloud.google.com/cdn/docs/setting-up-cdn-with-bucket)). This fits
-`policies/gcp.rego`, which forbids public buckets.
-
-- Grant only `roles/storage.objectViewer` to
-  `service-PROJECT_NUMBER@https-lb.iam.gserviceaccount.com`.
-- That account exists only after the project has a backend bucket, so the grant must depend on it.
-- Global external Application Load Balancer; the setup page uses the "force cache all" cache mode.
-- The pages read do not say whether the feature is generally available or in preview, or how it
-  interacts with public access prevention. Check both with a real plan and apply.
+Built with [private bucket access](https://docs.cloud.google.com/cdn/docs/configure-private-bucket-access),
+so the bucket stays private. Only mocked plans have run. The pages read do not say whether the
+feature is generally available, or confirm it with public access prevention enforced: check both
+with a real apply.
 
 ## Log agent on AWS
 

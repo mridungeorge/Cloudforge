@@ -184,12 +184,12 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 170 | The `research_extract` eval has 10 made-up pages, not the 30 saved provider pages the brief asks for | Real pages need fetching and hand labelling; `evals/research/README.md` says how to add them. |
 | 171 | Fargate, Lambda duration and Container Apps commitment columns use savings plan rates (AWS Compute Savings Plans, No Upfront; Azure savings plan for compute). Azure Functions stays on demand: its feed gives a zero unit price beside a non-zero retail price. Replaces the last sentence of decision 34 | Without these, containers and functions showed no saving for committing. |
 | 172 | A daily workflow proposes price and currency-rate changes as one pull request on `bot/prices` (force-updated, that branch only), after the tests and golden checks, with a patch version bump; it proposes when a price changed or the committed ones are over 4 days old, and flags removed prices and moves of 20% or more. It replaces the separate weekly refresh and daily change check | Prices stay under 8 days old (NFR-09) and the rate under 5 when merged promptly, and a person approves every figure that reaches users. |
+| 173 | Google Cloud `static_site` is a private bucket (public access prevention enforced) behind a global load balancer and Cloud CDN, readable only by the load balancer's service account, in its own `site` module. Replaces the refusal in decision 166 | Documented private bucket access meets the no-public-bucket policy; it has only been planned with mocks. |
 
 ## Open questions
 
-- Static sites on Google Cloud: allow a public bucket for site files (an exception in
-  `policies/gcp.rego`), serve them another way (Firebase Hosting, or a container), or leave them
-  refused?
+- Static sites on Google Cloud use Cloud CDN private bucket access. Confirm with a real apply
+  that it is generally available and works with public access prevention enforced.
 
 - Confirm that Azure Static Web Apps has no Australian region before using `static_site` where
   data residency matters.

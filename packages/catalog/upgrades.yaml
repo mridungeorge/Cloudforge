@@ -87,3 +87,7 @@
     - Commitment totals for Fargate, Lambda duration and Container Apps use savings plan rates.
     - Price books refreshed; no existing price changed.
   action: None. Compare commitment totals with earlier estimates.
+- version: 0.27.0
+  notes:
+    - Google Cloud static sites, as a private bucket served through Cloud CDN.
+  action: None unless the design has a static site; those were refused before.

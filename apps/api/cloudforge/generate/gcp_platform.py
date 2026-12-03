@@ -326,3 +326,14 @@ def clusters(d: Design, maps: dict[str, Map], region: str, gaps: list[str]) -> N
             "Workload Identity."
         )
         gaps.append(f"`{node.id}` has a private control plane. Reach it from inside the network.")
+
+
+def static_sites(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
+    for node in d.of("static_site"):
+        maps["static_sites"].add(node.id, {"index_document": d.props(node)["index_document"]})
+        gaps.append(
+            f"`{node.id}` is a private Cloud Storage bucket served through Cloud CDN. Anything "
+            "you upload can be read by any visitor through the site's address, so put only site "
+            "files in it, with your own pipeline. Check that private bucket access is generally "
+            "available to your project before relying on it."
+        )

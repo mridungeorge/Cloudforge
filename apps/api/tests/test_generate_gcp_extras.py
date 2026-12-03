@@ -1,4 +1,4 @@
-"""Single VM and Kubernetes on Google Cloud; why a static site is refused (FR-13)."""
+"""Single VM, Kubernetes and static site on Google Cloud (FR-13)."""
 
 import re
 from pathlib import Path
@@ -24,7 +24,7 @@ def files(catalog: Catalog) -> dict[str, str]:
 
 
 def test_each_node_is_built_and_traceable(files: dict[str, str]) -> None:
-    for node in ("box", "cluster"):
+    for node in ("box", "cluster", "site"):
         assert f"# ir node: {node}" in files[LOCALS]
     compute = files["infra/modules/compute/main.tf"]
     assert 'resource "google_compute_instance" "this"' in compute
@@ -33,7 +33,7 @@ def test_each_node_is_built_and_traceable(files: dict[str, str]) -> None:
 
 def test_the_plan_counts_the_new_resources(files: dict[str, str]) -> None:
     plan = files["infra/envs/dev/tests/plan.tftest.hcl"]
-    for label in ("virtual machines", "clusters"):
+    for label in ("virtual machines", "clusters", "static sites"):
         assert label in plan
 
 
@@ -66,8 +66,18 @@ def test_a_cluster_needs_nat_egress(catalog: Catalog) -> None:
         generate(ArchitectureIR.model_validate(data), catalog)
 
 
-def test_a_static_site_is_refused_with_the_reason(catalog: Catalog) -> None:
+def test_the_site_bucket_is_private_and_only_the_balancer_reads_it(files: dict[str, str]) -> None:
+    site = files["infra/modules/site/main.tf"]
+    assert 'public_access_prevention    = "enforced"' in site
+    assert "@https-lb.iam.gserviceaccount.com" in site
+    assert "roles/storage.objectViewer" in site and "FORCE_CACHE_ALL" in site
+    assert "allUsers" not in "\n".join(files.values())
+    assert "`site`" in files["infra/README.md"]
+
+
+def test_only_designs_with_a_site_get_the_site_module(catalog: Catalog) -> None:
     data = design().model_dump(by_alias=True, mode="json")
-    data["nodes"].append({"id": "site", "kind": "static_site", "name": "Site"})
-    with pytest.raises(GenerationError, match="public bucket"):
-        generate(ArchitectureIR.model_validate(data), catalog)
+    data["nodes"] = [n for n in data["nodes"] if n["id"] != "site"]
+    data["edges"] = [e for e in data["edges"] if e["to"] != "site"]
+    found = generate(ArchitectureIR.model_validate(data), catalog)
+    assert not any(path.startswith("infra/modules/site/") for path in found)
