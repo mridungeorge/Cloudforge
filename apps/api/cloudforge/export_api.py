@@ -65,6 +65,7 @@ class _Job:
     project_id: str
     files: dict[str, str] = field(default_factory=dict)
     node_ids: set[str] = field(default_factory=set)
+    suppressed: list[str] = field(default_factory=list)  # check ids the design accepts
 
 
 _jobs: "OrderedDict[str, _Job]" = OrderedDict()
@@ -156,7 +157,8 @@ def start_export(
         status = ExportStatus(
             id=uuid.uuid4().hex, version=project.version, cloud=cloud, status="running"
         )
-        job = _Job(status, project_id, files, {n.id for n in project.ir.nodes})
+        accepted = [s.check for s in project.ir.suppressions]
+        job = _Job(status, project_id, files, {n.id for n in project.ir.nodes}, accepted)
         _jobs[job.status.id] = job
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)
@@ -175,6 +177,7 @@ def bundle_files(job: _Job) -> dict[str, str]:
         "this bundle has not been applied to a cloud account.",
         "",
         *(f"{s.name}: passed" for s in job.status.steps),
+        *(f"suppressed {check}" for check in job.suppressed),
     ]
     return job.files | {"VALIDATION.txt": "\n".join(report) + "\n"}
 

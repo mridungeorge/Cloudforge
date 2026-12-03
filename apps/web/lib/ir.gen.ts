@@ -109,6 +109,12 @@ export type Alternatives = string[];
  * @maxItems 500
  */
 export type Decisions = Decision[];
+export type Check = string;
+export type Reason = string;
+/**
+ * @maxItems 50
+ */
+export type Suppressions = Suppression[];
 
 export interface ArchitectureIR {
   schema_version: SchemaVersion;
@@ -118,6 +124,7 @@ export interface ArchitectureIR {
   nodes?: Nodes;
   edges?: Edges;
   decisions?: Decisions;
+  suppressions?: Suppressions;
 }
 export interface Project {
   name: Name;
@@ -191,4 +198,8 @@ export interface Decision {
   choice: Choice;
   why: Why;
   alternatives?: Alternatives;
+}
+export interface Suppression {
+  check: Check;
+  reason: Reason;
 }

@@ -12,6 +12,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    StringConstraints,
     WithJsonSchema,
 )
 
@@ -126,6 +127,17 @@ class Decision(_Model):
     alternatives: list[Text] = Field(default_factory=list)
 
 
+# A Checkov or Trivy check id, and why this design accepts it (brief section 12).
+_CHECK = r"^(CKV2?_[A-Z]+_[0-9]+|(AVD-)?(AWS|AZU|GCP)-[0-9]+)$"
+CheckId = Annotated[str, Field(pattern=_CHECK, max_length=40)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=500)]
+
+
+class Suppression(_Model):
+    check: CheckId
+    reason: Reason
+
+
 class ArchitectureIR(_Model):
     schema_version: Literal["1.0"]
     project: Project
@@ -134,3 +146,4 @@ class ArchitectureIR(_Model):
     nodes: list[Node] = Field(default_factory=list, max_length=1000)
     edges: list[Edge] = Field(default_factory=list, max_length=5000)
     decisions: list[Decision] = Field(default_factory=list, max_length=500)
+    suppressions: list[Suppression] = Field(default_factory=list, max_length=50)

@@ -14,6 +14,7 @@ from cloudforge.availability.engine import Availability
 from cloudforge.blueprint.archify import Diagram
 from cloudforge.catalog.loader import Catalog
 from cloudforge.engines_api import CLOUDS, price_book
+from cloudforge.generate.suppress import one_line
 from cloudforge.ir.models import INTERNET, ArchitectureIR
 from cloudforge.lab_evidence import Evidence, describe
 from cloudforge.pricing.engine import Estimate
@@ -170,6 +171,9 @@ def _review(ir: ArchitectureIR, review: Review, unchecked: str | None, catalog: 
     accepted = [d for d in ir.decisions if d.topic.lower().startswith(ACCEPTED_RISK)]
     section.p("Accepted risks:" if accepted else "No risks have been accepted.")
     section.items([f"{d.topic}: {d.why}" for d in accepted])
+    if ir.suppressions:
+        section.p("Suppressed security checks, each with its written reason:")
+        section.items([f"{s.check}: {one_line(s.reason)}" for s in ir.suppressions])
     _compliance(ir, review, catalog, section)
     return section
 

@@ -9,12 +9,15 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import (
     ArchitectureIR,
+    CheckId,
     Decision,
     Edge,
     Id,
     Node,
     Placement,
+    Reason,
     Requirements,
+    Suppression,
     Text,
 )
 from cloudforge.ir.validate import Issue, validate_graph
@@ -93,6 +96,17 @@ class RecordDecision(_Op):
     alternatives: list[Text] = Field(default_factory=list)
 
 
+class SuppressCheck(_Op):
+    op: Literal["suppress_check"]
+    check: CheckId
+    reason: Reason
+
+
+class UnsuppressCheck(_Op):
+    op: Literal["unsuppress_check"]
+    check: CheckId
+
+
 Op = Annotated[
     AddNode
     | UpdateNode
@@ -101,7 +115,9 @@ Op = Annotated[
     | Disconnect
     | SetRequirements
     | SetPlacement
-    | RecordDecision,
+    | RecordDecision
+    | SuppressCheck
+    | UnsuppressCheck,
     Field(discriminator="op"),
 ]
 OpList: TypeAdapter[list[Op]] = TypeAdapter(list[Op])
@@ -162,6 +178,14 @@ def _apply(ir: ArchitectureIR, op: Op) -> None:
         case RecordDecision():
             decision_id = _free_id("d", {d.id for d in ir.decisions}, separator="")
             ir.decisions.append(Decision(id=decision_id, **op.model_dump(exclude={"op"})))
+        case SuppressCheck():
+            ir.suppressions = [s for s in ir.suppressions if s.check != op.check]
+            ir.suppressions.append(Suppression(check=op.check, reason=op.reason))
+        case UnsuppressCheck():
+            rest = [s for s in ir.suppressions if s.check != op.check]
+            if len(rest) == len(ir.suppressions):
+                raise _fail("unknown_suppression", f"{op.check} is not suppressed")
+            ir.suppressions = rest
 
 
 def apply_ops(ir: ArchitectureIR, ops: Sequence[Op], catalog: Catalog) -> ArchitectureIR:

@@ -38,6 +38,7 @@ import { ChatPanel } from "./ChatPanel";
 import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { LabEvidence } from "./LabEvidence";
+import { Suppressions } from "./Suppressions";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
@@ -79,6 +80,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [simulating, setSimulating] = useState(false);
   const [labbing, setLabbing] = useState(false);
   const [spatial, setSpatial] = useState(false);
+  const [suppressing, setSuppressing] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
@@ -400,6 +402,13 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={labbing} onClick={() => setLabbing(!labbing)}>
             Lab evidence
           </button>
+          <button
+            className="btn"
+            aria-pressed={suppressing}
+            onClick={() => setSuppressing(!suppressing)}
+          >
+            Suppressions
+          </button>
           <button className="btn" aria-pressed={spatial} onClick={() => setSpatial(!spatial)}>
             3D view
           </button>
@@ -467,6 +476,9 @@ function Canvas({ projectId }: { projectId: string }) {
           }
           onClose={() => setBrowsing(false)}
         />
+      )}
+      {suppressing && (
+        <Suppressions ir={state.ir} onOps={(ops) => edit(ops)} onClose={() => setSuppressing(false)} />
       )}
       {labbing && <LabEvidence projectId={projectId} onClose={() => setLabbing(false)} />}
       {simulating && (

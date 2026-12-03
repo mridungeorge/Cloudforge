@@ -460,6 +460,29 @@
       },
       "title": "Requirements",
       "type": "object"
+    },
+    "Suppression": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "maxLength": 40,
+          "pattern": "^(CKV2?_[A-Z]+_[0-9]+|(AVD-)?(AWS|AZU|GCP)-[0-9]+)$",
+          "title": "Check",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 20,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "reason"
+      ],
+      "title": "Suppression",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -500,6 +523,14 @@
       },
       "maxItems": 500,
       "title": "Decisions",
+      "type": "array"
+    },
+    "suppressions": {
+      "items": {
+        "$ref": "#/$defs/Suppression"
+      },
+      "maxItems": 50,
+      "title": "Suppressions",
       "type": "array"
     }
   },
