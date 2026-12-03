@@ -1,0 +1,607 @@
+==> infra/envs/prod/main.tf
+module "security" {
+  source = "../../modules/security"
+
+  name             = var.name
+  region           = var.region
+  project_id       = var.project_id
+  services         = local.services
+  audited_services = local.audited_services
+  workloads        = local.workloads
+  secrets          = local.secrets
+  secret_access    = local.secret_access
+}
+
+module "data" {
+  source = "../../modules/data"
+
+  name           = var.name
+  region         = var.region
+  project_id     = var.project_id
+  project_number = module.security.project_number
+  protect        = true
+  members        = module.security.members
+  tables         = local.tables
+  table_access   = local.table_access
+  queues         = local.queues
+  publishers     = local.publishers
+  consumers      = local.consumers
+}
+
+module "compute" {
+  source = "../../modules/compute"
+
+  name             = var.name
+  region           = var.region
+  project_id       = var.project_id
+  suffix           = module.security.suffix
+  service_accounts = module.security.service_accounts
+  members          = module.security.members
+  functions        = local.functions
+  invokers         = local.invokers
+}
+
+module "edge" {
+  source = "../../modules/edge"
+
+  name                    = var.name
+  gateway_region          = var.gateway_region
+  api_audience            = var.api_audience
+  gateway_service_account = module.security.service_accounts["gateway"]
+  function_urls           = module.compute.function_urls
+  apis                    = local.apis
+}
+
+module "observability" {
+  source = "../../modules/observability"
+
+  name                      = var.name
+  project_id                = var.project_id
+  project_number            = module.security.project_number
+  log_retention_days        = 365
+  alert_email               = var.alert_email
+  services                  = module.compute.function_names
+  dead_letter_subscriptions = module.data.dead_letter_subscriptions
+}
+
+==> infra/envs/prod/locals.tf
+locals {
+  labels = {
+    project     = "orders-api"
+    environment = var.environment
+    owner       = var.owner
+    cost_center = var.cost_center
+    managed_by  = "terraform"
+  }
+
+  services = [
+    "apigateway.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "cloudfunctions.googleapis.com",
+    "firestore.googleapis.com",
+    "iam.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "pubsub.googleapis.com",
+    "run.googleapis.com",
+    "secretmanager.googleapis.com",
+    "servicecontrol.googleapis.com",
+    "servicemanagement.googleapis.com",
+    "storage.googleapis.com",
+  ]
+  audited_services = ["datastore.googleapis.com", "pubsub.googleapis.com", "secretmanager.googleapis.com"]
+
+  workloads = {
+    # ir node: handler (identity)
+    handler = {
+      kind = "function"
+    }
+    # ir node: worker (identity)
+    worker = {
+      kind = "function"
+    }
+    # identity Pub/Sub calls functions with
+    queue_invoker = {
+      kind = "caller"
+    }
+    # identity the API gateway calls with
+    gateway = {
+      kind = "caller"
+    }
+  }
+
+  secrets = {
+    # ir node: config
+    config = {
+      recovery_window_days = 30
+    }
+  }
+
+  secret_access = {
+    # ir edge: handler -> config
+    "handler.config" = {
+      secret   = "config"
+      workload = "handler"
+    }
+  }
+
+  tables = {
+    # ir node: orders
+    orders = {
+      point_in_time_recovery = true
+      backup_retention_days  = 35
+    }
+  }
+
+  table_access = {
+    # ir edge: handler -> orders
+    "handler.orders" = {
+      table    = "orders"
+      workload = "handler"
+    }
+    # ir edge: worker -> orders
+    "worker.orders" = {
+      table    = "orders"
+      workload = "worker"
+    }
+  }
+
+  queues = {
+    # ir node: jobs
+    jobs = {
+      ack_deadline_seconds  = 180
+      max_delivery_attempts = 5
+    }
+  }
+
+  publishers = {
+    # ir edge: handler -> jobs
+    "handler.jobs" = {
+      queue    = "jobs"
+      workload = "handler"
+    }
+  }
+
+  consumers = {
+    # ir edge: jobs -> worker
+    jobs = {
+      url     = module.compute.function_urls["worker"]
+      invoker = module.security.service_accounts["queue_invoker"]
+    }
+  }
+
+  functions = {
+    # ir node: handler
+    handler = {
+      runtime = "python312"
+      source_files = {
+        "main.py"          = "import functions_framework\n\n\n@functions_framework.http\ndef handler(request):\n    return (\"not deployed yet\", 503)\n"
+        "requirements.txt" = "functions-framework\n"
+      }
+      memory_mb       = 512
+      timeout_seconds = 30
+      public          = true
+      settings = {
+        CLOUDFORGE_NODE           = "handler"
+        FIRESTORE_DATABASE_ORDERS = module.data.table_names["orders"]
+        TOPIC_JOBS                = module.data.queue_topics["jobs"]
+        SECRET_CONFIG             = module.security.secret_ids["config"]
+      }
+    }
+    # ir node: worker
+    worker = {
+      runtime = "nodejs22"
+      source_files = {
+        "index.js"     = "exports.handler = (req, res) => res.status(503).send('not deployed');\n"
+        "package.json" = "{\"main\": \"index.js\"}\n"
+      }
+      memory_mb       = 512
+      timeout_seconds = 30
+      public          = false
+      settings = {
+        CLOUDFORGE_NODE           = "worker"
+        FIRESTORE_DATABASE_ORDERS = module.data.table_names["orders"]
+      }
+    }
+  }
+
+  invokers = {
+    # ir edge: jobs -> worker
+    "jobs.worker" = {
+      function = "worker"
+      caller   = "queue_invoker"
+    }
+    # ir edge: api -> handler
+    "api.handler" = {
+      function = "handler"
+      caller   = "gateway"
+    }
+  }
+
+  apis = {
+    # ir node: api
+    api = {
+      require_auth = true
+      routes = {
+        handler = "/"
+      }
+    }
+  }
+
+  # ir node: backups
+  # Sets the backup settings of: orders
+
+  # ir node: api is defined in apis above.
+}
+
+==> infra/envs/prod/variables.tf
+variable "name" {
+  type        = string
+  description = "Prefix for every resource name."
+  default     = "orders-api-prod"
+}
+
+variable "environment" {
+  type        = string
+  description = "Environment name."
+  default     = "prod"
+}
+
+variable "region" {
+  type        = string
+  description = "Google Cloud region for the deployment."
+  default     = "australia-southeast1"
+}
+
+variable "owner" {
+  type        = string
+  description = "Owner label."
+  default     = "team-y"
+}
+
+variable "cost_center" {
+  type        = string
+  description = "Cost centre label."
+  default     = "unassigned"
+}
+
+variable "project_id" {
+  type        = string
+  description = "Project to deploy into."
+}
+
+variable "gateway_region" {
+  type        = string
+  description = "Region of the API gateway."
+  default     = "australia-southeast1"
+}
+
+variable "api_audience" {
+  type        = string
+  description = "Audience that callers' Google ID tokens must carry."
+}
+
+variable "alert_email" {
+  type        = string
+  description = "Address for alerts."
+}
+
+==> infra/envs/prod/outputs.tf
+output "project_id" {
+  description = "Everything is in this project."
+  value       = var.project_id
+}
+
+output "function_names" {
+  description = "Publish code to these."
+  value       = module.compute.function_names
+}
+
+output "api_endpoints" {
+  description = "API host names."
+  value       = module.edge.api_endpoints
+}
+
+==> infra/envs/prod/providers.tf
+provider "google" {
+  project        = var.project_id
+  region         = var.region
+  default_labels = local.labels
+}
+
+provider "google-beta" {
+  project        = var.project_id
+  region         = var.region
+  default_labels = local.labels
+}
+
+==> infra/envs/prod/versions.tf
+terraform {
+  required_version = ">= 1.11.0, < 2.0.0"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 8.0"
+    }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = "~> 8.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.0"
+    }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
+    }
+  }
+}
+
+==> infra/envs/prod/backend.tf
+# Supply the bucket from the bootstrap output:
+#   terraform init -backend-config="bucket=NAME"
+terraform {
+  backend "gcs" {
+    prefix = "orders-api-prod/terraform"
+  }
+}
+
+==> infra/envs/prod/terraform.tfvars.example
+name   = "orders-api-prod"
+region = "australia-southeast1"
+project_id = "PROJECT_ID"
+api_audience = "https://api.example.com"
+alert_email = "ops@example.com"
+
+==> infra/envs/prod/tests/plan.tftest.hcl
+mock_provider "google" {
+  mock_data "google_project" {
+    defaults = {
+      project_id = "example-project"
+      number     = "123456789012"
+    }
+  }
+}
+
+mock_provider "google-beta" {}
+
+mock_provider "random" {}
+
+run "plan_matches_design" {
+  command = plan
+
+  variables {
+    project_id   = "example-project"
+    api_audience = "https://api.example.com"
+    alert_email  = "a@b.co"
+  }
+
+  assert {
+    condition     = length(module.compute.function_names) == 2
+    error_message = "expected 2 functions"
+  }
+
+  assert {
+    condition     = length(module.data.table_names) == 1
+    error_message = "expected 1 databases"
+  }
+
+  assert {
+    condition     = length(module.data.queue_topics) == 1
+    error_message = "expected 1 queues"
+  }
+
+  assert {
+    condition     = length(module.security.secret_ids) == 1
+    error_message = "expected 1 secrets"
+  }
+
+  assert {
+    condition     = length(module.security.service_accounts) == 4
+    error_message = "expected 4 identities"
+  }
+
+  assert {
+    condition     = length(module.edge.api_endpoints) == 1
+    error_message = "expected 1 APIs"
+  }
+}
+
+==> infra/modules/security/main.tf
+
+==> infra/modules/security/outputs.tf
+
+==> infra/modules/security/variables.tf
+
+==> infra/modules/security/versions.tf
+
+==> infra/modules/data/main.tf
+
+==> infra/modules/data/outputs.tf
+
+==> infra/modules/data/variables.tf
+
+==> infra/modules/data/versions.tf
+
+==> infra/modules/compute/main.tf
+
+==> infra/modules/compute/outputs.tf
+
+==> infra/modules/compute/variables.tf
+
+==> infra/modules/compute/versions.tf
+
+==> infra/modules/edge/main.tf
+
+==> infra/modules/edge/outputs.tf
+
+==> infra/modules/edge/variables.tf
+
+==> infra/modules/edge/versions.tf
+
+==> infra/modules/observability/main.tf
+
+==> infra/modules/observability/variables.tf
+
+==> infra/modules/observability/versions.tf
+
+==> infra/bootstrap/main.tf
+variable "project_id" {
+  type        = string
+  description = "Project to deploy into."
+}
+
+variable "name" {
+  type        = string
+  description = "Prefix for the state bucket."
+}
+
+variable "region" {
+  type        = string
+  description = "Region the state is stored in."
+}
+
+terraform {
+  required_version = ">= 1.11.0, < 2.0.0"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 8.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+# Bucket names are global. One stable suffix keeps this one unique.
+resource "random_string" "suffix" {
+  length  = 6
+  upper   = false
+  special = false
+}
+
+#trivy:ignore:AVD-GCP-0066 Encrypted with Google-managed keys.
+resource "google_storage_bucket" "state" {
+  #checkov:skip=CKV_GCP_62:Access to state is recorded in the project's audit logs.
+  name                        = "${var.name}-tfstate-${random_string.suffix.result}"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+
+  versioning {
+    enabled = true
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+output "state_bucket" {
+  description = "Pass to terraform init as -backend-config=bucket=NAME."
+  value       = google_storage_bucket.state.name
+}
+
+==> infra/README.md
+# Infrastructure (Google Cloud)
+
+Generated by CloudForge from catalog 0.9.0.
+Region `australia-southeast1`, environment `prod`, name prefix `orders-api-prod`.
+
+## Gaps compared with the design
+
+- `orders`: Firestore has no partition key setting, so `id` is not applied. Use it as the document id.
+- `api`: no rate limit is applied. The design asks for 100 requests a second; API Gateway needs quotas and API keys for that.
+
+## Apply
+
+1. `cd bootstrap && terraform init && terraform apply` creates the state bucket (once).
+2. `cd ../envs/prod && cp terraform.tfvars.example terraform.tfvars`, then fill it in.
+3. `terraform init -backend-config="bucket=NAME"`.
+4. `terraform plan -out tfplan`, review it, then `terraform apply tfplan`.
+
+The account running this needs rights to enable APIs and to grant roles in the project.
+The first apply enables APIs; if a resource fails because an API is still starting, apply again.
+
+## Destroy
+
+In `prod`, databases have delete protection. Remove it deliberately before `terraform destroy`.
+
+## Assumptions
+
+- Encryption at rest uses Google-managed keys.
+- Functions are created with placeholder code that answers 503; publish code from your delivery
+  pipeline. Each function runs at most 40 instances.
+- Secret values are added outside Terraform.
+- Runtime versions, queue limits and backup limits were not checked against Google's
+  documentation when this generator was built. `terraform plan` and the first apply are the check.
+
+## Cost and availability
+
+Not included. Google Cloud prices and SLA figures are not loaded, so treat this project as
+unpriced and without an availability estimate.
+
+==> infra/.tflint.hcl
+plugin "terraform" {
+  enabled = true
+  preset  = "recommended"
+}
+
+plugin "google" {
+  enabled = true
+  version = "0.41.0"
+  source  = "github.com/terraform-linters/tflint-ruleset-google"
+}
+
+==> infra/.checkov.yaml
+framework:
+  - terraform
+compact: true
+quiet: true
+
+==> infra/.pre-commit-config.yaml
+repos:
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -recursive
+        language: system
+        pass_filenames: false
+
+==> infra/.gitignore
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+terraform.tfvars
+
+==> infra/.github/workflows/terraform.yml
+name: terraform
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform -chdir=envs/prod init -backend=false
+      - run: terraform -chdir=envs/prod validate
+      - run: terraform -chdir=envs/prod test
+  # Add a plan job once the repository has short-lived cloud credentials through OIDC.

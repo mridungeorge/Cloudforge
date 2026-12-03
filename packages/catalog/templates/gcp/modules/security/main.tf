@@ -1,0 +1,75 @@
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+# Several names are global or must be unique in a project. One stable suffix keeps them apart.
+resource "random_string" "suffix" {
+  length  = 6
+  upper   = false
+  special = false
+}
+
+resource "google_project_service" "this" {
+  for_each = var.services
+
+  service            = each.value
+  disable_on_destroy = false
+}
+
+# One service account per workload. No keys are ever created.
+resource "google_service_account" "this" {
+  for_each = var.workloads
+
+  account_id   = "${trim(substr(replace(each.key, "_", "-"), 0, 22), "-")}-${random_string.suffix.result}"
+  display_name = "${var.name} ${each.key}"
+
+  depends_on = [google_project_service.this]
+}
+
+# Values are added outside Terraform so they never reach state.
+resource "google_secret_manager_secret" "this" {
+  #checkov:skip=CKV_GCP_141:Encrypted with Google-managed keys.
+  for_each = var.secrets
+
+  secret_id           = "${var.name}-${each.key}"
+  version_destroy_ttl = "${each.value.recovery_window_days * 86400}s"
+
+  # Keep the value in the chosen region.
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+
+  depends_on = [google_project_service.this]
+}
+
+resource "google_secret_manager_secret_iam_member" "accessor" {
+  for_each = var.secret_access
+
+  secret_id = google_secret_manager_secret.this[each.value.secret].id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.this[each.value.workload].member
+}
+
+# Record reads and writes of data, not only changes to resources.
+resource "google_project_iam_audit_config" "this" {
+  for_each = var.audited_services
+
+  project = var.project_id
+  service = each.value
+
+  audit_log_config {
+    log_type = "ADMIN_READ"
+  }
+
+  audit_log_config {
+    log_type = "DATA_READ"
+  }
+
+  audit_log_config {
+    log_type = "DATA_WRITE"
+  }
+}

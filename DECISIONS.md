@@ -77,6 +77,9 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 63 | A high-availability database standby and the second cache node are priced like the primary. No Microsoft page read confirms this, and each line says it is assumed. | Overstating is safer than understating. Check against the Azure calculator. |
 | 64 | The agent still estimates on AWS only; the lens, compare view and export cover AWS and Azure. Google Cloud shows as not available. | Changing tool schemas needs live evals, which need an API key. |
 | 65 | Official cloud icon sets are not bundled yet; the lens changes service names only. | Adding third-party assets and their terms needs the owner's approval. |
+| 66 | Google Cloud uses the `google-beta` provider for API Gateway only | Those resources are not in the stable provider. |
+| 67 | A queue on Google Cloud is a Pub/Sub topic that pushes to its one consumer; no Cloud Tasks | Simplest mapping that keeps dead-lettering. More than one consumer is refused. |
+| 68 | Google runtime ids, queue limits, the 98-day backup limit and the API gateway region were not checked against Google's documentation (web access was denied in the build session) | Terraform is checked against the provider schema and mocked plans only. Confirm before first apply. |
 
 ## Open questions
 

@@ -8,6 +8,14 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "5.15.0"
     }
+    google = {
+      source  = "hashicorp/google"
+      version = "8.12.0"
+    }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = "8.12.0"
+    }
     random = {
       source  = "hashicorp/random"
       version = "3.9.1"

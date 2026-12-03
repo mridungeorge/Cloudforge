@@ -1109,8 +1109,8 @@ In `prod`, stateful resources have `prevent_destroy`. Remove it deliberately bef
 
 ## Cost and availability
 
-Not included yet. Azure prices and SLA figures are not loaded, so treat this project as unpriced
-and without an availability estimate.
+The cost estimate and availability figure are shown in CloudForge with their sources. They are
+estimates, not a quote or a guarantee, and are not repeated in this folder.
 """
     tflint = f"""plugin "terraform" {{
   enabled = true

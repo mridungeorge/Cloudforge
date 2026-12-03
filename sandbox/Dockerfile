@@ -7,6 +7,7 @@ ARG TOFU=1.13.11
 ARG TFLINT=0.66.0
 ARG TFLINT_AWS=0.50.0
 ARG TFLINT_AZURERM=0.33.0
+ARG TFLINT_GOOGLE=0.41.0
 ARG TRIVY=0.77.0
 ARG CONFTEST=0.71.1
 ARG GITLEAKS=8.30.1
@@ -41,6 +42,12 @@ RUN set -eu; mkdir -p /tmp/dl /opt/tflint; cd /tmp/dl; \
     u=https://github.com/terraform-linters/tflint-ruleset-azurerm/releases/download/v${TFLINT_AZURERM}; \
     get $u/$f; get $u/checksums.txt; check $f checksums.txt; \
     d=/opt/tflint/github.com/terraform-linters/tflint-ruleset-azurerm/${TFLINT_AZURERM}; mkdir -p $d; \
+    unzip -q -o $f -d $d; rm checksums.txt; \
+    \
+    f=tflint-ruleset-google_linux_amd64.zip; \
+    u=https://github.com/terraform-linters/tflint-ruleset-google/releases/download/v${TFLINT_GOOGLE}; \
+    get $u/$f; get $u/checksums.txt; check $f checksums.txt; \
+    d=/opt/tflint/github.com/terraform-linters/tflint-ruleset-google/${TFLINT_GOOGLE}; mkdir -p $d; \
     unzip -q -o $f -d $d; rm checksums.txt; \
     \
     f=trivy_${TRIVY}_Linux-64bit.tar.gz; u=https://github.com/aquasecurity/trivy/releases/download/v${TRIVY}; \

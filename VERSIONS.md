@@ -29,7 +29,7 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.4.0 | `packages/catalog/VERSION` |
+| Catalog | 0.9.0 | `packages/catalog/VERSION` |
 
 ## Models (`config/llm.yaml`)
 
@@ -42,12 +42,12 @@ Not yet confirmed against the Models API: no credentials here.
 |------|---------|------|
 | Terraform | 1.17.3 | current line at build time; the brief names 1.16 |
 | OpenTofu | 1.13.11 | |
-| TFLint / aws / azurerm rulesets | 0.66.0 / 0.50.0 / 0.33.0 | |
+| TFLint / aws / azurerm / google rulesets | 0.66.0 / 0.50.0 / 0.33.0 / 0.41.0 | |
 | Checkov | 3.4.14 | |
 | Trivy | 0.77.0 | embedded checks only (no network in the sandbox) |
 | Conftest | 0.71.1 | |
 | Gitleaks | 8.30.1 | |
-| Providers aws / azurerm / random / archive | 6.74.0 / 5.15.0 / 3.9.1 / 2.8.1 | resolved from the mirror at build time |
+| Providers aws / azurerm / google / google-beta / random / archive | 6.74.0 / 5.15.0 / 8.12.0 / 8.12.0 / 3.9.1 / 2.8.1 | resolved from the mirror at build time |
 | Base image | `python:3.12-slim-bookworm` | tag only, not pinned by digest |
 
 Ansible is pinned in phase 6.
