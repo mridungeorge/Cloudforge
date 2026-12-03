@@ -22,6 +22,15 @@ test("switching clouds relabels the canvas and changes the figures", async ({ pa
   const balancer = page.locator('.react-flow__node[data-id="alb"]');
   const summary = page.getByTestId("summary");
   await expect(balancer).toContainText("Application Load Balancer");
+  // A design saved without positions is laid out, not stacked.
+  const first = (await balancer.boundingBox())!;
+  const second = (await page.locator('.react-flow__node[data-id="web"]').boundingBox())!;
+  expect(
+    first.x + first.width <= second.x ||
+      second.x + second.width <= first.x ||
+      first.y + first.height <= second.y ||
+      second.y + second.height <= first.y,
+  ).toBe(true);
   await expect(summary).toContainText("a month");
   const aws = await summary.innerText();
 

@@ -1,5 +1,8 @@
 """HTTP API."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Depends, FastAPI
@@ -12,9 +15,25 @@ from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.schema import ir_json_schema
 from cloudforge.ir.validate import Issue, validate_graph
+from cloudforge.llm.client import LLMClient, credentials_available
+from cloudforge.llm.config import load_config
 from cloudforge.projects import get_store, router
 
-app = FastAPI(title="CloudForge API", version="0.1.0")
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Report a model id in config/llm.yaml that does not exist before a user meets it."""
+    if credentials_available():
+        try:
+            LLMClient(load_config()).verify_models()
+        except Exception:  # chat will report its own errors; the rest of the app still works
+            log.exception("could not confirm the configured models")
+    yield
+
+
+app = FastAPI(title="CloudForge API", version="0.1.0", lifespan=lifespan)
 
 app.include_router(auth.router)
 app.include_router(router)

@@ -102,8 +102,15 @@ function Canvas({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     Promise.all([api.catalog(), api.getProject(projectId)]).then(
-      ([c, p]) => {
+      async ([c, p]) => {
         setCatalog(c);
+        // Place nodes that have no saved position, such as in a design made through the API.
+        // Shown only: it is saved with the next move, so a viewer can open it too.
+        if ((p.ir.nodes ?? []).some((n) => !p.layout[n.id])) {
+          const auto = await autoLayout(p.ir, new Map(c.kinds.map((k) => [k.kind, k])));
+          show({ ...p, layout: { ...auto, ...p.layout } });
+          return;
+        }
         show(p);
       },
       (e: Error) => setError(e.message),
