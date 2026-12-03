@@ -12,6 +12,7 @@ from langgraph.graph import END, START, StateGraph
 from cloudforge.agent.context import design_summary, system_blocks
 from cloudforge.agent.diff import changes
 from cloudforge.agent.guard import NumberGuard
+from cloudforge.agent.history import fit_history
 from cloudforge.agent.tools import Workspace, tool_definitions
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR
@@ -20,7 +21,6 @@ from cloudforge.llm.client import LLMClient, LLMError, Turn
 from cloudforge.llm.config import TaskName
 
 TASK: TaskName = "architect_turn"
-HISTORY_LIMIT = 40
 Emit = Callable[[dict[str, Any]], None]
 _FAILURES: dict[str, "Stopped"] = {
     "refusal": "refusal",
@@ -116,11 +116,7 @@ class _Turn:
         self.guard.allow(self.system[0]["text"])
         self.reply = _Reply(self.guard, emit)
 
-        self.messages: list[dict[str, Any]] = []
-        for author, text in history[-HISTORY_LIMIT:]:
-            if not self.messages and author != "user":
-                continue
-            self.messages.append({"role": author, "content": text})
+        self.messages: list[dict[str, Any]] = list(fit_history(history))
         self.messages.append(
             {
                 "role": "user",
