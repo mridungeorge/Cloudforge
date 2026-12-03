@@ -1,8 +1,8 @@
 # One serverless Cosmos DB account per table node, with Entra ID access only.
 resource "azurerm_cosmosdb_account" "this" {
   #checkov:skip=CKV_AZURE_140:False positive; local_authentication_enabled is false below.
-  #checkov:skip=CKV_AZURE_99:This design has no virtual network, so access is limited by Entra ID roles.
-  #checkov:skip=CKV_AZURE_101:This design has no virtual network, so access is limited by Entra ID roles.
+  #checkov:skip=CKV_AZURE_99:Public access is off when only workloads in the network reach it; otherwise Entra ID roles only.
+  #checkov:skip=CKV_AZURE_101:Public access is off when only workloads in the network reach it; otherwise Entra ID roles only.
   #checkov:skip=CKV_AZURE_100:Encrypted with Microsoft-managed keys.
   for_each = var.tables
 
@@ -13,6 +13,7 @@ resource "azurerm_cosmosdb_account" "this" {
   kind                               = "GlobalDocumentDB"
   local_authentication_enabled       = false
   access_key_metadata_writes_enabled = false
+  public_network_access_enabled      = !each.value.private
   minimal_tls_version                = "Tls12"
   automatic_failover_enabled         = true
   tags                               = var.tags
@@ -123,11 +124,11 @@ ephemeral "random_password" "sql" {
   special = false
 }
 
-#trivy:ignore:AVD-AZU-0013 Private endpoints are not built yet; Entra ID roles control access.
+#trivy:ignore:AVD-AZU-0013 Terraform writes the password through the vault's data plane; Entra ID roles control access.
 resource "azurerm_key_vault" "sql" {
-  #checkov:skip=CKV_AZURE_109:Private endpoints are not built yet; Entra ID roles control access.
-  #checkov:skip=CKV_AZURE_189:Private endpoints are not built yet; Entra ID roles control access.
-  #checkov:skip=CKV2_AZURE_32:Private endpoints are not built yet; Entra ID roles control access.
+  #checkov:skip=CKV_AZURE_109:Terraform writes the password through the vault's data plane; Entra ID roles control access.
+  #checkov:skip=CKV_AZURE_189:Terraform writes the password through the vault's data plane; Entra ID roles control access.
+  #checkov:skip=CKV2_AZURE_32:Terraform writes the password through the vault's data plane; Entra ID roles control access.
   for_each = var.sql_databases
 
   name                       = "kv-db-${substr(replace(each.key, "_", ""), 0, 9)}-${var.suffix}"
@@ -259,11 +260,11 @@ resource "azurerm_postgresql_flexible_server" "this" {
 }
 
 # Object storage: private containers, versioning and Entra ID access only.
-#trivy:ignore:AVD-AZU-0012 Private endpoints are not built yet; shared keys are disabled.
+#trivy:ignore:AVD-AZU-0012 Public access is off when only workloads in the network reach it; otherwise Entra ID roles only.
 resource "azurerm_storage_account" "objects" {
   #checkov:skip=CKV_AZURE_33:Holds blobs only.
-  #checkov:skip=CKV_AZURE_59:Private endpoints are not built yet; shared keys are disabled.
-  #checkov:skip=CKV2_AZURE_33:Private endpoints are not built yet; shared keys are disabled.
+  #checkov:skip=CKV_AZURE_59:Public access is off when only workloads in the network reach it; otherwise Entra ID roles only.
+  #checkov:skip=CKV2_AZURE_33:Public access is off when only workloads in the network reach it; otherwise Entra ID roles only.
   #checkov:skip=CKV2_AZURE_1:Encrypted with Microsoft-managed keys.
   #checkov:skip=CKV_AZURE_206:Replication follows the design's zone setting.
   for_each = var.buckets
@@ -276,6 +277,7 @@ resource "azurerm_storage_account" "objects" {
   min_tls_version                 = "TLS1_2"
   https_traffic_only_enabled      = true
   shared_access_key_enabled       = false
+  public_network_access_enabled   = !each.value.private
   allow_nested_items_to_be_public = false
   local_user_enabled              = false
   tags                            = var.tags
@@ -389,5 +391,77 @@ resource "azurerm_private_endpoint" "redis" {
   private_dns_zone_group {
     name                 = "redis"
     private_dns_zone_ids = [azurerm_private_dns_zone.redis[0].id]
+  }
+}
+
+# Stores reached only from inside the network get a private endpoint, and their public
+# endpoint is closed above. Name resolution goes through private DNS zones linked to the network.
+locals {
+  private_tables  = { for k, v in var.tables : k => v if v.private }
+  private_buckets = { for k, v in var.buckets : k => v if v.private }
+  private_zones = merge(
+    length(local.private_tables) > 0 ? { cosmos = "privatelink.documents.azure.com" } : {},
+    length(local.private_buckets) > 0 ? { blob = "privatelink.blob.core.windows.net" } : {},
+  )
+}
+
+resource "azurerm_private_dns_zone" "stores" {
+  for_each = local.private_zones
+
+  name                = each.value
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "stores" {
+  for_each = local.private_zones
+
+  name                = "network"
+  private_dns_zone_id = azurerm_private_dns_zone.stores[each.key].id
+  virtual_network_id  = var.vnet_id
+  tags                = var.tags
+}
+
+resource "azurerm_private_endpoint" "tables" {
+  for_each = local.private_tables
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-cosmos"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  subnet_id           = var.endpoint_subnet_id
+  tags                = var.tags
+
+  private_service_connection {
+    name                           = "cosmos"
+    private_connection_resource_id = azurerm_cosmosdb_account.this[each.key].id
+    subresource_names              = ["Sql"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "cosmos"
+    private_dns_zone_ids = [azurerm_private_dns_zone.stores["cosmos"].id]
+  }
+}
+
+resource "azurerm_private_endpoint" "buckets" {
+  for_each = local.private_buckets
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-blob"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  subnet_id           = var.endpoint_subnet_id
+  tags                = var.tags
+
+  private_service_connection {
+    name                           = "blob"
+    private_connection_resource_id = azurerm_storage_account.objects[each.key].id
+    subresource_names              = ["blob"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "blob"
+    private_dns_zone_ids = [azurerm_private_dns_zone.stores["blob"].id]
   }
 }

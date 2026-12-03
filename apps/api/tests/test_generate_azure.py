@@ -180,3 +180,47 @@ def test_every_three_tier_node_is_traceable(shop: dict[str, str]) -> None:
     ir = json.loads((GOLDEN / "three_tier.json").read_text("utf-8"))
     for node in ir["nodes"]:
         assert f"ir node: {node['id']}" in locals_text, node["id"]
+
+
+# No public database endpoints (brief section 5): stores reached only from the network are private.
+def with_table(*clients: str) -> ArchitectureIR:
+    data = json.loads((GOLDEN / "three_tier.json").read_text("utf-8"))
+    data["nodes"].append({"id": "carts", "kind": "nosql_database", "name": "Carts"})
+    data["nodes"].append({"id": "jobs", "kind": "function", "name": "Jobs"})
+    for client in clients:
+        data["edges"].append({"from": client, "to": "carts", "protocol": "https", "port": 443})
+    return ArchitectureIR.model_validate(data)
+
+
+def entry(locals_text: str, key: str) -> str:
+    start = locals_text.index(f"    {key} = {{")
+    return locals_text[start : locals_text.index("}", start)]
+
+
+def test_stores_reached_only_from_the_network_are_private(shop: dict[str, str]) -> None:
+    locals_text = shop[f"{ENV}/locals.tf"]
+    assert "private-endpoints = {" in locals_text  # its own subnet, not a delegated one
+    assert "private                = true" in entry(locals_text, "assets")
+    assert 'module.network.subnet_ids["private-endpoints"]' in shop[f"{ENV}/main.tf"]
+    data = shop["infra/modules/data/main.tf"]
+    assert "public_network_access_enabled   = !each.value.private" in data
+    assert 'subresource_names              = ["blob"]' in data
+    assert "privatelink.blob.core.windows.net" in data
+
+
+def test_a_table_used_only_by_machines_is_private(catalog: Catalog) -> None:
+    files = generate(with_table("web"), catalog)
+    assert "private                = true" in entry(files[f"{ENV}/locals.tf"], "carts")
+    assert "keeps its public endpoint" not in "".join(files.values())
+
+
+def test_a_store_a_function_reaches_stays_public_and_says_why(catalog: Catalog) -> None:
+    files = generate(with_table("web", "jobs"), catalog)
+    assert "private                = false" in entry(files[f"{ENV}/locals.tf"], "carts")
+    stated = "".join(files.values())
+    assert "`carts` (Cosmos DB) keeps its public endpoint because `jobs` runs outside" in stated
+
+
+def test_without_a_network_the_gap_is_stated(files: dict[str, str]) -> None:
+    assert "keeps its public endpoint: the design has no network" in "".join(files.values())
+    assert "private-endpoints" not in files[f"{ENV}/locals.tf"]

@@ -197,6 +197,51 @@ def _network(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
             )
 
 
+ENDPOINTS = "private-endpoints"  # the subnet that holds private endpoints; not a node id
+_NOT_CLIENTS = ("backup_policy", "observability")
+
+
+def _private_stores(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
+    """Close the public endpoint of each Cosmos DB account and storage account that only
+    workloads inside the network reach, and serve it through a private endpoint instead.
+
+    Functions and the CDN run outside the network, so a store they reach keeps its public
+    endpoint with Entra ID access only, and the gap is stated."""
+    stores = [("tables", k, "Cosmos DB") for k in maps["tables"].values]
+    stores += [("buckets", k, "storage") for k in maps["buckets"].values]
+    if not stores:
+        return
+    placed = maps["subnets"].values
+    private = False
+    for map_name, key, service in stores:
+        clients = [
+            (source.id if source else e.from_)
+            for e, source in d.into(key)
+            if not (source and source.kind in _NOT_CLIENTS)
+        ]
+        outside = [c for c in clients if c not in placed]
+        inside = bool(placed) and not outside
+        maps[map_name].values[key]["private"] = inside
+        private = private or inside
+        if not placed:
+            gaps.append(
+                f"`{key}` ({service}) keeps its public endpoint: the design has no network. "
+                "Entra ID roles are the only way in; shared keys and local accounts are off."
+            )
+        elif outside:
+            gaps.append(
+                f"`{key}` ({service}) keeps its public endpoint because "
+                f"{', '.join(f'`{c}`' for c in outside)} runs outside the network. Entra ID "
+                "roles are the only way in; shared keys and local accounts are off."
+            )
+    if private:
+        maps["subnets"].add(
+            ENDPOINTS,
+            {"tier": "data", "index": len(placed), "delegation": None},
+            "private endpoints for the stores reached only from inside the network",
+        )
+
+
 def _databases(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
     for node in d.of("sql_database"):
         p = d.props(node)
@@ -667,6 +712,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     _compute(d, maps)
     _containers(d, maps, gaps)
     _stores(d, maps, ir.placement.zones)
+    _private_stores(d, maps, gaps)
     _machines(d, maps, ir.placement.zones)
     _load_balancers(d, maps, gaps)
     _edge(d, maps, gaps)
@@ -837,6 +883,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         }
         if network:
             data_args["vnet_id"] = Expr("module.network.vnet_id")
+        if ENDPOINTS in maps["subnets"].values:
+            data_args["endpoint_subnet_id"] = Expr(f'module.network.subnet_ids["{ENDPOINTS}"]')
         calls.append(module_call("data", data_args | local(*MAP_NAMES["data"])))
     if has_compute:
         arguments = base | {

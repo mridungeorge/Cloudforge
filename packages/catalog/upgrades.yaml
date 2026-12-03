@@ -44,3 +44,8 @@
   action: Keep cloudforge.json with the bundle so a later one can be compared with it.
 - version: 0.17.1
   notes: [Every scanner exception in the AWS edge module now records its reason.]
+- version: 0.18.0
+  notes:
+    - Every blueprint has a PDF copy, blueprint/blueprint.pdf.
+    - On Azure, Cosmos DB and storage accounts reached only from inside the network get a private endpoint, and their public endpoint is closed.
+  action: Plan before applying an Azure bundle; private endpoints add a subnet and private DNS zones.

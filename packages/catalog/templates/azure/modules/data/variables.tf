@@ -32,6 +32,7 @@ variable "tables" {
   type = map(object({
     partition_key          = string
     continuous_backup_tier = string
+    private                = optional(bool, false)
   }))
   description = "Document containers by node id. A null tier means periodic backup."
   default     = {}
@@ -83,6 +84,12 @@ variable "sql_databases" {
   default     = {}
 }
 
+variable "endpoint_subnet_id" {
+  type        = string
+  description = "Subnet that holds the private endpoints of stores reached only from the network."
+  default     = null
+}
+
 variable "vnet_id" {
   type        = string
   description = "Virtual network the private DNS zones are linked to."
@@ -103,6 +110,7 @@ variable "buckets" {
   type = map(object({
     versioning             = bool
     noncurrent_expiry_days = number
+    private                = optional(bool, false)
   }))
   description = "Object stores by node id."
   default     = {}
