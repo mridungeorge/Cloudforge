@@ -3,6 +3,9 @@
     python apps/workers/price_sync.py            refresh every supported cloud and region
     python apps/workers/price_sync.py --fx       refresh the display-currency rate (daily)
     python apps/workers/price_sync.py --check    report newer files and recipes with no SKU
+    python apps/workers/price_sync.py --propose OLD --body FILE
+        after a refresh, compare with a copy of the catalog taken before it; when a person
+        should approve the result, bump the catalog version and write the description
 
     python apps/workers/price_sync.py --freshness    list price books with a SKU over 8 days old
 
@@ -11,13 +14,14 @@
 
 import argparse
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 from cloudforge.catalog.loader import load_catalog  # noqa: E402
-from cloudforge.pricing import sync_azure  # noqa: E402
+from cloudforge.pricing import changes, sync_azure  # noqa: E402
 from cloudforge.pricing.check import check, check_azure  # noqa: E402
 from cloudforge.pricing.freshness import stale_books  # noqa: E402
 from cloudforge.pricing.fx import fetch_ecb, parse_ecb, write_fx  # noqa: E402
@@ -25,16 +29,39 @@ from cloudforge.pricing.models import book_path  # noqa: E402
 from cloudforge.pricing.sync_aws import sync, write_book  # noqa: E402
 
 
+def propose(before_root: Path, body: Path) -> bool:
+    catalog = load_catalog(ROOT / "packages" / "catalog")
+    before = changes.load_books(before_root / "prices")
+    after = changes.load_books(catalog.root / "prices")
+    found = changes.compare(before, after)
+    now = datetime.now(UTC)
+    if not changes.is_needed(before, found, now):
+        return False
+    designs = sorted((ROOT / "apps" / "api" / "tests" / "golden").glob("*.json"))
+    totals = changes.sample_totals(catalog, before, after, designs)
+    version = changes.bump_version(catalog.root, len(found), now)
+    body.write_text(
+        f"Catalog {version}.\n\n" + changes.report(found, totals), "utf-8", newline="\n"
+    )
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", help="catalog region id; default is all")
     parser.add_argument("--from-dir", type=Path, help="read downloaded files instead of fetching")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--propose", type=Path, help="catalog copy from before the refresh")
+    parser.add_argument("--body", type=Path, default=Path("price-changes.md"))
     parser.add_argument("--fx", action="store_true", help="fetch the USD to AUD rate")
     parser.add_argument("--fx-file", type=Path, help="read a downloaded rate file instead")
     parser.add_argument("--freshness", action="store_true", help="NFR-09 monitor")
     parser.add_argument("--cloud", choices=["aws", "azure"], help="default is both")
     args = parser.parse_args()
+    if args.propose:
+        # One line for the workflow to read.
+        print(f"needed={str(propose(args.propose, args.body)).lower()}")
+        return 0
     catalog = load_catalog(ROOT / "packages" / "catalog")
     names = [args.region] if args.region else list(catalog.regions)
     clouds = [args.cloud] if args.cloud else ["aws", "azure"]

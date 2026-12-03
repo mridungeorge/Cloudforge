@@ -250,6 +250,12 @@ and writes `packages/catalog/fx/usd.json`. With that file present, totals are al
 the rate, its date and its source; without it, only USD is shown. Use `--fx-file` for a downloaded
 copy of the rate file.
 
+On GitHub, `.github/workflows/price-sync.yml` does this every day. When prices changed, or the
+committed ones are over 4 days old, it runs the tests and golden checks and opens one pull request
+that lists what moved and what the reference designs cost before and after. Nothing is merged
+automatically. Turn on "Allow GitHub Actions to create and approve pull requests" in the
+repository settings. Google Cloud prices are not included.
+
 ## Layout
 
 ```

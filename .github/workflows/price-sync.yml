@@ -1,17 +1,68 @@
 name: Price sync
 
+# Every day: fetch prices and the currency rate. When prices changed, or the committed ones are
+# more than 4 days old, run the checks and open (or update) one pull request for a person to
+# approve. Nothing is merged automatically.
+#
+# The repository setting "Allow GitHub Actions to create and approve pull requests" must be on.
+
 on:
   schedule:
-    - cron: "0 18 * * *" # daily change check
-    - cron: "0 19 * * 6" # weekly full refresh
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: price-sync
+  cancel-in-progress: false
+
 jobs:
-  check:
-    if: github.event.schedule != '0 19 * * 6'
+  propose:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,research]"
+      - run: cp -r packages/catalog "$RUNNER_TEMP/before"
+      - run: python apps/workers/price_sync.py
+      - run: python apps/workers/price_sync.py --fx
+      - id: compare
+        run: >-
+          python apps/workers/price_sync.py --propose "$RUNNER_TEMP/before"
+          --body "$RUNNER_TEMP/body.md" >> "$GITHUB_OUTPUT"
+      # A pull request opened with the workflow token starts no other workflow, so the checks
+      # run here, before it is opened.
+      - if: steps.compare.outputs.needed == 'true'
+        run: python tasks.py snapshots && make test
+      - if: steps.compare.outputs.needed == 'true'
+        run: make sandbox-build golden
+      - if: steps.compare.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C bot/prices
+          git add packages/catalog apps/api/tests/snapshots
+          git commit -m "Refresh prices and the currency rate (NFR-09, FR-08)"
+          # bot/prices belongs to this workflow only; each run replaces its proposal.
+          git push --force origin bot/prices
+          if [ "$(gh pr list --head bot/prices --state open --json number --jq length)" = "0" ]; then
+            gh pr create --head bot/prices --title "Price refresh" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr edit bot/prices --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  # NFR-09: fails, which notifies, when a committed book has a price over 8 days old, for
+  # instance because a proposal was left unapproved.
+  freshness:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,27 +70,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e .
-      # Fails the run, which notifies, when AWS publishes a newer file or a recipe stops matching.
-      - run: python apps/workers/price_sync.py --check
-      # NFR-09: fails, which notifies, when a committed book has a SKU over 8 days old.
       - run: python apps/workers/price_sync.py --freshness
-
-  refresh:
-    if: github.event.schedule != '0 18 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: python apps/workers/price_sync.py
-      - run: python apps/workers/price_sync.py --fx
-      - run: make test
-      # Review and commit the new files; a price change is a catalog change.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prices
-          path: |
-            packages/catalog/prices
-            packages/catalog/fx

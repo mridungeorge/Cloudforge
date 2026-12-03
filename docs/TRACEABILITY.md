@@ -35,7 +35,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
 | NFR-07 | Cost accuracy | `apps/api/tests/test_pricing_azure.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
-| NFR-09 | Price freshness | `apps/api/tests/test_freshness.py` | tested |
+| NFR-09 | Price freshness | `apps/api/tests/test_freshness.py`, `apps/api/tests/test_price_watch.py` | tested |
 | NFR-10 | Security of generated code | `apps/api/tests/test_security_gate.py` | tested |
 | NFR-11 | Tenant isolation | `apps/api/tests/test_auth.py` | tested |
 | NFR-12 | Privileged access | `apps/api/tests/test_nfr.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
