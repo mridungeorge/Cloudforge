@@ -44,15 +44,17 @@ providers:
     base_url_env: NVIDIA_BASE_URL
     api_key_env: NVIDIA_API_KEY
     tasks:
-      architect_turn:       {model: nvidia/nemotron-3-ultra-550b-a55b, fallback_model: mistralai/mistral-large-4-1t-a52b}
-      deep_review:          {model: nvidia/nemotron-3-ultra-550b-a55b, fallback_model: mistralai/mistral-large-4-1t-a52b}
+      # Probed 2026-12-04 on the trial API: all four make tool calls and JSON-schema replies.
+      # Nemotron 3 Ultra took 90 to 270 s per call and failed once, so it is not used.
+      architect_turn:       {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      deep_review:          {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
       intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      requirements_extract: {model: nvidia/nemotron-3-ultra-550b-a55b}
-      design_critic:        {model: nvidia/nemotron-3-ultra-550b-a55b}
+      requirements_extract: {model: mistralai/mistral-large-4-1t-a52b}
+      design_critic:        {model: mistralai/mistral-large-4-1t-a52b}
       blueprint_section:    {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       research_extract:     {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       # Another model family from the architect, so the judge does not grade its own style.
-      eval_judge:           {model: mistralai/mistral-large-4-1t-a52b}
+      eval_judge:           {model: moonshotai/kimi-k3.1-pro}
 budgets:
   per_turn_usd: 0.50
   per_review_usd: 2.00          # one deep_review on Fable, on request
@@ -67,6 +69,6 @@ prices:
   claude-haiku-5-5:  {input: "0.10", output: "0.50",  cache_write: "0.125", cache_read: "0.10"}
   # NVIDIA's trial API spends free credits, not money. Put your contract's rates here before
   # production, or budgets cannot stop a costly turn.
-  nvidia/nemotron-3-ultra-550b-a55b:     {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
+  moonshotai/kimi-k3.1-pro:              {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   nvidia/nemotron-3.5-lightning-30b-a3b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   mistralai/mistral-large-4-1t-a52b:     {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
