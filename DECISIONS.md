@@ -88,6 +88,8 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 74 | No log shipping agent in the baseline role | Cloud agents need vendor downloads that are not pinned or verified yet. Gap stated in the exported README; the brief asks for it. |
 | 75 | Google machines get an SSH rule for the Identity-Aware Proxy range only; Azure gets no Bastion; AWS uses Session Manager and an owner-supplied S3 bucket | No port 22 to the internet, and no extra billed resources the design did not draw. |
 | 76 | Idempotence was checked by running the Molecule converge playbook twice in a plain Ubuntu 24.04 container, not through Molecule | Molecule is not installed here. Service tasks and handlers are skipped without a service manager and remain unexercised. |
+| 77 | Rate limits are in memory and keyed by client address: 20 exports and 120 chat messages an hour | No users until sign-in. A restart resets them and they are not shared between processes. |
+| 78 | Local audit entries have no actor yet | Sign-in does not exist; the Supabase schema already records the actor. |
 
 ## Open questions
 

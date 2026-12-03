@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from cloudforge import ratelimit
 from cloudforge.catalog.loader import Catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -23,3 +24,9 @@ def catalog() -> Catalog:
 @pytest.fixture
 def three_tier() -> dict[str, Any]:
     return copy.deepcopy(read_fixture("three_tier.json"))
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    """Limits are process-wide; each test starts with none used."""
+    ratelimit.limiter.clear()

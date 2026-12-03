@@ -3,7 +3,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -82,6 +82,21 @@ def get_project(project_id: str, store: StoreDep) -> ProjectState:
 def list_versions(project_id: str, store: StoreDep) -> list[VersionInfo]:
     try:
         return store.versions(project_id)
+    except NotFound as error:
+        raise _found(error) from error
+
+
+class AuditEntry(BaseModel):
+    actor: str | None
+    action: str
+    detail: dict[str, Any]
+    at: str
+
+
+@router.get("/{project_id}/audit")
+def audit_log(project_id: str, store: StoreDep) -> list[AuditEntry]:
+    try:
+        return [AuditEntry(**row) for row in store.audit_log(project_id)]
     except NotFound as error:
         raise _found(error) from error
 

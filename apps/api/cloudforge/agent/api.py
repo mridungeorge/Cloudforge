@@ -9,10 +9,11 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from cloudforge import ratelimit
 from cloudforge.agent.context import load_prompt
 from cloudforge.agent.graph import TASK, TurnResult, run_turn
 from cloudforge.catalog.loader import Catalog
@@ -188,8 +189,14 @@ def _stream(events: "queue.Queue[dict[str, Any] | None]") -> Iterator[str]:
 
 @router.post("/projects/{project_id}/chat")
 def chat(
-    project_id: str, body: NewMessage, store: StoreDep, catalog: CatalogDep, llm: LLMDep
+    project_id: str,
+    body: NewMessage,
+    request: Request,
+    store: StoreDep,
+    catalog: CatalogDep,
+    llm: LLMDep,
 ) -> StreamingResponse:
+    ratelimit.check("chat", request)
     try:
         start = store.get(project_id)
     except NotFound as error:

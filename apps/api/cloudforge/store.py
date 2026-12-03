@@ -37,6 +37,19 @@ create table if not exists versions (
 create trigger if not exists versions_immutable
   before update of project_id, version, parent, document on versions
   begin select raise(abort, 'versions are immutable'); end;
+-- Append-only, and deliberately without a foreign key so it outlives a deleted project.
+create table if not exists audit_log (
+  id integer primary key autoincrement,
+  project_id text not null,
+  actor text,
+  action text not null,
+  detail text not null default '{}',
+  at text not null
+);
+create trigger if not exists audit_log_no_update before update on audit_log
+  begin select raise(abort, 'audit_log is append-only'); end;
+create trigger if not exists audit_log_no_delete before delete on audit_log
+  begin select raise(abort, 'audit_log is append-only'); end;
 create table if not exists chat_messages (
   id integer primary key autoincrement,
   project_id text not null references projects (id) on delete cascade,
@@ -126,6 +139,14 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _audit(db: sqlite3.Connection, project_id: str, action: str, **detail: Any) -> None:
+    """Written in the caller's transaction. The actor stays empty until there is sign-in."""
+    db.execute(
+        "insert into audit_log (project_id, actor, action, detail, at) values (?, null, ?, ?, ?)",
+        (project_id, action, json.dumps(detail), _now()),
+    )
+
+
 class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -184,6 +205,7 @@ class Store:
                 "values (?, 1, null, ?, ?)",
                 (project_id, ir.model_dump_json(), _now()),
             )
+            _audit(db, project_id, "project.created", version=1)
             return self._state(db, project_id)
 
     def list_projects(self) -> list[ProjectSummary]:
@@ -221,6 +243,7 @@ class Store:
             db.execute(
                 "update projects set head = ?, redo = '[]' where id = ?", (latest + 1, project_id)
             )
+            _audit(db, project_id, "ir_version.created", version=latest + 1, parent=head)
             return self._state(db, project_id)
 
     def undo(self, project_id: str) -> ProjectState:
@@ -236,6 +259,7 @@ class Store:
                     "update projects set head = ?, redo = ? where id = ?",
                     (parent, json.dumps(redo), project_id),
                 )
+                _audit(db, project_id, "ir_version.undone", version=parent)
             return self._state(db, project_id)
 
     def redo(self, project_id: str) -> ProjectState:
@@ -247,6 +271,7 @@ class Store:
                     "update projects set head = ?, redo = ? where id = ?",
                     (head, json.dumps(redo), project_id),
                 )
+                _audit(db, project_id, "ir_version.redone", version=head)
             return self._state(db, project_id)
 
     def set_layout(self, project_id: str, version: int, layout: dict[str, Any]) -> None:
@@ -257,6 +282,21 @@ class Store:
             ).rowcount
             if not changed:
                 raise NotFound(f"{project_id} version {version}")
+
+    # -- audit log
+
+    def record(self, project_id: str, action: str, **detail: Any) -> None:
+        with self._db(write=True) as db:
+            _audit(db, project_id, action, **detail)
+
+    def audit_log(self, project_id: str) -> list[dict[str, Any]]:
+        with self._db() as db:
+            self._project(db, project_id)
+            rows = db.execute(
+                "select actor, action, detail, at from audit_log where project_id = ? order by id",
+                (project_id,),
+            )
+            return [dict(r) | {"detail": json.loads(r["detail"])} for r in rows]
 
     # -- chat history and model call log
 

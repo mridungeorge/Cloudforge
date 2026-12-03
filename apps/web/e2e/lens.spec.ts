@@ -32,5 +32,6 @@ test("switching clouds relabels the canvas and changes the figures", async ({ pa
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByText("Google Cloud", { exact: true }).click();
   await expect(summary).toContainText("not available yet");
-  await expect(page.getByRole("button", { name: "Export Terraform" })).toBeDisabled();
+  // Google Cloud has no prices yet, but its Terraform can be exported.
+  await expect(page.getByRole("button", { name: "Export Terraform" })).toBeEnabled();
 });

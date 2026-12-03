@@ -12,9 +12,10 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from cloudforge import ratelimit
 from cloudforge.deps import ROOT, CatalogDep
 from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
@@ -48,6 +49,7 @@ class ExportStatus(BaseModel):
 @dataclass
 class _Job:
     status: ExportStatus
+    project_id: str
     files: dict[str, str] = field(default_factory=dict)
 
 
@@ -74,8 +76,13 @@ def _run(job: _Job) -> None:
 
 @router.post("/projects/{project_id}/export", status_code=202)
 def start_export(
-    project_id: str, store: StoreDep, catalog: CatalogDep, cloud: Cloud = "aws"
+    project_id: str,
+    request: Request,
+    store: StoreDep,
+    catalog: CatalogDep,
+    cloud: Cloud = "aws",
 ) -> ExportStatus:
+    ratelimit.check("export", request)
     try:
         project = store.get(project_id)
     except NotFound as error:
@@ -92,10 +99,13 @@ def start_export(
         status = ExportStatus(
             id=uuid.uuid4().hex, version=project.version, cloud=cloud, status="running"
         )
-        job = _Job(status, files)
+        job = _Job(status, project_id, files)
         _jobs[job.status.id] = job
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)
+    store.record(
+        project_id, "export.created", id=status.id, version=status.version, cloud=status.cloud
+    )
     response = job.status.model_copy()
     threading.Thread(target=_run, args=(job,), daemon=True).start()
     return response
@@ -114,7 +124,7 @@ def export_status(job_id: str) -> ExportStatus:
 
 
 @router.get("/exports/{job_id}/download")
-def download(job_id: str) -> Response:
+def download(job_id: str, store: StoreDep) -> Response:
     job = _job(job_id)
     if job.status.status != "passed":
         raise HTTPException(409, "only a bundle that passed validation can be downloaded")
@@ -129,6 +139,7 @@ def download(job_id: str) -> Response:
         for name, text in sorted(job.files.items()):
             archive.writestr(name, text)
         archive.writestr("VALIDATION.txt", "\n".join(report) + "\n")
+    store.record(job.project_id, "export.downloaded", id=job.status.id)
     return Response(
         buffer.getvalue(),
         media_type="application/zip",

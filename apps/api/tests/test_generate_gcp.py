@@ -22,7 +22,8 @@ def catalog() -> Catalog:
 
 
 def raw() -> dict[str, Any]:
-    return json.loads((GOLDEN / "serverless_api.json").read_text("utf-8"))
+    data: dict[str, Any] = json.loads((GOLDEN / "serverless_api.json").read_text("utf-8"))
+    return data
 
 
 def design(**changes: Any) -> ArchitectureIR:
