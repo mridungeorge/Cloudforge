@@ -19,7 +19,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | FR-12 | Simulate panel: path trace, failure drill, load slider | `apps/api/tests/test_simulate.py`, `apps/web/e2e/simulate.spec.ts` | tested |
 | FR-13 | Terraform project generated for the chosen cloud and passing the pipeline | `apps/api/tests/test_generate_aws.py`, `apps/api/tests/test_generate_azure.py`, `apps/api/tests/test_generate_gcp.py` | tested |
 | FR-14 | Ansible project generated when the design has VMs | `apps/api/tests/test_generate_ansible.py` | tested |
-| FR-15 | Blueprint export in HTML, PDF and Markdown with Archify diagrams | `apps/api/tests/test_archify.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_blueprint.py` | tested |
+| FR-15 | Blueprint export in HTML, PDF and Markdown with Archify diagrams | `apps/api/tests/test_archify.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_blueprint.py`, `apps/api/tests/test_pdf.py` | tested |
 | FR-16 | Local lab bundle for Docker Compose and Kubernetes with drills | `apps/api/tests/test_generate_lab.py` | tested |
 | FR-17 | Zip download and GitHub push of validated bundles only | `apps/api/tests/test_export.py`, `apps/api/tests/test_github.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | FR-18 | Research worker proposes SLA, catalog and library updates for human approval | `apps/api/tests/test_research.py` | tested |

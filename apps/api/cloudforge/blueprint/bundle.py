@@ -7,7 +7,7 @@ validate` fails the export, the same as a failed Terraform check.
 import json
 from collections.abc import Callable
 
-from cloudforge.blueprint import archify, document
+from cloudforge.blueprint import archify, document, pdf
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR
 
@@ -36,6 +36,7 @@ def generate(
     out = {
         f"{FOLDER}/README.md": document.markdown(title, sections, stamp),
         f"{FOLDER}/index.html": document.page(title, sections, stamp),
+        f"{FOLDER}/blueprint.pdf": pdf.render(title, sections, stamp),
     }
     for item in diagrams:
         out[f"{FOLDER}/diagrams/{item.file}"] = json.dumps(item.document, indent=2) + "\n"

@@ -330,7 +330,8 @@ def _cell(text: str) -> str:
 
 
 def markdown(title: str, sections: list[Section], stamp: str) -> str:
-    out = [f"# {title}", "", stamp, ""]
+    printable = "A printable copy is in [blueprint.pdf](blueprint.pdf)."
+    out = [f"# {title}", "", stamp, "", printable, ""]
     for section in sections:
         out += [f"## {section.title}", ""]
         for kind, value in section.blocks:
@@ -367,7 +368,8 @@ def page(title: str, sections: list[Section], stamp: str) -> str:
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width,initial-scale=1">',
            f"<title>{esc(title)}</title><style>{_CSS}</style></head><body>",
-           f"<h1>{esc(title)}</h1><p>{esc(stamp)}</p>"]  # fmt: skip
+           f"<h1>{esc(title)}</h1><p>{esc(stamp)}</p>",
+           '<p><a href="blueprint.pdf">Printable PDF</a></p>']  # fmt: skip
     for section in sections:
         out.append(f"<h2>{esc(section.title)}</h2>")
         for kind, value in section.blocks:

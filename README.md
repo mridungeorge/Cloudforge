@@ -69,7 +69,7 @@ Every exported bundle has a `blueprint/` folder: `README.md` and `index.html` wi
 built from the design and the engines. The diagrams are Archify JSON in `blueprint/diagrams/`;
 the sandbox validates and renders each one, and a diagram that fails blocks the export like a
 failed Terraform check. The rendered pages are added to the zip only after every step passed.
-For a PDF, open `index.html` and print it.
+`blueprint/blueprint.pdf` holds the same document with the diagrams drawn on landscape pages.
 
 ## Bundle versions
 
