@@ -29,7 +29,7 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.9.0 | `packages/catalog/VERSION` |
+| Catalog | 0.10.0 | `packages/catalog/VERSION` |
 
 ## Models (`config/llm.yaml`)
 

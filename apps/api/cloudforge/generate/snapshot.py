@@ -16,14 +16,11 @@ SNAPSHOTS = TESTS / "snapshots"
 DESIGNS = [*sorted(GOLDEN.glob("*.json")), *sorted((TESTS / "coverage").glob("*.json"))]
 GENERATORS = {"aws": aws.generate, "azure": azure.generate, "gcp": gcp.generate}
 # Which designs each cloud can build. A cloud gains golden designs as its kinds land.
-CASES = (
-    [("aws", path) for path in DESIGNS]
-    + [
-        ("azure", GOLDEN / f"{name}.json")
-        for name in ("serverless_api", "container_platform", "three_tier")
-    ]
-    + [("gcp", GOLDEN / "serverless_api.json")]
-)
+CASES = [("aws", path) for path in DESIGNS] + [
+    (cloud, GOLDEN / f"{name}.json")
+    for cloud in ("azure", "gcp")
+    for name in ("serverless_api", "container_platform", "three_tier")
+]
 
 
 def snapshot_name(cloud: str, design: Path) -> str:

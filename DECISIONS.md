@@ -80,6 +80,10 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 66 | Google Cloud uses the `google-beta` provider for API Gateway only | Those resources are not in the stable provider. |
 | 67 | A queue on Google Cloud is a Pub/Sub topic that pushes to its one consumer; no Cloud Tasks | Simplest mapping that keeps dead-lettering. More than one consumer is refused. |
 | 68 | Google runtime ids, queue limits, the 98-day backup limit and the API gateway region were not checked against Google's documentation (web access was denied in the build session) | Terraform is checked against the provider schema and mocked plans only. Confirm before first apply. |
+| 69 | Cloud Run behind a load balancer has the invoker check turned off, with ingress limited to the load balancer and internal traffic | The alternative is granting access to allUsers, which the policy rules forbid. |
+| 70 | Cloud Armor is a backend security policy; cached CDN responses bypass it | Matches the designs' WAF placement with the fewest resources. Stated in the export README. |
+| 71 | Cloud SQL uses custom machine tiers; machine, tier and Cloud Run size rules are hand-written | Not checked against Google's documentation: web access was denied. Confirm before first apply. |
+| 72 | Checkov database-flag and versioning checks are skipped with reasons where Checkov cannot evaluate the expression; a unit test guards the flags | Keeps one resource per database instead of one per engine. |
 
 ## Open questions
 

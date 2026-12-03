@@ -40,6 +40,13 @@ resource "google_api_gateway_gateway" "this" {
 }
 
 locals {
+  waf_rules = {
+    "sqli-v33-stable" = 1000
+    "xss-v33-stable"  = 1001
+    "lfi-v33-stable"  = 1002
+    "rce-v33-stable"  = 1003
+  }
+
   # API Gateway reads OpenAPI 2.0. A caller must send a Google-signed ID token for the audience
   # when the design asks for authentication.
   documents = {
@@ -75,4 +82,197 @@ locals {
       "x-google-audiences" = var.api_audience
     }
   }
+}
+
+resource "google_compute_global_address" "this" {
+  for_each = var.load_balancers
+
+  name = "${var.name}-${replace(each.key, "_", "-")}"
+}
+
+resource "google_compute_region_network_endpoint_group" "this" {
+  for_each = { for k, v in var.load_balancers : k => v if v.backend_kind == "service" }
+
+  name                  = "${var.name}-${replace(each.key, "_", "-")}"
+  region                = var.region
+  network_endpoint_type = "SERVERLESS"
+
+  cloud_run {
+    service = var.service_names[each.value.backend]
+  }
+}
+
+# Cloud Armor: common attacks are blocked, and clients over the design's rate are refused.
+resource "google_compute_security_policy" "this" {
+  for_each = { for k, v in var.load_balancers : k => v if v.rate_limit_per_5_min != null }
+
+  name = "${var.name}-${replace(each.key, "_", "-")}"
+
+  dynamic "rule" {
+    for_each = local.waf_rules
+
+    content {
+      action   = "deny(403)"
+      priority = rule.value
+
+      match {
+        expr {
+          expression = "evaluatePreconfiguredWaf('${rule.key}')"
+        }
+      }
+    }
+  }
+
+  rule {
+    action   = "deny(403)"
+    priority = 900
+
+    match {
+      expr {
+        expression = "evaluatePreconfiguredExpr('cve-canary')"
+      }
+    }
+  }
+
+  rule {
+    action   = "throttle"
+    priority = 2000
+
+    match {
+      versioned_expr = "SRC_IPS_V1"
+
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+      enforce_on_key = "IP"
+
+      rate_limit_threshold {
+        count        = each.value.rate_limit_per_5_min
+        interval_sec = 300
+      }
+    }
+  }
+
+  rule {
+    action   = "allow"
+    priority = 2147483647
+
+    match {
+      versioned_expr = "SRC_IPS_V1"
+
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+  }
+}
+
+resource "google_compute_backend_service" "this" {
+  for_each = var.load_balancers
+
+  name                  = "${var.name}-${replace(each.key, "_", "-")}"
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  protocol              = each.value.protocol
+  port_name             = each.value.backend_kind == "vm_group" ? "app" : null
+  health_checks         = each.value.backend_kind == "vm_group" ? [var.health_check_ids[each.value.backend]] : null
+  security_policy       = each.value.rate_limit_per_5_min == null ? null : google_compute_security_policy.this[each.key].id
+  enable_cdn            = each.value.cache_seconds != null
+
+  backend {
+    group           = each.value.backend_kind == "vm_group" ? var.instance_groups[each.value.backend] : google_compute_region_network_endpoint_group.this[each.key].id
+    balancing_mode  = each.value.backend_kind == "vm_group" ? "UTILIZATION" : null
+    capacity_scaler = each.value.backend_kind == "vm_group" ? 1 : null
+  }
+
+  dynamic "cdn_policy" {
+    for_each = each.value.cache_seconds == null ? [] : [each.value.cache_seconds]
+
+    content {
+      cache_mode  = "CACHE_ALL_STATIC"
+      default_ttl = cdn_policy.value
+      client_ttl  = min(cdn_policy.value, 86400)
+      max_ttl     = max(cdn_policy.value, 86400)
+
+      cache_key_policy {
+        include_host         = true
+        include_protocol     = true
+        include_query_string = true
+      }
+    }
+  }
+
+  log_config {
+    enable      = true
+    sample_rate = 1
+  }
+}
+
+resource "google_compute_url_map" "this" {
+  for_each = var.load_balancers
+
+  name            = "${var.name}-${replace(each.key, "_", "-")}"
+  default_service = google_compute_backend_service.this[each.key].id
+}
+
+resource "google_compute_managed_ssl_certificate" "this" {
+  for_each = var.load_balancers
+
+  name = "${var.name}-${replace(each.key, "_", "-")}"
+
+  managed {
+    domains = [var.domain_name]
+  }
+}
+
+resource "google_compute_ssl_policy" "this" {
+  count = length(var.load_balancers) > 0 ? 1 : 0
+
+  name            = "${var.name}-tls"
+  profile         = "MODERN"
+  min_tls_version = "TLS_1_2"
+}
+
+resource "google_compute_target_https_proxy" "this" {
+  for_each = var.load_balancers
+
+  name             = "${var.name}-${replace(each.key, "_", "-")}"
+  url_map          = google_compute_url_map.this[each.key].id
+  ssl_certificates = [google_compute_managed_ssl_certificate.this[each.key].id]
+  ssl_policy       = google_compute_ssl_policy.this[0].id
+}
+
+resource "google_compute_global_forwarding_rule" "this" {
+  for_each = var.load_balancers
+
+  name                  = "${var.name}-${replace(each.key, "_", "-")}"
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  ip_address            = google_compute_global_address.this[each.key].id
+  port_range            = "443"
+  target                = google_compute_target_https_proxy.this[each.key].id
+}
+
+resource "google_dns_managed_zone" "this" {
+  for_each = var.dns_zones
+
+  name     = "${var.name}-${replace(each.key, "_", "-")}"
+  dns_name = "${each.value.domain}."
+
+  dnssec_config {
+    state = "on"
+  }
+}
+
+resource "google_dns_record_set" "this" {
+  for_each = var.dns_zones
+
+  name         = "${each.value.domain}."
+  managed_zone = google_dns_managed_zone.this[each.key].name
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [google_compute_global_address.this[each.value.load_balancer].address]
 }

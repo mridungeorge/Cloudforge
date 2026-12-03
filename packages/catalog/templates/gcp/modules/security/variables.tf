@@ -40,3 +40,9 @@ variable "secret_access" {
   }))
   description = "Which workload may read which secret, from the design's edges."
 }
+
+variable "kms_keys" {
+  type        = map(object({ deletion_window_days = number }))
+  description = "Encryption keys, by node."
+  default     = {}
+}

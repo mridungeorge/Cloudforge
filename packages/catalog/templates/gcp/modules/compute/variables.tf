@@ -38,6 +38,7 @@ variable "functions" {
     settings        = map(string)
   }))
   description = "Functions, by node."
+  default     = {}
 }
 
 variable "invokers" {
@@ -46,4 +47,59 @@ variable "invokers" {
     caller   = string
   }))
   description = "Which identity may call which function."
+  default     = {}
+}
+
+variable "protect" {
+  type        = bool
+  description = "Block deletion of services."
+}
+
+variable "network_id" {
+  type        = string
+  description = "Network the workloads join, if the design has one."
+  default     = null
+}
+
+variable "subnet_ids" {
+  type        = map(string)
+  description = "Subnet id by tier node."
+  default     = {}
+}
+
+variable "images" {
+  type        = map(string)
+  description = "Container image per service."
+  default     = {}
+}
+
+variable "services" {
+  type = map(object({
+    cpu                  = string
+    memory               = string
+    container_port       = number
+    min_instances        = number
+    max_instances        = number
+    behind_load_balancer = bool
+    subnet               = optional(string)
+    settings             = map(string)
+  }))
+  description = "Container services, by node."
+  default     = {}
+}
+
+variable "vm_groups" {
+  type = map(object({
+    machine_type      = string
+    disk_gb           = number
+    min_instances     = number
+    max_instances     = number
+    port              = number
+    protocol          = string
+    health_check_path = string
+    subnet            = string
+    zones             = list(string)
+  }))
+  description = "Virtual machine groups, by node."
+  default     = {}
 }

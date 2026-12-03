@@ -39,8 +39,7 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
     <span className="flex items-center gap-2">
       <button
         className="btn"
-        disabled={running || cloud === "gcp"}
-        title={cloud === "gcp" ? "Google Cloud Terraform is not built yet" : undefined}
+        disabled={running}
         onClick={start}
       >
         {running ? "Validating…" : "Export Terraform"}

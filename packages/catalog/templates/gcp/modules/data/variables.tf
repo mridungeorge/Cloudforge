@@ -18,6 +18,11 @@ variable "project_number" {
   description = "Project number, for the Pub/Sub service agent."
 }
 
+variable "suffix" {
+  type        = string
+  description = "Stable suffix for unique names."
+}
+
 variable "protect" {
   type        = bool
   description = "Block deletion of stateful resources."
@@ -34,6 +39,7 @@ variable "tables" {
     backup_retention_days  = optional(number)
   }))
   description = "Document databases, by node."
+  default     = {}
 }
 
 variable "table_access" {
@@ -42,14 +48,17 @@ variable "table_access" {
     workload = string
   }))
   description = "Which workload uses which database, from the design's edges."
+  default     = {}
 }
 
 variable "queues" {
   type = map(object({
     ack_deadline_seconds  = number
     max_delivery_attempts = number
+    source_topic          = optional(string)
   }))
   description = "Queues, by node."
+  default     = {}
 }
 
 variable "publishers" {
@@ -58,6 +67,7 @@ variable "publishers" {
     workload = string
   }))
   description = "Which workload sends to which queue, from the design's edges."
+  default     = {}
 }
 
 variable "consumers" {
@@ -66,4 +76,38 @@ variable "consumers" {
     invoker = string
   }))
   description = "Where each consumed queue delivers, and who calls it."
+  default     = {}
+}
+
+variable "topics" {
+  type        = map(object({}))
+  description = "Fan-out topics, by node."
+  default     = {}
+}
+
+variable "topic_publishers" {
+  type = map(object({
+    topic    = string
+    workload = string
+  }))
+  description = "Which workload publishes to which topic, from the design's edges."
+  default     = {}
+}
+
+variable "buckets" {
+  type = map(object({
+    versioning             = bool
+    noncurrent_expiry_days = number
+  }))
+  description = "Object stores, by node."
+  default     = {}
+}
+
+variable "bucket_access" {
+  type = map(object({
+    bucket   = string
+    workload = string
+  }))
+  description = "Which workload uses which object store, from the design's edges."
+  default     = {}
 }

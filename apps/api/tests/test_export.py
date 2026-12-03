@@ -118,6 +118,22 @@ def test_an_azure_bundle_is_generated_and_named_for_its_cloud(
     assert "cloudforge-azure.zip" in download.headers["content-disposition"]
 
 
-def test_a_cloud_without_a_generator_is_refused(client: TestClient) -> None:
-    response = client.post(f"/v1/projects/{project(client)}/export?cloud=gcp")
+def test_a_google_bundle_can_be_exported(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: dict[str, str] = {}
+
+    def run(files: dict[str, str], root: Any) -> list[StepResult]:
+        seen.update(files)
+        return [StepResult("fmt", 0, "")]
+
+    monkeypatch.setattr(export_api, "run_pipeline", run)
+    started = client.post(f"/v1/projects/{project(client)}/export?cloud=gcp")
+    assert started.json()["cloud"] == "gcp"
+    assert finished(client, started.json()["id"])["status"] == "passed"
+    assert any('provider "google"' in text for text in seen.values())
+
+
+def test_an_unknown_cloud_is_refused(client: TestClient) -> None:
+    response = client.post(f"/v1/projects/{project(client)}/export?cloud=oracle")
     assert response.status_code == 422

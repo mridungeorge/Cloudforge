@@ -16,8 +16,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from cloudforge.deps import ROOT, CatalogDep
-from cloudforge.engines_api import Cloud
-from cloudforge.generate import aws, azure
+from cloudforge.generate import aws, azure, gcp
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
 from cloudforge.projects import StoreDep
@@ -25,9 +24,11 @@ from cloudforge.store import NotFound
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1")
+# Export covers more clouds than pricing: Google Cloud has Terraform but no prices yet.
+Cloud = Literal["aws", "azure", "gcp"]
 MAX_RUNNING = 2
 KEPT = 20
-GENERATORS = {"aws": aws.generate, "azure": azure.generate}
+GENERATORS = {"aws": aws.generate, "azure": azure.generate, "gcp": gcp.generate}
 
 
 class Step(BaseModel):

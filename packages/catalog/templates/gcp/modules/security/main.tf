@@ -73,3 +73,25 @@ resource "google_project_iam_audit_config" "this" {
     log_type = "DATA_WRITE"
   }
 }
+
+resource "google_kms_key_ring" "this" {
+  count = length(var.kms_keys) > 0 ? 1 : 0
+
+  name     = "${var.name}-${random_string.suffix.result}"
+  location = var.region
+
+  depends_on = [google_project_service.this]
+}
+
+resource "google_kms_crypto_key" "this" {
+  for_each = var.kms_keys
+
+  name                       = replace(each.key, "_", "-")
+  key_ring                   = google_kms_key_ring.this[0].id
+  rotation_period            = "7776000s"
+  destroy_scheduled_duration = "${each.value.deletion_window_days * 86400}s"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

@@ -55,6 +55,30 @@ class SizeError(Exception):
     """No size fits. The message names the node."""
 
 
+def cloud_run_limits(node_id: str, vcpu: float, memory_gb: float) -> tuple[str, str]:
+    """Whole-vCPU sizes with up to 4 GiB of memory for each vCPU."""
+    memory_mib = max(512, math.ceil(memory_gb * 1024))
+    for cpu in (1, 2, 4, 8):
+        if cpu >= vcpu and memory_mib <= cpu * 4096:
+            whole = memory_mib % 1024 == 0
+            return str(cpu), f"{memory_mib // 1024}Gi" if whole else f"{memory_mib}Mi"
+    raise SizeError(f"{node_id}: Cloud Run offers at most 8 vCPU with 32 GiB")
+
+
+def cloud_sql_tier(node_id: str, vcpu: int, memory_gb: float) -> str:
+    """Custom machine: 1 or an even number of vCPUs, 0.9 to 6.5 GB each, in 256 MB steps."""
+    cpus = 1 if vcpu <= 1 else vcpu + vcpu % 2
+    while True:
+        least = max(3840, math.ceil(cpus * 0.9 * 1024 / 256) * 256)
+        memory_mb = max(least, math.ceil(memory_gb * 1024 / 256) * 256)
+        if memory_mb <= cpus * 6.5 * 1024:
+            break
+        cpus = 2 if cpus == 1 else cpus + 2
+    if cpus > 96:
+        raise SizeError(f"{node_id}: no Cloud SQL machine holds {memory_gb} GB")
+    return f"db-custom-{cpus}-{memory_mb}"
+
+
 @lru_cache
 def _ladders(path: Path) -> dict[str, list[dict[str, Any]]]:
     data: dict[str, list[dict[str, Any]]] = yaml.safe_load(path.read_text("utf-8"))

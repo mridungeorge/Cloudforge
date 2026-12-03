@@ -1,6 +1,7 @@
 """Google Cloud Terraform for the serverless design. Covers FR-12 and FR-13 (Google, in part)."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -92,7 +93,6 @@ def test_no_keys_or_secret_values_are_written(files: dict[str, str]) -> None:
     text = "\n".join(files.values())
     for banned in (
         "google_service_account_key",
-        "google_secret_manager_secret_version",
         "roles/owner",
         "roles/editor",
         "private_key",
@@ -138,7 +138,112 @@ def test_second_region_states_where_the_gateway_goes(catalog: Catalog) -> None:
     assert "australia-southeast1" in files["infra/README.md"]
 
 
+def named(name: str) -> ArchitectureIR:
+    return ArchitectureIR.model_validate_json((GOLDEN / f"{name}.json").read_text("utf-8"))
+
+
+@pytest.fixture(scope="module")
+def containers(catalog: Catalog) -> dict[str, str]:
+    return generate(named("container_platform"), catalog)
+
+
+@pytest.fixture(scope="module")
+def three(catalog: Catalog) -> dict[str, str]:
+    return generate(named("three_tier"), catalog)
+
+
+@pytest.mark.parametrize("design_name", ["container_platform", "three_tier"])
+def test_golden_designs_trace_every_node(catalog: Catalog, design_name: str) -> None:
+    ir = named(design_name)
+    text = generate(ir, catalog)[f"{ENV}/locals.tf"]
+    for node in ir.nodes:
+        assert f"ir node: {node.id}" in text, node.id
+
+
+@pytest.mark.parametrize("design_name", ["container_platform", "three_tier"])
+def test_hard_rules_hold(catalog: Catalog, design_name: str) -> None:
+    files = generate(named(design_name), catalog)
+    text = "\n".join(files.values())
+    assert "allUsers" not in text
+    assert "google_service_account_key" not in text
+    assert "0.0.0.0/0" not in files[f"{ENV}/locals.tf"]
+    assert "ipv4_enabled    = false" in files["infra/modules/database/main.tf"]
+    # Passwords only travel through write-only arguments.
+    database = files["infra/modules/database/main.tf"]
+    assert "password_wo" in database and "secret_data_wo" in database
+    assert not re.search(r"^\s*(password|secret_data|root_password)\s*=", database, re.M)
+
+
+def test_container_service_settings(containers: dict[str, str]) -> None:
+    locals_text = containers[f"{ENV}/locals.tf"]
+    service = block(locals_text, "# ir node: svc\n")
+    assert "behind_load_balancer = true" in service
+    assert "cpu" in service and "max_instances" in service
+    assert 'variable "images"' in containers[f"{ENV}/variables.tf"]
+
+
+def test_database_size_and_engine(containers: dict[str, str], three: dict[str, str]) -> None:
+    mysql = block(containers[f"{ENV}/locals.tf"], "# ir node: db\n")
+    assert '"MYSQL_8_4"' in mysql and '"db-custom-2-8192"' in mysql
+    postgres = block(three[f"{ENV}/locals.tf"], "# ir node: db\n")
+    assert '"POSTGRES_17"' in postgres
+    assert "retained_backups       = 35" in postgres  # from the backup policy
+
+
+def test_queue_fed_by_a_topic_subscribes_to_it(containers: dict[str, str]) -> None:
+    queue = block(containers[f"{ENV}/locals.tf"], "# ir node: audit_queue\n")
+    assert '"events"' in queue
+
+
+def test_virtual_machines_are_private_and_zonal(three: dict[str, str]) -> None:
+    group = block(three[f"{ENV}/locals.tf"], "# ir node: web\n")
+    assert '"e2-medium"' in group
+    assert '"australia-southeast1-c"' in group
+    assert "access_config" not in three["infra/modules/compute/main.tf"]
+
+
+def test_waf_rate_limit_and_cdn(three: dict[str, str]) -> None:
+    balancer = block(three[f"{ENV}/locals.tf"], "# ir node: alb\n")
+    assert "rate_limit_per_5_min = 2000" in balancer
+    assert "cache_seconds" in balancer
+    assert "cache hits" in three["infra/README.md"]
+
+
+def test_managed_dns_supplies_the_domain(three: dict[str, str], containers: dict[str, str]) -> None:
+    assert '"shop.example.com"' in three[f"{ENV}/variables.tf"]
+    variables = containers[f"{ENV}/variables.tf"]
+    assert 'variable "domain_name"' in variables
+
+
+def test_module_providers_are_declared_at_the_root(containers: dict[str, str]) -> None:
+    root = containers[f"{ENV}/versions.tf"]
+    for path, text in containers.items():
+        if path.startswith("infra/modules/") and path.endswith("versions.tf"):
+            for source in re.findall(r'source\s+= "([^"]+)"', text):
+                assert source in root, f"{path}: {source}"
+
+
 def test_kinds_not_built_yet_are_named(catalog: Catalog) -> None:
-    ir = ArchitectureIR.model_validate_json((GOLDEN / "three_tier.json").read_text("utf-8"))
+    ir = design(nodes=[{"id": "site", "kind": "static_site", "name": "Site"}], edges=[])
     with pytest.raises(GenerationError, match="not built for Google Cloud yet"):
         generate(ir, catalog)
+
+
+def test_database_logging_flags_are_set(containers: dict[str, str]) -> None:
+    """Checkov cannot read these through the expression that sets them, so they are checked here."""
+    database = containers["infra/modules/database/main.tf"]
+    for flag in ("log_checkpoints", "log_connections", "log_disconnections", "log_lock_waits"):
+        assert re.search(rf'{flag}\s+= "on"', database), flag
+    assert re.search(r'skip_show_database\s+= "on"', database)
+    assert re.search(r'local_infile\s+= "off"', database)
+    assert "binary_log_enabled             = startswith" in database
+
+
+def test_generated_passwords_meet_the_complexity_policy(containers: dict[str, str]) -> None:
+    """Upper, lower, digit and a symbol are guaranteed by the fixed prefix."""
+    database = containers["infra/modules/database/main.tf"]
+    prefixes = re.findall(r'"([^"$]*)\$\{ephemeral\.random_password', database)
+    assert len(prefixes) == 2
+    for prefix in prefixes:
+        assert re.search("[A-Z]", prefix) and re.search("[a-z]", prefix)
+        assert re.search("[0-9]", prefix) and re.search("[^A-Za-z0-9]", prefix)

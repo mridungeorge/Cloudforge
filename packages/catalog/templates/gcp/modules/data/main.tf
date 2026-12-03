@@ -36,7 +36,7 @@ resource "google_project_iam_member" "table" {
 # A queue is a topic with one subscription, plus a dead-letter topic that keeps failures.
 resource "google_pubsub_topic" "queue" {
   #checkov:skip=CKV_GCP_83:Encrypted with Google-managed keys.
-  for_each = var.queues
+  for_each = { for k, v in var.queues : k => v if v.source_topic == null }
 
   name = "${var.name}-${each.key}"
 
@@ -73,7 +73,7 @@ resource "google_pubsub_subscription" "queue" {
   for_each = var.queues
 
   name                 = "${var.name}-${each.key}"
-  topic                = google_pubsub_topic.queue[each.key].id
+  topic                = each.value.source_topic == null ? google_pubsub_topic.queue[each.key].id : google_pubsub_topic.fan_out[each.value.source_topic].id
   ack_deadline_seconds = each.value.ack_deadline_seconds
 
   expiration_policy {
@@ -131,4 +131,58 @@ resource "google_pubsub_topic_iam_member" "publisher" {
 
 locals {
   pubsub_agent = "serviceAccount:service-${var.project_number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+}
+
+# Topics that fan out to several queues.
+resource "google_pubsub_topic" "fan_out" {
+  #checkov:skip=CKV_GCP_83:Encrypted with Google-managed keys.
+  for_each = var.topics
+
+  name = "${var.name}-${each.key}"
+
+  message_storage_policy {
+    allowed_persistence_regions = [var.region]
+  }
+}
+
+resource "google_pubsub_topic_iam_member" "fan_out_publisher" {
+  for_each = var.topic_publishers
+
+  topic  = google_pubsub_topic.fan_out[each.value.topic].id
+  role   = "roles/pubsub.publisher"
+  member = var.members[each.value.workload]
+}
+
+resource "google_storage_bucket" "this" {
+  #checkov:skip=CKV_GCP_62:Access is recorded in the project's audit logs.
+  #checkov:skip=CKV_GCP_78:Versioning follows the design and is on by default.
+  for_each = var.buckets
+
+  name                        = "${var.name}-${replace(each.key, "_", "-")}-${var.suffix}"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  versioning {
+    enabled = each.value.versioning
+  }
+
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+
+    condition {
+      days_since_noncurrent_time = each.value.noncurrent_expiry_days
+    }
+  }
+}
+
+resource "google_storage_bucket_iam_member" "this" {
+  for_each = var.bucket_access
+
+  bucket = google_storage_bucket.this[each.value.bucket].name
+  role   = "roles/storage.objectUser"
+  member = var.members[each.value.workload]
 }
