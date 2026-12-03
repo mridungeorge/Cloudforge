@@ -1,7 +1,9 @@
-"""Local accounts, sessions and project roles. Interim stand-in for Supabase Auth.
+"""Sign-in and project roles.
 
-Passwords are hashed with scrypt. A session is a random token in an HTTP-only, same-site
-cookie; only its hash is stored. A project someone cannot see is reported as not found.
+With Supabase configured, Supabase Auth holds the accounts and its tokens live in HTTP-only,
+same-site cookies. Without it, local accounts are used: passwords are hashed with scrypt, a
+session is a random token in such a cookie and only its hash is stored. A project someone cannot
+see is reported as not found.
 """
 
 import hashlib
@@ -14,13 +16,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cloudforge import ratelimit
 from cloudforge.projects_store import StoreDep
-from cloudforge.store import Conflict, actor
+from cloudforge.store import Conflict, Store, actor
+from cloudforge.supabase import Session, SupabaseStore, signed_in
 
 COOKIE = "cf_session"
+REFRESH_COOKIE = "cf_refresh"
 SESSION_DAYS = 7
 MIN_PASSWORD = 12
 SCRYPT = {"n": 2**14, "r": 8, "p": 1}
@@ -68,14 +73,11 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _start_session(response: Response, request: Request, store: StoreDep, user_id: str) -> None:
-    token = secrets.token_urlsafe(32)
-    expires = datetime.now(UTC) + timedelta(days=SESSION_DAYS)
-    store.add_session(_token_hash(token), user_id, expires.isoformat())
+def _set_cookie(response: Response, request: Request, name: str, value: str) -> None:
     secure = request.url.scheme == "https" or os.environ.get("CLOUDFORGE_SECURE_COOKIES") == "1"
     response.set_cookie(
-        COOKIE,
-        token,
+        name,
+        value,
         max_age=SESSION_DAYS * 86400,
         httponly=True,
         samesite="strict",
@@ -84,10 +86,39 @@ def _start_session(response: Response, request: Request, store: StoreDep, user_i
     )
 
 
+def _start_session(response: Response, request: Request, store: Store, user_id: str) -> None:
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(UTC) + timedelta(days=SESSION_DAYS)
+    store.add_session(_token_hash(token), user_id, expires.isoformat())
+    _set_cookie(response, request, COOKIE, token)
+
+
+def set_session_cookies(response: Response, request: Request, session: Session) -> None:
+    _set_cookie(response, request, COOKIE, session.access_token)
+    _set_cookie(response, request, REFRESH_COOKIE, session.refresh_token)
+
+
+def _supabase_user(request: Request, store: SupabaseStore) -> tuple[str, dict[str, str]] | None:
+    """The token to act with and who it belongs to, renewing an expired one."""
+    if (token := request.cookies.get(COOKIE)) and (found := store.auth.user(token)):
+        return token, found
+    if (refresh := request.cookies.get(REFRESH_COOKIE)) and (
+        session := store.auth.refresh(refresh)
+    ):
+        request.state.renewed = session  # main.py sends the new cookies
+        return session.access_token, {"id": session.user_id, "email": session.email}
+    return None
+
+
 async def current_user(request: Request, store: StoreDep) -> User:
     # Async so the actor set here is seen by the request handler that follows.
-    token = request.cookies.get(COOKIE)
-    found = store.session_user(_token_hash(token)) if token else None
+    found: dict[str, str] | None = None
+    if isinstance(store, SupabaseStore):
+        if session := await run_in_threadpool(_supabase_user, request, store):
+            token, found = session
+            signed_in.set((token, found["id"]))
+    elif cookie := request.cookies.get(COOKIE):
+        found = store.session_user(_token_hash(cookie))
     if found is None:
         raise HTTPException(401, "sign in to continue")
     actor.set(found["email"])
@@ -123,9 +154,17 @@ def sign_up(body: Credentials, request: Request, response: Response, store: Stor
     if len(body.password) < MIN_PASSWORD:
         raise HTTPException(422, f"use at least {MIN_PASSWORD} characters for the password")
     try:
+        if isinstance(store, SupabaseStore):
+            session = store.auth.sign_up(body.email, body.password)
+            if session is None:
+                raise HTTPException(403, "check your email to confirm the account, then sign in")
+            set_session_cookies(response, request, session)
+            return User(id=session.user_id, email=session.email)
         user_id = store.add_user(body.email, hash_password(body.password))
     except Conflict as error:
         raise HTTPException(409, str(error)) from error
+    except ValueError as error:  # Supabase's own password and email rules
+        raise HTTPException(422, str(error)) from error
     _start_session(response, request, store, user_id)
     return User(id=user_id, email=body.email)
 
@@ -133,10 +172,17 @@ def sign_up(body: Credentials, request: Request, response: Response, store: Stor
 @router.post("/login")
 def log_in(body: Credentials, request: Request, response: Response, store: StoreDep) -> User:
     ratelimit.check("auth", f"login:{ratelimit.address(request)}:{body.email}")
+    refused = HTTPException(401, "that email and password do not match")
+    if isinstance(store, SupabaseStore):
+        session = store.auth.log_in(body.email, body.password)
+        if session is None:
+            raise refused
+        set_session_cookies(response, request, session)
+        return User(id=session.user_id, email=session.email)
     found = store.user_by_email(body.email)
     stored = found["password_hash"] if found else _NOBODY
     if not password_matches(body.password, stored) or found is None:
-        raise HTTPException(401, "that email and password do not match")
+        raise refused
     _start_session(response, request, store, found["id"])
     return User(id=found["id"], email=body.email)
 
@@ -144,9 +190,13 @@ def log_in(body: Credentials, request: Request, response: Response, store: Store
 @router.post("/logout", status_code=204)
 def log_out(request: Request, store: StoreDep) -> Response:
     if token := request.cookies.get(COOKIE):
-        store.end_session(_token_hash(token))
+        if isinstance(store, SupabaseStore):
+            store.auth.sign_out(token)
+        else:
+            store.end_session(_token_hash(token))
     response = Response(status_code=204)
     response.delete_cookie(COOKIE, path="/")
+    response.delete_cookie(REFRESH_COOKIE, path="/")
     return response
 
 

@@ -8,6 +8,7 @@ from cloudforge import auth, ratelimit
 from cloudforge.catalog.loader import Catalog, load_catalog
 from cloudforge.main import app
 from cloudforge.projects_store import StoreDep
+from cloudforge.store import Store
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -36,6 +37,7 @@ def fresh_rate_limits() -> None:
 
 async def _stand_in(store: StoreDep) -> auth.User:
     """Most tests are not about sign-in. This account is real in whatever store the test uses."""
+    assert isinstance(store, Store)
     found = store.user_by_email("tester@example.com")
     user_id = found["id"] if found else store.add_user("tester@example.com", "unused$00")
     return auth.User(id=user_id, email="tester@example.com")

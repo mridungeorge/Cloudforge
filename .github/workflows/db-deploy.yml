@@ -1,0 +1,47 @@
+name: Database deploy
+
+# Pushes supabase/migrations to the server project. Run by hand only, never on push.
+# It copies the schema (tables, policies, functions), not local data or accounts.
+#
+# Needs these secrets, ideally on a "production-db" environment with a required reviewer:
+#   SUPABASE_ACCESS_TOKEN  a personal access token
+#   SUPABASE_PROJECT_REF   the server project's reference id
+#   SUPABASE_DB_PASSWORD   its database password
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the migrations. Unticked only lists what would change.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production-db
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      CLI: supabase@3.5.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      # The same migrations and access rules must pass in a throwaway database first.
+      - run: python tasks.py db-test
+      - run: npx --yes "$CLI" link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: npx --yes "$CLI" db push --linked --dry-run
+      - if: inputs.apply
+        run: npx --yes "$CLI" db push --linked --yes

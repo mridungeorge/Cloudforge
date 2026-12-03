@@ -97,6 +97,12 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 83 | What the design model cannot express (cross-region and immutable backups, read replicas, pooling, WAF wiring, right-sizing) is listed in the preview as not done | Changing wiring or sizes automatically risks breaking a design without load data. |
 | 84 | A DR region is only picked from the same country as the primary region | Data residency. |
 | 85 | Profile blockers stop export with the findings listed; a cloud without figures gets design-rule checks only | Google Cloud has no prices or SLA figures, so budget and availability blockers cannot be checked there. |
+| 86 | Supabase is used when configured; SQLite stays for running without Docker and for unit tests | Replaces the earlier decision that sign-in is local only. The two stores share one interface. |
+| 87 | The API reaches Supabase over its HTTP APIs with the standard library, not a client package or database driver | No new dependency, and user requests carry the user's token so row level security applies. |
+| 88 | Operations that must be atomic are SQL functions that check the role themselves | Saving, undo, redo and member changes. |
+| 89 | Supabase tokens are kept in HTTP-only cookies set by the API; the browser never talks to Supabase | One origin, and no tokens readable by scripts. |
+| 90 | The API confirms each token with Supabase Auth on every request | Simple and immediate on sign-out; costs one extra call. Revisit if latency matters. |
+| 91 | The server database is changed only by a hand-run workflow, after the same migrations pass in a throwaway database | A push must not alter production. |
 
 ## Open questions
 

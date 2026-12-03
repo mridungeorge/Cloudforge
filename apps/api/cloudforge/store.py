@@ -1,6 +1,6 @@
 """Local project storage in SQLite: immutable IR versions with a movable head.
 
-The Postgres schema in supabase/ is the production target; the switch happens with auth (phase 7).
+Used when Supabase is not configured; see supabase.py for the other implementation.
 """
 
 import json
@@ -353,6 +353,10 @@ class Store:
     def end_session(self, token_hash: str) -> None:
         with self._db(write=True) as db:
             db.execute("delete from sessions where token_hash = ?", (token_hash,))
+
+    def find_user(self, project_id: str, email: str) -> str | None:
+        found = self.user_by_email(email)
+        return str(found["id"]) if found else None
 
     def role(self, project_id: str, user_id: str) -> str | None:
         with self._db() as db:

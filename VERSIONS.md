@@ -55,3 +55,7 @@ Not yet confirmed against the Models API: no credentials here.
 | ansible-core / ansible-lint / yamllint | 2.21.7 / 26.11.1 / 1.38.0 | own virtual environment in the sandbox |
 | ansible.posix / community.general | 2.2.2 / 14.1.0 | in the sandbox |
 | amazon.aws / azure.azcollection / google.cloud | 12.1.0 / 4.3.0 / 1.16.0 | pinned in exported `requirements.yml`; not installed or exercised here |
+
+## Local Supabase
+
+Supabase CLI 3.5.0 (run with npx, pinned in tasks.py and the deploy workflow), Postgres 17.

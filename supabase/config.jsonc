@@ -1,0 +1,41 @@
+// Local stack for CloudForge, trimmed to what the app uses to save memory. Its ports (573xx)
+// avoid the default ones so it can run beside other Supabase projects on the same machine.
+// This file configures the local stack only; the server project is set up in its dashboard.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "cloudforge",
+  "api": {
+    "enabled": true,
+    "port": 57321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 57322,
+    "shadow_port": 57320,
+    "major_version": 17,
+    "pooler": { "enabled": false },
+    "migrations": { "enabled": true },
+    "seed": { "enabled": false }
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 12,
+    // The API makes every sign-in call from one address, so the per-address limit is shared.
+    "rate_limit": { "sign_in_sign_ups": 300 },
+    "email": { "enabled": true, "enable_confirmations": false }
+  },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "studio": { "enabled": false, "port": 57323 },
+  "local_smtp": { "enabled": false, "port": 57324 },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

@@ -152,11 +152,11 @@ def list_members(project_id: str, store: StoreDep) -> list[Member]:
 
 @router.put("/{project_id}/members", dependencies=OWNER)
 def set_member(project_id: str, body: MemberChange, store: StoreDep) -> list[Member]:
-    found = store.user_by_email(body.email.strip().lower())
+    found = store.find_user(project_id, body.email.strip().lower())
     if found is None:
         raise HTTPException(404, "nobody has signed up with that email yet")
     try:
-        store.set_member(project_id, found["id"], body.role)
+        store.set_member(project_id, found, body.role)
     except Conflict as error:
         raise HTTPException(409, str(error)) from error
     return list_members(project_id, store)

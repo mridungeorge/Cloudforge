@@ -6,7 +6,7 @@
 \set pa '''10000000-0000-0000-0000-00000000000a'''
 \set pb '''10000000-0000-0000-0000-00000000000b'''
 
-insert into auth.users values (:alice), (:bob), (:carol);
+insert into auth.users (id) values (:alice), (:bob), (:carol);
 set role authenticated;
 
 -- Alice and Bob each create a project and become its owner.
@@ -70,7 +70,7 @@ select public.expect_error($$
   delete from public.project_members where user_id = '00000000-0000-0000-0000-00000000000a'$$,
   'P0001');
 do $$ begin
-  assert (select count(*) from public.audit_log) = 1, 'the version insert was audited';
+  assert (select count(*) from public.audit_log) = 2, 'the version insert and the new member were audited';
 end $$;
 
 -- Not even the table owner can edit history in place.
@@ -87,5 +87,5 @@ do $$ begin
   assert (select count(*) from public.ir_versions) = 0, 'versions cascade';
   assert (select count(*) from public.project_members
           where project_id = '10000000-0000-0000-0000-00000000000a') = 0, 'members cascade';
-  assert (select count(*) from public.audit_log) = 1, 'audit survives';
+  assert (select count(*) from public.audit_log) = 2, 'audit survives';
 end $$;

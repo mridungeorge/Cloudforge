@@ -1,6 +1,8 @@
 """Task runner behind the Makefile, so the same commands work without `make`."""
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -132,6 +134,60 @@ def evals() -> None:
     run(PY, "evals/run.py", *flags)
 
 
+SUPABASE_CLI = "supabase@3.5.0"
+
+
+def _supabase(*arguments: str) -> list[str]:
+    npx = shutil.which("npx")
+    if npx is None:
+        raise SystemExit("npx (Node.js) is needed for the Supabase CLI")
+    return [npx, "--yes", SUPABASE_CLI, *arguments]
+
+
+def _supabase_env() -> dict[str, str]:
+    """The running local stack's address and keys, read from the CLI and never written down."""
+    result = subprocess.run(
+        _supabase("status", "-o", "env"), cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    values = dict(
+        line.split("=", 1) for line in result.stdout.splitlines() if "=" in line.split(" ")[0]
+    )
+    values = {k: v.strip().strip('"') for k, v in values.items()}
+    wanted = {
+        "SUPABASE_URL": "API_URL",
+        "SUPABASE_ANON_KEY": "ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY": "SERVICE_ROLE_KEY",
+    }
+    if not set(wanted.values()) <= values.keys():
+        raise SystemExit("local Supabase is not running; use: python tasks.py supabase-start")
+    return os.environ | {name: values[key] for name, key in wanted.items()}
+
+
+def supabase_start() -> None:
+    """Start the local stack and apply any new migrations (needs Docker)."""
+    run(*_supabase("start"))
+    run(*_supabase("migration", "up", "--local"))
+
+
+def supabase_stop() -> None:
+    """Stop the local stack. Its data is kept."""
+    run(*_supabase("stop"))
+
+
+def supabase_test() -> None:
+    """Run the API tests that need the local stack."""
+    env = _supabase_env() | {"CLOUDFORGE_SUPABASE_TEST": "1"}
+    command = [sys.executable, "-m", "pytest", "-q", "apps/api/tests/test_supabase.py"]
+    subprocess.run(command, cwd=ROOT, check=True, env=env)
+
+
+def dev_supabase() -> None:
+    """The API on :8000 using the local Supabase."""
+    command = [sys.executable, "-m", "uvicorn", "cloudforge.main:app", "--reload"]
+    command += ["--app-dir", "apps/api", "--port", "8000"]
+    subprocess.run(command, cwd=ROOT, check=True, env=_supabase_env())
+
+
 TASKS: dict[str, Callable[[], None]] = {
     "dev": dev,
     "test": test,
@@ -140,6 +196,10 @@ TASKS: dict[str, Callable[[], None]] = {
     "db-test": db_test,
     "sandbox-build": sandbox_build,
     "golden": golden,
+    "supabase-start": supabase_start,
+    "supabase-stop": supabase_stop,
+    "supabase-test": supabase_test,
+    "dev-supabase": dev_supabase,
     "snapshots": snapshots,
     "evals": evals,
 }

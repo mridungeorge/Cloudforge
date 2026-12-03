@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: local sign-in, project members with owner, editor and viewer roles, an append-only audit log and rate limits. There is no Supabase sign-in, MFA, password reset or GitHub export yet. Phase 8 is partly built: six priority profiles with a preview before accepting; no principles library or blueprint export. Phases 9 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: sign-in through Supabase Auth (tested on a local stack; no server project yet), project members with owner, editor and viewer roles, row level security, an append-only audit log and rate limits. There is no MFA, password reset, GitHub export or onboarding yet. Phase 8 is partly built: six priority profiles with a preview before accepting; no principles library or blueprint export. Phases 9 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -47,6 +47,7 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `snapshots` | Rewrite the generated-file snapshots |
 | `evals` | Golden interviews (see Chat) |
 | `db-test` | Apply migrations and RLS checks in a throwaway Postgres (needs Docker) |
+| `supabase-start`, `supabase-stop`, `supabase-test`, `dev-supabase` | Local Supabase (see Database and sign-in) |
 
 ## API
 
@@ -70,9 +71,42 @@ Every route that touches a design needs a signed-in session, and other people's 
 "not found". Sign in at `/signin`. The first account also becomes owner of designs made before
 sign-in existed.
 
-Sign-in is local and interim: there is no email verification, password reset or MFA. Before putting
-it anywhere others can reach, serve it over HTTPS, set `CLOUDFORGE_SECURE_COOKIES=1` and decide who
-may create accounts: anyone who can reach the app can sign up.
+There is no password reset, email verification screen or MFA yet. Before putting it anywhere
+others can reach, serve it over HTTPS, set `CLOUDFORGE_SECURE_COOKIES=1` and decide who may create
+accounts: anyone who can reach the app can sign up.
+
+## Database and sign-in
+
+The API uses Supabase when `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+are set, and a local SQLite file with its own accounts when they are not. The two do not share
+data or accounts. The service key bypasses row level security: give it to the API only, never to
+the web app, and never commit it.
+
+### Local Supabase (Docker and Node.js)
+
+```powershell
+python tasks.py supabase-start   # start the stack and apply new migrations
+python tasks.py dev-supabase     # API on :8000 using it
+python tasks.py supabase-test    # API tests against it
+python tasks.py supabase-stop    # stop it; data is kept
+```
+
+The keys are read from the running stack each time and written nowhere. Only Postgres, Auth, REST
+and the gateway run, on ports 57321 (API) and 57322 (database); set `studio.enabled` in
+`supabase/config.jsonc` for the dashboard (port 57323, more memory). The ports listen on all of
+this machine's addresses, not only localhost, and local keys are not secrets, so stop the stack on
+a network you do not trust.
+
+### Server project (later)
+
+1. Create the project in the Supabase dashboard. In Auth settings set a minimum password length of
+   12 and choose whether sign-ups and email confirmation are on. All sign-in calls come from the
+   API's address, so raise the per-address sign-in limit to suit.
+2. In GitHub, create an environment `production-db` with a required reviewer and the secrets
+   `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.
+3. Run the **Database deploy** workflow with *apply* unticked, read the list of migrations, then
+   run it again ticked. It copies the schema only, not local data or accounts.
+4. Give the deployed API the project's URL, anon key and service role key.
 
 ## Prices
 

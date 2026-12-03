@@ -1,11 +1,12 @@
 """HTTP API."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from cloudforge import auth, engines_api, export_api, priorities_api
@@ -18,6 +19,7 @@ from cloudforge.ir.validate import Issue, validate_graph
 from cloudforge.llm.client import LLMClient, credentials_available
 from cloudforge.llm.config import load_config
 from cloudforge.projects import get_store, router
+from cloudforge.supabase import Forbidden, SupabaseError
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +36,30 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="CloudForge API", version="0.1.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def renewed_session(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Send the new tokens when sign-in renewed them during this request."""
+    response = await call_next(request)
+    session = getattr(request.state, "renewed", None)
+    if session is not None and request.url.path != "/v1/auth/logout":
+        auth.set_session_cookies(response, request, session)
+    return response
+
+
+@app.exception_handler(SupabaseError)
+async def supabase_down(_: Request, error: SupabaseError) -> JSONResponse:
+    log.error("supabase: %s", error)
+    return JSONResponse({"detail": "the database or sign-in service is unavailable"}, 503)
+
+
+@app.exception_handler(Forbidden)
+async def not_allowed(_: Request, error: Forbidden) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 403)
+
 
 app.include_router(auth.router)
 app.include_router(router)
