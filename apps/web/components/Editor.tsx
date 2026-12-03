@@ -15,7 +15,15 @@ import {
 import { toPng, toSvg } from "html-to-image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, type Catalog, type Layout, type Op, type ProjectState } from "@/lib/api";
+import {
+  api,
+  CLOUD_NAMES,
+  type Catalog,
+  type Cloud,
+  type Layout,
+  type Op,
+  type ProjectState,
+} from "@/lib/api";
 import {
   autoLayout,
   connectOp,
@@ -25,6 +33,7 @@ import {
   type CanvasNode,
 } from "@/lib/graph";
 import { ChatPanel } from "./ChatPanel";
+import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
@@ -48,6 +57,9 @@ function Canvas({ projectId }: { projectId: string }) {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(0);
+  // The provider lens: it changes names and figures, never the graph.
+  const [cloud, setCloud] = useState<Cloud>("aws");
+  const [comparing, setComparing] = useState(false);
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -57,8 +69,8 @@ function Canvas({ projectId }: { projectId: string }) {
     [catalog],
   );
   const graph = useMemo(
-    () => (state ? toFlow(state.ir, state.layout, kinds) : { nodes: [], edges: [] }),
-    [state, kinds],
+    () => (state ? toFlow(state.ir, state.layout, kinds, cloud) : { nodes: [], edges: [] }),
+    [state, kinds, cloud],
   );
 
   const show = useCallback((next: ProjectState) => {
@@ -307,8 +319,29 @@ function Canvas({ projectId }: { projectId: string }) {
         <span className="text-xs text-slate-500" role="status" data-testid="saving">
           {busy ? "Saving…" : "Saved"}
         </span>
+        <fieldset className="ml-4 flex items-center gap-1 text-sm">
+          <legend className="sr-only">Cloud</legend>
+          {(Object.keys(CLOUD_NAMES) as Cloud[]).map((name) => (
+            <label
+              key={name}
+              className={`btn cursor-pointer ${cloud === name ? "border-blue-600 font-semibold" : ""}`}
+            >
+              <input
+                type="radio"
+                name="cloud"
+                className="sr-only"
+                checked={cloud === name}
+                onChange={() => setCloud(name)}
+              />
+              {CLOUD_NAMES[name]}
+            </label>
+          ))}
+          <button className="btn" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+            Compare
+          </button>
+        </fieldset>
         <div className="ml-auto flex gap-2">
-          <ExportButton projectId={projectId} />
+          <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
           <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
             Undo
           </button>
@@ -340,7 +373,10 @@ function Canvas({ projectId }: { projectId: string }) {
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      <Summary ir={state.ir} onOps={(ops) => edit(ops)} />
+      <Summary ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} />
+      {comparing && (
+        <Compare ir={state.ir} kinds={kinds} onClose={() => setComparing(false)} />
+      )}
       <div className="flex min-h-0 flex-1">
         <ChatPanel
           projectId={projectId}

@@ -3,6 +3,7 @@
 import urllib.request
 
 from cloudforge.catalog.loader import Catalog
+from cloudforge.pricing import sync_azure
 from cloudforge.pricing.models import load_book
 from cloudforge.pricing.sync_aws import load_rules, source_url
 
@@ -18,6 +19,26 @@ def publication_date(url: str) -> str:
         if line.startswith('"Publication Date"'):
             return str(line.split(",", 1)[1].strip('"'))
     raise ValueError(f"no publication date in {url}")
+
+
+def check_azure(catalog: Catalog, regions: list[str]) -> list[str]:
+    """The API has no publication date, so compare the stored meters with a fresh fetch."""
+    problems = []
+    for name in regions:
+        region = catalog.regions[name].azure
+        book = load_book(catalog.root, "azure", region)
+        if book is None:
+            problems.append(f"{region}: no Azure price file")
+            continue
+        fresh = sync_azure.sync(catalog.root, region)
+        stored = {(s.sku_id, s.price_type): s.tiers for s in book.skus}
+        latest = {(s.sku_id, s.price_type): s.tiers for s in fresh.skus}
+        changed = {
+            key for key in stored.keys() | latest.keys() if stored.get(key) != latest.get(key)
+        }
+        if changed:
+            problems.append(f"{region}: {len(changed)} Azure prices differ from the stored file")
+    return problems
 
 
 def check(catalog: Catalog, regions: list[str]) -> list[str]:

@@ -72,8 +72,15 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 58 | Azure SQL passwords are ephemeral and written with write-only arguments to the server and Key Vault; a fixed Aa1 prefix meets the character-class rule. | No password in files or state. |
 | 59 | Azure cache is Azure Managed Redis with Entra ID access and a private endpoint (the brief names Azure Cache for Redis, which Microsoft is retiring). | Build on the service that has a future. Confirm with the owner. |
 | 60 | On Azure a CDN-backed load balancer accepts only Front Door traffic with this profile's id, the default Front Door host name is not routed, and CDN cache time follows the application's headers. | The default name is outside the firewall policy. |
+| 61 | Azure prices come from the public Retail Prices API (no key), kept as a dated file per region like AWS. Front Door is priced in billing zone 4 (Australia). | Same refresh and source rules for every cloud. |
+| 62 | Azure SLA figures were read from the December 1, 2026 Microsoft SLA document. Serverless Cosmos DB and a cache without high availability have no figure there, so a path through them shows unknown. | Never state an availability the provider does not. |
+| 63 | A high-availability database standby and the second cache node are priced like the primary. No Microsoft page read confirms this, and each line says it is assumed. | Overstating is safer than understating. Check against the Azure calculator. |
+| 64 | The agent still estimates on AWS only; the lens, compare view and export cover AWS and Azure. Google Cloud shows as not available. | Changing tool schemas needs live evals, which need an API key. |
+| 65 | Official cloud icon sets are not bundled yet; the lens changes service names only. | Adding third-party assets and their terms needs the owner's approval. |
 
 ## Open questions
+
+- Phase 5 Google Cloud prices need a Cloud Billing API key, which only the owner can create.
 
 - Phase 3 cross-check against Infracost needs an Infracost API key, which only the owner can create.
 

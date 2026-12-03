@@ -2,10 +2,10 @@
 
 // Cost, availability and findings for the design on screen. Every figure comes from the engines.
 import { useEffect, useState } from "react";
-import type { Op } from "@/lib/api";
+import { CLOUD_NAMES, type Cloud, type Op } from "@/lib/api";
 import type { CloudForgeIR } from "@/lib/ir";
 
-interface Line {
+export interface Line {
   node_id: string;
   id: string;
   label: string;
@@ -22,7 +22,7 @@ interface Finding {
   fix: Op[] | null;
 }
 
-interface Evaluation {
+export interface Evaluation {
   cost: {
     currency: string;
     label: string;
@@ -30,6 +30,7 @@ interface Evaluation {
     unavailable: string[];
     totals: { on_demand: string; reserved_1y: string; reserved_3y: string };
     lines: Line[];
+    assumptions: string[];
   } | null;
   availability: {
     composite_pct: string | null;
@@ -37,18 +38,35 @@ interface Evaluation {
     meets_target: boolean | null;
     caveat: string;
     sla_checked_on: string;
+    notes: string[];
+    single_points_of_failure: { node_id: string; reason: string }[];
   };
   review: { high: number; medium: number; low: number; findings: Finding[] };
 }
 
-export function Summary({ ir, onOps }: { ir: CloudForgeIR; onOps: (ops: Op[]) => void }) {
+export function Summary({
+  ir,
+  cloud,
+  onOps,
+}: {
+  ir: CloudForgeIR;
+  cloud: Cloud;
+  onOps: (ops: Op[]) => void;
+}) {
   const [result, setResult] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<"cost" | "findings" | null>(null);
 
   useEffect(() => {
     let current = true;
-    fetch("/api/v1/engines/evaluate", {
+    // Never show one cloud's figures under another cloud's name while loading.
+    setResult(null);
+    setError("");
+    if (cloud === "gcp") {
+      setError("Google Cloud prices and SLA figures are not available yet.");
+      return;
+    }
+    fetch(`/api/v1/engines/evaluate?cloud=${cloud}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(ir),
@@ -64,10 +82,14 @@ export function Summary({ ir, onOps }: { ir: CloudForgeIR; onOps: (ops: Op[]) =>
     return () => {
       current = false;
     };
-  }, [ir]);
+  }, [ir, cloud]);
 
   if (!result) {
-    return <div className="border-b bg-white px-3 py-1 text-sm text-slate-500">{error || "…"}</div>;
+    return (
+      <div className="border-b bg-white px-3 py-1 text-sm text-slate-500" data-testid="summary">
+        {error || "…"}
+      </div>
+    );
   }
   const { cost, availability, review } = result;
   const toggle = (panel: "cost" | "findings") => setOpen(open === panel ? null : panel);
@@ -75,7 +97,7 @@ export function Summary({ ir, onOps }: { ir: CloudForgeIR; onOps: (ops: Op[]) =>
   return (
     <div className="border-b bg-white text-sm" data-testid="summary">
       <div className="flex flex-wrap items-center gap-4 px-3 py-1">
-        <span className="text-slate-500">AWS</span>
+        <span className="text-slate-500">{CLOUD_NAMES[cloud]}</span>
         <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
           {cost
             ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`

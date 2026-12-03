@@ -31,3 +31,20 @@ def test_invalid_design_is_refused() -> None:
     doc = design("three_tier")
     doc["edges"][0]["to"] = "db"
     assert client.post("/v1/engines/evaluate", json=doc).status_code == 422
+
+
+def test_the_cloud_lens_changes_prices_and_figures() -> None:
+    body = client.post("/v1/engines/evaluate?cloud=azure", json=design("three_tier")).json()
+    assert body["cost"]["cloud"] == "azure"
+    assert body["availability"]["cloud"] == "azure"
+    assert body["cost"]["complete"]
+    refused = client.post("/v1/engines/evaluate?cloud=gcp", json=design("three_tier"))
+    assert refused.status_code == 422
+
+
+def test_compare_gives_each_cloud_and_says_why_one_is_missing() -> None:
+    body = client.post("/v1/engines/compare", json=design("three_tier")).json()
+    assert set(body["clouds"]) == {"aws", "azure"}
+    totals = {c: v["cost"]["totals"]["on_demand"] for c, v in body["clouds"].items()}
+    assert totals["aws"] != totals["azure"]
+    assert "gcp" in body["unavailable"]

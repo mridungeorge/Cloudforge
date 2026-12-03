@@ -1,0 +1,382 @@
+# Pricing recipes for Azure (brief section 10). Each line is one meter query and one quantity formula.
+# service = Retail Prices API serviceName, operation = productName, usage = meterName.
+# Formulas may use the node's props and usage, `zones`, and the derived names listed in
+# apps/api/cloudforge/pricing/derive.py. Quantities are in the meter's own unit.
+# `commit: reserved` means reservation prices exist for the line.
+
+assumptions:
+  - 730 hours per month.
+  - Linux virtual machines. Prices are public retail list prices in USD, without Azure Hybrid Benefit.
+  - Free grants that are part of a meter's tiers are applied once per design; in reality a subscription shares them.
+  - No charge for traffic between availability zones (https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview).
+  - Front Door traffic is served to viewers in Australia (billing zone 4, https://azure.microsoft.com/pricing/details/frontdoor/). Request uploads from Front Door to the origin are not priced.
+  - Front Door Premium and Application Gateway WAF_v2 include WAF rules, so a firewall adds no separate line.
+  - Application Gateway bills 10 reserved capacity units per minimum instance (https://learn.microsoft.com/en-us/azure/application-gateway/understanding-pricing). WAF compute units and connections are not estimated.
+  - A zone-redundant database bills the standby like the primary, and a high-availability cache bills both nodes. Neither could be confirmed from a Microsoft page, so these may overstate.
+  - Functions bill the configured instance memory for at least 1,000 ms per execution, rounded up to 100 ms (https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan).
+  - Cosmos DB is serverless. A 1 KB read is 1 RU and a 1 KB write about 5.5 RU (https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes); indexed or larger items cost more.
+  - Container Apps replicas are priced as always active, which is the upper bound. Per-request charges are not estimated.
+  - Key Vault operations for database passwords are negligible and not listed. Standard-tier software keys are priced as operations only.
+
+# Which meters to keep from each service. `keep` is matched against
+# "productName | skuName | meterName | armSkuName | unitOfMeasure".
+sources:
+  - {service: Virtual Machines, location: region, keep: '{compute} \| 1 Hour'}
+  - {service: Storage, location: region, keep: '(Premium SSD Managed Disks \| P(4|6|10|15|20|30|40|50) LRS \| P\d+ LRS Disk \| .*|General Block Blob v2 \| Hot (LRS|ZRS) \| (Hot (LRS|ZRS) (Data Stored|Write Operations|Read Operations)|Hot Read Operations) \| .*)'}
+  - {service: Azure Database for PostgreSQL, location: region, keep: '(Azure Database for PostgreSQL Flexible Server (General Purpose Ddsv5|Memory Optimized Edsv5) Series Compute \| vCore \| .*|Azure Database for PostgreSQL Flex Server Storage \| Storage \| Storage Data Stored \| .*|Azure Database for PostgreSQL Flexible Server Backup Storage \| Backup Storage LRS \| Backup Storage LRS Data Stored \| .*)'}
+  - {service: Azure Database for MySQL, location: region, keep: '(Azure Database for MySQL Flexible Server General Purpose Series Compute \| vCore \| .*|Azure Database for MySQL Flexible Server Memory Optimized Series Compute \| 1 vCore \| .*|Azure Database for MySQL Flexible Server Storage \| Storage \| Storage Data Stored \| .*|Azure Database for MySQL Flexible Server Backup Storage \| Backup Storage LRS \| Backup Storage LRS Data Stored \| .*)'}
+  - {service: Redis Cache, location: region, keep: 'Azure Managed Redis - Balanced \| B(1|3|5|10|20|50) \| .*'}
+  - {service: Functions, location: region, keep: 'Flex Consumption \| On Demand \| On Demand (Execution Time|Total Executions) \| .*'}
+  - {service: Azure Cosmos DB, location: region, keep: '(Azure Cosmos DB serverless \| RUs \| 1M RUs|Azure Cosmos DB \| RUs \| Data Stored|Azure Cosmos DB - PITR \| .* \| Cont (7D Bkup|30D Bckp) Continuous Backup) \| .*'}
+  - {service: API Management, location: region, keep: 'API Management \| Consumption \| Consumption Calls \| .*'}
+  - {service: Service Bus, location: Global, keep: 'Service Bus \| Standard \| (Standard Messaging Operations \| .*|Standard Base Unit \| [^|]* \| 1/Month)'}
+  - {service: Application Gateway, location: region, keep: 'Application Gateway (Standard|WAF) v2 \| Standard \| Standard (Fixed Cost|Capacity Units) \| .*'}
+  - {service: Virtual Network, location: region, keep: 'IP Addresses \| Standard \| Standard IPv4 Static Public IP \| .*'}
+  - {service: Virtual Network, location: Global, keep: 'Virtual Network Private Link \| Standard \| Standard Private Endpoint \| .*'}
+  - {service: NAT Gateway, location: Global, keep: 'NAT Gateway \| Standard \| Standard (Gateway|Data Processed) \| .*'}
+  - {service: Azure Container Apps, location: region, keep: 'Azure Container Apps \| Standard \| Standard (vCPU|Memory) Active Usage \| .*'}
+  - {service: Key Vault, location: region, keep: 'Key Vault \| Standard \| Operations \| .*'}
+  - {service: Log Analytics, location: region, keep: 'Log Analytics \| Analytics Logs \| Analytics Logs Data (Ingestion|Retention) \| .*'}
+  - {service: Azure Monitor, location: Global, keep: 'Azure Monitor \| Alerts \| Alerts Metric Monitored \| .*'}
+  - {service: Azure Front Door Service, location: Zone 4, keep: 'Azure Front Door \| Premium \| Premium (Base Fees|Data Transfer Out|Requests) \| .*'}
+  - {service: Azure DNS, location: "", keep: 'Azure DNS \| (Public|Private) \| (Public Zone|Public Queries|Private Zone) \| .*'}
+  - {service: Bandwidth, location: region, keep: 'Rtn Preference: MGN \| Standard \| Standard Data Transfer Out \| .*'}
+
+# Applied once per design: resources the generator always creates.
+platform:
+  - id: flow_log_storage
+    label: Flow log storage (5 GB assumed)
+    service: Storage
+    operation: General Block Blob v2
+    usage: Hot LRS Data Stored
+    attributes: {sku: Hot LRS}
+    when_kinds: [network]
+    quantity: "5"
+
+# Applied once if the design has any of the listed kinds.
+shared:
+  - id: service_bus
+    label: Service Bus Standard namespace
+    service: Service Bus
+    operation: Service Bus
+    usage: Standard Base Unit
+    source: global
+    when_kinds: [queue, pubsub_topic]
+    quantity: "1"
+
+kinds:
+  network: []
+  subnet_tier: []
+  firewall_rules: []
+  workload_identity: []
+  waf: []
+
+  nat_egress:
+    - id: hours
+      label: NAT gateway hours (one gateway serves the network)
+      service: NAT Gateway
+      operation: NAT Gateway
+      usage: Standard Gateway
+      source: global
+      quantity: "hours_per_month"
+    - id: data
+      label: Data processed
+      service: NAT Gateway
+      operation: NAT Gateway
+      usage: Standard Data Processed
+      source: global
+      quantity: "data_processed_gb_month"
+    - id: address
+      label: Public IPv4 address
+      service: Virtual Network
+      operation: IP Addresses
+      usage: Standard IPv4 Static Public IP
+      quantity: "hours_per_month"
+
+  load_balancer_http:
+    - id: hours
+      label: Application Gateway fixed cost
+      service: Application Gateway
+      operation: "{gateway_product}"
+      usage: Standard Fixed Cost
+      quantity: "hours_per_month"
+    - id: capacity
+      label: Capacity units (the reserved minimum, or throughput if higher)
+      service: Application Gateway
+      operation: "{gateway_product}"
+      usage: Standard Capacity Units
+      quantity: "max(reserved_units, data_in_gb / hours_per_month) * hours_per_month"
+    - id: address
+      label: Public IPv4 address
+      service: Virtual Network
+      operation: IP Addresses
+      usage: Standard IPv4 Static Public IP
+      quantity: "hours_per_month"
+
+  api_gateway:
+    - id: requests
+      label: API Management calls (consumption tier)
+      service: API Management
+      operation: API Management
+      usage: Consumption Calls
+      quantity: "requests_million_month * 100"
+
+  cdn:
+    - id: base
+      label: Front Door Premium base fee
+      service: Azure Front Door Service
+      operation: Azure Front Door
+      usage: Premium Base Fees
+      source: global
+      quantity: "1"
+    - id: transfer
+      label: Data transfer to viewers
+      service: Azure Front Door Service
+      operation: Azure Front Door
+      usage: Premium Data Transfer Out
+      source: global
+      quantity: "data_gb_month"
+    - id: requests
+      label: Requests
+      service: Azure Front Door Service
+      operation: Azure Front Door
+      usage: Premium Requests
+      source: global
+      quantity: "requests_million_month * 100"
+
+  dns_zone:
+    - id: zone
+      label: Public DNS zone
+      service: Azure DNS
+      operation: Azure DNS
+      usage: Public Zone
+      source: global
+      quantity: "1"
+    - id: queries
+      label: DNS queries
+      service: Azure DNS
+      operation: Azure DNS
+      usage: Public Queries
+      source: global
+      quantity: "queries_million_month"
+
+  vm_group:
+    - id: instances
+      label: Instance hours
+      service: Virtual Machines
+      operation: "{size_product}"
+      usage: "{size_meter}"
+      commit: reserved
+      quantity: "avg_instances * hours_per_month"
+    - id: disk
+      label: Premium SSD OS disks
+      service: Storage
+      operation: Premium SSD Managed Disks
+      usage: "{disk} LRS Disk"
+      attributes: {sku: "{disk} LRS"}
+      quantity: "avg_instances * hours_per_month / 730"
+
+  container_service:
+    - id: vcpu
+      label: Container Apps vCPU seconds
+      service: Azure Container Apps
+      operation: Azure Container Apps
+      usage: Standard vCPU Active Usage
+      quantity: "avg_instances * hours_per_month * 3600 * cpu"
+    - id: memory
+      label: Container Apps memory GiB seconds
+      service: Azure Container Apps
+      operation: Azure Container Apps
+      usage: Standard Memory Active Usage
+      quantity: "avg_instances * hours_per_month * 3600 * cpu * 2"
+    - id: zone
+      label: Private DNS zone for the internal environment
+      service: Azure DNS
+      operation: Azure DNS
+      usage: Private Zone
+      source: global
+      when: "behind_gateway"
+      quantity: "1"
+
+  function:
+    - id: compute
+      label: Duration GB seconds on the configured instance size
+      service: Functions
+      operation: Flex Consumption
+      usage: On Demand Execution Time
+      quantity: "invocations_million_month * 1000000 * billed_ms / 1000 * billed_mb / 1024"
+    - id: requests
+      label: Executions
+      service: Functions
+      operation: Flex Consumption
+      usage: On Demand Total Executions
+      quantity: "invocations_million_month * 100000"
+
+  object_storage:
+    - id: storage
+      label: Hot blob storage
+      service: Storage
+      operation: General Block Blob v2
+      usage: "{blob_sku} Data Stored"
+      attributes: {sku: "{blob_sku}"}
+      quantity: "storage_gb"
+    - id: writes
+      label: Write operations (half of requests assumed)
+      service: Storage
+      operation: General Block Blob v2
+      usage: "{blob_sku} Write Operations"
+      attributes: {sku: "{blob_sku}"}
+      quantity: "requests_million_month * 50"
+    - id: reads
+      label: Read operations (half of requests assumed)
+      service: Storage
+      operation: General Block Blob v2
+      usage: "{blob_read}"
+      attributes: {sku: "{blob_sku}"}
+      quantity: "requests_million_month * 50"
+
+  sql_database:
+    - id: compute
+      label: "Database vCore hours{db_note}"
+      service: "{db_service}"
+      operation: "{db_product}"
+      usage: vCore
+      attributes: {sku: "{db_sku}"}
+      commit: reserved
+      quantity: "db_vcores * db_nodes * hours_per_month"
+    - id: storage
+      label: "Database storage{db_note}"
+      service: "{db_service}"
+      operation: "{db_storage_product}"
+      usage: Storage Data Stored
+      quantity: "db_storage * db_nodes"
+    - id: zone
+      label: Private DNS zone for the database
+      service: Azure DNS
+      operation: Azure DNS
+      usage: Private Zone
+      source: global
+      quantity: "1"
+
+  nosql_database:
+    - id: requests
+      label: Request units (serverless)
+      service: Azure Cosmos DB
+      operation: Azure Cosmos DB serverless
+      usage: 1M RUs
+      quantity: "reads_million_month + writes_million_month * 5.5"
+    - id: storage
+      label: Table storage
+      service: Azure Cosmos DB
+      operation: Azure Cosmos DB
+      usage: Data Stored
+      quantity: "storage_gb"
+    - id: backup
+      label: Continuous backup, 30 days
+      service: Azure Cosmos DB
+      operation: Azure Cosmos DB - PITR
+      usage: Cont 30D Bckp Continuous Backup
+      when: "backup_30_days"
+      quantity: "storage_gb"
+    - id: backup_7
+      label: Continuous backup, 7 days
+      service: Azure Cosmos DB
+      operation: Azure Cosmos DB - PITR
+      usage: Cont 7D Bkup Continuous Backup
+      when: "backup_7_days"
+      quantity: "storage_gb"
+
+  cache:
+    - id: nodes
+      label: "Managed Redis instance hours{cache_note}"
+      service: Redis Cache
+      operation: Azure Managed Redis - Balanced
+      usage: "{cache_sku} Cache Instance"
+      commit: reserved
+      quantity: "cache_nodes * hours_per_month"
+    - id: endpoint
+      label: Private endpoint
+      service: Virtual Network
+      operation: Virtual Network Private Link
+      usage: Standard Private Endpoint
+      source: global
+      quantity: "hours_per_month"
+    - id: zone
+      label: Private DNS zone for the cache
+      service: Azure DNS
+      operation: Azure DNS
+      usage: Private Zone
+      source: global
+      quantity: "1"
+
+  queue:
+    - id: requests
+      label: Messaging operations
+      service: Service Bus
+      operation: Service Bus
+      usage: Standard Messaging Operations
+      source: global
+      quantity: "requests_million_month"
+
+  pubsub_topic:
+    - id: requests
+      label: Messaging operations
+      service: Service Bus
+      operation: Service Bus
+      usage: Standard Messaging Operations
+      source: global
+      quantity: "messages_million_month"
+
+  secrets:
+    - id: calls
+      label: Key Vault operations (stored secrets are not charged)
+      service: Key Vault
+      operation: Key Vault
+      usage: Operations
+      quantity: "api_calls_10k_month"
+
+  kms_key:
+    - id: requests
+      label: Key operations
+      service: Key Vault
+      operation: Key Vault
+      usage: Operations
+      quantity: "requests_10k_month"
+
+  observability:
+    - id: ingest
+      label: Log Analytics ingestion
+      service: Log Analytics
+      operation: Log Analytics
+      usage: Analytics Logs Data Ingestion
+      quantity: "logs_ingested_gb_month"
+    - id: retention
+      label: Retention beyond the included 31 days
+      service: Log Analytics
+      operation: Log Analytics
+      usage: Analytics Logs Data Retention
+      quantity: "logs_ingested_gb_month * (retention_days - 31) / 30"
+    - id: alarms
+      label: Metric alerts
+      service: Azure Monitor
+      operation: Azure Monitor
+      usage: Alerts Metric Monitored
+      source: global
+      quantity: "alarms_count"
+
+  # Cosmos DB backup is priced with the table; this covers relational backup storage.
+  backup_policy:
+    - id: storage
+      label: Database backup storage
+      service: "{backup_service}"
+      operation: "{backup_product}"
+      usage: Backup Storage LRS Data Stored
+      quantity: "backup_storage_gb"
+
+# Data transfer comes from the design's edges. Always shown, even when zero.
+edges:
+  internet:
+    label: Data transfer out to the internet
+    service: Bandwidth
+    operation: "Rtn Preference: MGN"
+    usage: Standard Data Transfer Out

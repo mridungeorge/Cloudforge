@@ -122,6 +122,9 @@ def single_vm(f: Facts) -> Iterator[Hit]:
 
 @rule("AV08")
 def single_nat(f: Facts) -> Iterator[Hit]:
+    # On Azure the generator makes one NAT gateway, so per_zone changes nothing there.
+    if f.availability.cloud == "azure":
+        return
     if f.ir.placement.zones > 1 and f.ir.project.environment == "prod":
         for node, p in f.of("nat_egress"):
             if not p["per_zone"]:
@@ -405,6 +408,8 @@ def commitment_saving(f: Facts) -> Iterator[Hit]:
 
 @rule("CS05")
 def nat_outside_prod(f: Facts) -> Iterator[Hit]:
+    if f.availability.cloud == "azure":
+        return
     if f.ir.project.environment != "prod" and f.ir.placement.zones > 1:
         for node, p in f.of("nat_egress"):
             if p["per_zone"]:

@@ -1,6 +1,6 @@
 import type { Edge as FlowEdge, Node as FlowNode } from "@xyflow/react";
 import ELK, { type ElkNode } from "elkjs/lib/elk.bundled.js";
-import type { Kind, Layout, Op, Position } from "./api";
+import type { Cloud, Kind, Layout, Op, Position } from "./api";
 import type { CloudForgeIR, IrNode } from "./ir";
 
 export const INTERNET = "internet";
@@ -39,6 +39,7 @@ export function toFlow(
   ir: CloudForgeIR,
   layout: Layout,
   kinds: Map<string, Kind>,
+  cloud: Cloud = "aws",
 ): { nodes: CanvasNode[]; edges: FlowEdge[] } {
   const siblings = new Map<string, number>();
   const nodes: CanvasNode[] = [
@@ -64,7 +65,12 @@ export function toFlow(
       position: { x: saved.x, y: saved.y },
       width: saved.width ?? size.width,
       height: saved.height ?? size.height,
-      data: { title: kinds.get(n.kind)?.title ?? n.kind, name: n.name, kind: n.kind },
+      // The lens only changes the service names shown; the graph is the same.
+      data: {
+        title: kinds.get(n.kind)?.clouds[cloud].service ?? n.kind,
+        name: n.name,
+        kind: n.kind,
+      },
     });
   }
   const edges: FlowEdge[] = (ir.edges ?? []).map((e) => ({

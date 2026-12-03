@@ -8,6 +8,14 @@ export interface FieldSpec {
   enum: string[] | null;
 }
 
+export type Cloud = "aws" | "azure" | "gcp";
+
+export const CLOUD_NAMES: Record<Cloud, string> = {
+  aws: "AWS",
+  azure: "Azure",
+  gcp: "Google Cloud",
+};
+
 export interface Kind {
   kind: string;
   title: string;
@@ -18,7 +26,7 @@ export interface Kind {
   allowed_parents: string[];
   connects_to: string[];
   accepts_public: boolean;
-  clouds: Record<"aws" | "azure" | "gcp", { service: string }>;
+  clouds: Record<Cloud, { service: string }>;
   notes: string | null;
 }
 

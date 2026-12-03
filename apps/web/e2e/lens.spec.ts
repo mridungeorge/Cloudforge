@@ -1,0 +1,36 @@
+// The provider lens and the compare view show the same design on each cloud (FR-07, FR-08).
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const golden = path.resolve(import.meta.dirname, "../../api/tests/golden/three_tier.json");
+
+test("switching clouds relabels the canvas and changes the figures", async ({ page, request }) => {
+  const ir = JSON.parse(readFileSync(golden, "utf-8"));
+  const created = await request.post("/api/v1/projects", { data: { name: "lens", ir } });
+  const { id } = await created.json();
+  await page.goto(`/p/${id}`);
+
+  const balancer = page.locator('.react-flow__node[data-id="alb"]');
+  const summary = page.getByTestId("summary");
+  await expect(balancer).toContainText("Application Load Balancer");
+  await expect(summary).toContainText("a month");
+  const aws = await summary.innerText();
+
+  await page.getByText("Azure", { exact: true }).click();
+  await expect(balancer).toContainText("Application Gateway");
+  await expect(summary).toContainText("Azure");
+  await expect(summary).toContainText("a month");
+  expect(await summary.innerText()).not.toEqual(aws);
+
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByTestId("compare-aws")).toContainText("A month, on demand");
+  await expect(page.getByTestId("compare-azure")).toContainText("A month, on demand");
+  await expect(page.getByTestId("compare-gcp")).toContainText("Cloud Billing API key");
+  await page.screenshot({ path: "test-results/compare.png" });
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByText("Google Cloud", { exact: true }).click();
+  await expect(summary).toContainText("not available yet");
+  await expect(page.getByRole("button", { name: "Export Terraform" })).toBeDisabled();
+});

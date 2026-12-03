@@ -114,19 +114,20 @@ def _pending(
         return None
     service = _fill(spec["service"], names)
     usage = _fill(spec["usage"], names)
+    operation = _fill(spec.get("operation"), names)
     if service == "none":
         return None
     attributes = _fill(spec.get("attributes", {}), names)
     source = _fill(spec.get("source", "region"), names)
-    skus = book.find(service, usage, spec.get("operation"), attributes, source)
+    skus = book.find(service, usage, operation, attributes, source)
     return _Pending(
         node_id=node_id,
         kind=kind,
         id=spec["id"],
-        label=spec["label"],
+        label=_fill(spec["label"], names),
         service=service,
         quantity=Decimal(evaluate(spec.get("quantity", "0"), names)),
-        query=" ".join([service, usage, *attributes.values()]),
+        query=" ".join(dict.fromkeys(filter(None, [service, usage, *attributes.values()]))),
         commit=spec.get("commit") == "reserved",
         skus=skus,
     )
@@ -175,22 +176,25 @@ def _transfer(ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> tuple[De
 def _collect(
     ir: ArchitectureIR, catalog: Catalog, book: PriceBook, factor: Decimal
 ) -> list[_Pending]:
-    recipes = load_recipes(catalog.root)
+    cloud = book.cloud
+    recipes = load_recipes(catalog.root, cloud)
     pending: list[_Pending] = []
+    kinds = {n.kind for n in ir.nodes}
 
     def add(spec: Mapping[str, Any], node_id: str, kind: str, names: Mapping[str, Any]) -> None:
         line = _pending(spec, node_id, kind, names, book)
         if line is not None:
             pending.append(line)
 
-    for spec in recipes["platform"]:
-        add(spec, PLATFORM, "platform", {})
+    for spec in [*recipes["platform"], *recipes.get("shared", [])]:
+        if "when_kinds" not in spec or kinds & set(spec["when_kinds"]):
+            add(spec, PLATFORM, "platform", {})
     nodes = list(ir.nodes)
     if not any(n.kind == "observability" for n in nodes):
         # The generator always creates logging and alarms, so they are always priced.
         stand_in = Node(id="platform-observability", kind="observability", name="Platform")
         for spec in recipes["kinds"]["observability"]:
-            add(spec, PLATFORM, "observability", context(stand_in, ir, catalog, factor))
+            add(spec, PLATFORM, "observability", context(stand_in, ir, catalog, factor, cloud))
     for node in nodes:
         if node.kind not in recipes["kinds"]:
             raise KeyError(f"no pricing recipe for kind {node.kind}")
@@ -198,7 +202,7 @@ def _collect(
         if not specs:
             continue
         try:
-            names = context(node, ir, catalog, factor)
+            names = context(node, ir, catalog, factor, cloud)
         except SizeError as error:
             pending.append(
                 _Pending(
@@ -211,6 +215,8 @@ def _collect(
 
     internet, cross = _transfer(ir, catalog, factor)
     for key, gb in (("internet", internet), ("cross_zone", cross)):
+        if key not in recipes["edges"]:
+            continue  # this cloud does not charge for it
         spec = {**recipes["edges"][key], "id": key, "quantity": "gb"}
         add(spec, "_transfer", "data_transfer", {"gb": gb})
     return pending
@@ -290,7 +296,7 @@ def estimate(
         totals=_totals(lines),
         complete=not unavailable,
         unavailable=unavailable,
-        assumptions=list(load_recipes(catalog.root)["assumptions"]),
+        assumptions=list(load_recipes(catalog.root, book.cloud)["assumptions"]),
     )
     if with_range:
         result.low = _totals(_price(_collect(ir, catalog, book, Decimal("0.5"))))

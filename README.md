@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. AWS Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5 is partly built: Azure Terraform is generated and validated for the three golden designs, but the app does not offer it yet, and there are no Azure prices or SLA figures and nothing for GCP. Phases 6 to 13 are not built: no Ansible, no sign-in. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5 is partly built: AWS and Azure have prices, SLA figures, a cloud switch, a compare view and export (Azure for the kinds the three golden designs use); Google Cloud is not available yet. Phases 6 to 13 are not built: no Ansible, no sign-in. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 

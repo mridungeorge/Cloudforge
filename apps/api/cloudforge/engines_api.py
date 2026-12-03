@@ -1,5 +1,7 @@
 """Cost, availability and review for a design. Every figure carries its source."""
 
+from typing import Literal, get_args
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -21,15 +23,45 @@ class Evaluation(BaseModel):
     review: Review
 
 
-def price_book(ir: ArchitectureIR, catalog: Catalog) -> PriceBook | None:
-    region = catalog.regions[ir.placement.primary_region].aws
-    return load_book(catalog.root, "aws", region)
+# The clouds with prices and SLA figures. Google Cloud joins when its prices can be fetched.
+Cloud = Literal["aws", "azure"]
+CLOUDS: tuple[Cloud, ...] = get_args(Cloud)
 
 
-@router.post("/evaluate", response_model=Evaluation)
-def evaluate(ir: ArchitectureIR, catalog: CatalogDep) -> Evaluation:
+class Comparison(BaseModel):
+    clouds: dict[str, Evaluation]
+    # Why a cloud has no column, so the compare view never shows a silent gap.
+    unavailable: dict[str, str]
+
+
+def price_book(ir: ArchitectureIR, catalog: Catalog, cloud: Cloud = "aws") -> PriceBook | None:
+    region = getattr(catalog.regions[ir.placement.primary_region], cloud)
+    return load_book(catalog.root, cloud, region)
+
+
+def _check(ir: ArchitectureIR, catalog: Catalog) -> None:
     issues = validate_graph(ir, catalog)
     if issues:
         raise HTTPException(422, detail=[i.model_dump() for i in issues])
-    cost, availability, review = evaluate_design(ir, catalog, price_book(ir, catalog))
+
+
+def _evaluate(ir: ArchitectureIR, catalog: Catalog, cloud: Cloud) -> Evaluation:
+    book = price_book(ir, catalog, cloud)
+    cost, availability, review = evaluate_design(ir, catalog, book, cloud)
     return Evaluation(cost=cost, availability=availability, review=review)
+
+
+@router.post("/evaluate", response_model=Evaluation)
+def evaluate(ir: ArchitectureIR, catalog: CatalogDep, cloud: Cloud = "aws") -> Evaluation:
+    _check(ir, catalog)
+    return _evaluate(ir, catalog, cloud)
+
+
+@router.post("/compare", response_model=Comparison)
+def compare(ir: ArchitectureIR, catalog: CatalogDep) -> Comparison:
+    """The same design on every cloud that has data, for the side-by-side view (FR-11)."""
+    _check(ir, catalog)
+    return Comparison(
+        clouds={cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS},
+        unavailable={"gcp": "Google Cloud prices need a Cloud Billing API key."},
+    )

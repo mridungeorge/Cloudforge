@@ -101,7 +101,43 @@ def downtime_minutes(pct: Decimal) -> Decimal:
     return ((Decimal(100) - pct) / 100 * MINUTES_PER_MONTH).quantize(Decimal("0.1"))
 
 
-def sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | None:
+# On Azure a firewall is a policy on Front Door or Application Gateway, not a hop of its own.
+PART_OF_ANOTHER = {"azure": {"waf"}}
+
+
+def azure_sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | None:
+    p = catalog.resolve_props(node.kind, node.props)
+    multi = ir.placement.zones > 1
+    match node.kind:
+        case "vm_group":
+            return "vm_multi_az" if multi and p["min_instances"] > 1 else "vm_single"
+        case "vm_single":
+            return "vm_single"
+        case "sql_database":
+            return "sql_ha" if p["multi_zone"] and multi else "sql_single"
+        case "cache":
+            return "redis_zone" if p["multi_zone"] and multi else "redis_single"
+        case "load_balancer_http":
+            return "app_gateway" if multi else None
+    return {
+        "container_service": "container_apps",
+        "cdn": "front_door",
+        "dns_zone": "dns",
+        "api_gateway": "api_management",
+        "function": "functions_flex",
+        "nosql_database": "cosmos_serverless",
+        "object_storage": "blob_hot",
+        "queue": "service_bus",
+        "pubsub_topic": "service_bus",
+        "secrets": "key_vault",
+        "kms_key": "key_vault",
+        "nat_egress": "nat_gateway",
+    }.get(node.kind)
+
+
+def sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog, cloud: str = "aws") -> str | None:
+    if cloud == "azure":
+        return azure_sla_key(node, ir, catalog)
     p = catalog.resolve_props(node.kind, node.props)
     multi = ir.placement.zones > 1
     match node.kind:
@@ -177,11 +213,12 @@ def request_paths(ir: ArchitectureIR) -> list[list[str]]:
 def _component(
     node: Node, ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]
 ) -> Component:
-    key = sla_key(node, ir, catalog)
+    key = sla_key(node, ir, catalog, sla["cloud"])
     entry = sla["services"].get(key) if key else None
     if entry is None:
+        reason = sla.get("without_figure", {}).get(key, "no SLA")
         return Component(
-            node_id=node.id, kind=node.kind, availability_pct=None, configuration="no SLA"
+            node_id=node.id, kind=node.kind, availability_pct=None, configuration=reason
         )
     return Component(
         node_id=node.id,
@@ -199,7 +236,8 @@ def _paths(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> list
     target = ir.requirements.availability_target_pct
     results = []
     for path in request_paths(ir):
-        parts = [_component(nodes[i], ir, catalog, sla) for i in path]
+        skip = PART_OF_ANOTHER.get(sla["cloud"], set())
+        parts = [_component(nodes[i], ir, catalog, sla) for i in path if nodes[i].kind not in skip]
         values = [c.availability_pct for c in parts]
         composite: Decimal | None = None
         weakest = None
@@ -322,7 +360,12 @@ def _recovery(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> l
             if s.id == e.from_ and s.kind == "backup_policy"
         ]
         options: list[tuple[int, str, str | None]] = []
-        pitr = {"sql_database": "rds_pitr", "nosql_database": "dynamodb_pitr"}.get(node.kind)
+        if sla["cloud"] == "azure":
+            engine = p.get("engine", "postgresql")
+            names = {"sql_database": f"{engine}_pitr", "nosql_database": "cosmos_pitr"}
+        else:
+            names = {"sql_database": "rds_pitr", "nosql_database": "dynamodb_pitr"}
+        pitr = names.get(node.kind)
         if pitr and p["point_in_time_recovery"]:
             options.append(
                 (recovery[pitr]["rpo_minutes"], "point-in-time recovery", recovery[pitr]["url"])
@@ -346,7 +389,7 @@ def _recovery(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> l
     return checks
 
 
-def _single_points(ir: ArchitectureIR, catalog: Catalog) -> list[dict[str, str]]:
+def _single_points(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> list[dict[str, str]]:
     on_path = {n for path in request_paths(ir) for n in path}
     found = []
     if ir.placement.zones < 2:
@@ -354,7 +397,9 @@ def _single_points(ir: ArchitectureIR, catalog: Catalog) -> list[dict[str, str]]
     for node in ir.nodes:
         p = catalog.resolve_props(node.kind, node.props)
         reason = None
-        if node.kind == "nat_egress" and not p["per_zone"] and ir.placement.zones > 1:
+        # The Azure generator always creates one NAT gateway for the network.
+        shared_nat = cloud == "azure" or not p.get("per_zone", True)
+        if node.kind == "nat_egress" and shared_nat and ir.placement.zones > 1:
             reason = "one NAT gateway serves every zone"
         elif node.id in on_path:
             if node.kind == "vm_single":
@@ -370,8 +415,11 @@ def _single_points(ir: ArchitectureIR, catalog: Catalog) -> list[dict[str, str]]
     return found
 
 
-def assess(ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None = None) -> Availability:
-    sla = load_sla(catalog.root / "sla" / "aws.yaml")
+def assess(
+    ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None = None, cloud: str = "aws"
+) -> Availability:
+    cloud = book.cloud if book else cloud
+    sla = load_sla(catalog.root / "sla" / f"{cloud}.yaml")
     paths = _paths(ir, catalog, sla)
     composite = _worst(paths)
     target = ir.requirements.availability_target_pct
@@ -380,11 +428,14 @@ def assess(ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None = None) 
     rto = ir.requirements.rto_minutes
     floor = sla["recovery"]["rto_floor_minutes"][ir.placement.dr_strategy]
     notes = ["Redundancy inside one region is already part of each published figure."]
+    if cloud == "azure" and any(n.kind == "waf" for n in ir.nodes):
+        notes.append("The firewall is a policy on Front Door or the gateway, so it adds no hop.")
     if ir.placement.dr_region:
         notes.append("A second region is not generated, so no parallel credit is given for it.")
     if not paths:
         notes.append("No request path was found. Connect the entry point to the components.")
     return Availability(
+        cloud=cloud,
         target_pct=target_pct,
         composite_pct=composite,
         downtime_minutes_month=None if composite is None else downtime_minutes(composite),
@@ -395,7 +446,7 @@ def assess(ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None = None) 
         else None,
         recovery=_recovery(ir, catalog, sla),
         rto_met=None if rto is None else rto >= floor,
-        single_points_of_failure=_single_points(ir, catalog),
+        single_points_of_failure=_single_points(ir, catalog, cloud),
         sla_checked_on=sla["checked_on"],
         notes=notes,
     )

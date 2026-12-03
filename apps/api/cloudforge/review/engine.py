@@ -81,9 +81,9 @@ def review(
 
 
 def evaluate_design(
-    ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None
+    ir: ArchitectureIR, catalog: Catalog, book: PriceBook | None, cloud: str = "aws"
 ) -> tuple[Estimate | None, Availability, Review]:
     """Cost, availability and review together, the way the UI and the agent need them."""
     cost = estimate(ir, catalog, book) if book else None
-    availability = assess(ir, catalog, book)
+    availability = assess(ir, catalog, book, cloud)
     return cost, availability, review(ir, catalog, availability, cost)

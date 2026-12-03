@@ -16,7 +16,9 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from cloudforge.deps import ROOT, CatalogDep
-from cloudforge.generate.aws import GenerationError, generate
+from cloudforge.engines_api import Cloud
+from cloudforge.generate import aws, azure
+from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
 from cloudforge.projects import StoreDep
 from cloudforge.store import NotFound
@@ -25,6 +27,7 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1")
 MAX_RUNNING = 2
 KEPT = 20
+GENERATORS = {"aws": aws.generate, "azure": azure.generate}
 
 
 class Step(BaseModel):
@@ -36,6 +39,7 @@ class Step(BaseModel):
 class ExportStatus(BaseModel):
     id: str
     version: int
+    cloud: Cloud
     status: Literal["running", "passed", "failed"]
     steps: list[Step] = []
     message: str | None = None
@@ -69,7 +73,9 @@ def _run(job: _Job) -> None:
 
 
 @router.post("/projects/{project_id}/export", status_code=202)
-def start_export(project_id: str, store: StoreDep, catalog: CatalogDep) -> ExportStatus:
+def start_export(
+    project_id: str, store: StoreDep, catalog: CatalogDep, cloud: Cloud = "aws"
+) -> ExportStatus:
     try:
         project = store.get(project_id)
     except NotFound as error:
@@ -77,15 +83,16 @@ def start_export(project_id: str, store: StoreDep, catalog: CatalogDep) -> Expor
     if not project.ir.nodes:
         raise HTTPException(422, "there is nothing to export yet")
     try:
-        files = generate(project.ir, catalog)
+        files = GENERATORS[cloud](project.ir, catalog)
     except GenerationError as error:
         raise HTTPException(422, str(error)) from error
     with _lock:
         if sum(j.status.status == "running" for j in _jobs.values()) >= MAX_RUNNING:
             raise HTTPException(429, "other exports are being validated; try again shortly")
-        job = _Job(
-            ExportStatus(id=uuid.uuid4().hex, version=project.version, status="running"), files
+        status = ExportStatus(
+            id=uuid.uuid4().hex, version=project.version, cloud=cloud, status="running"
         )
+        job = _Job(status, files)
         _jobs[job.status.id] = job
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)
@@ -125,5 +132,7 @@ def download(job_id: str) -> Response:
     return Response(
         buffer.getvalue(),
         media_type="application/zip",
-        headers={"content-disposition": 'attachment; filename="cloudforge-aws.zip"'},
+        headers={
+            "content-disposition": f'attachment; filename="cloudforge-{job.status.cloud}.zip"'
+        },
     )

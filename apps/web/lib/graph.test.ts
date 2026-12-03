@@ -51,6 +51,15 @@ describe("graph", () => {
     expect(edges[0]).toMatchObject({ source: "internet", target: "web", label: "https:443 public" });
   });
 
+  it("labels nodes with the service of the chosen cloud without changing the graph", () => {
+    const aws = toFlow(ir, {}, kinds);
+    const azure = toFlow(ir, {}, kinds, "azure");
+    const title = (flow: typeof aws) => flow.nodes.find((n) => n.id === "web")!.data.title;
+    expect([title(aws), title(azure)]).toEqual(["a", "b"]);
+    expect(azure.edges).toEqual(aws.edges);
+    expect(azure.nodes.map((n) => n.position)).toEqual(aws.nodes.map((n) => n.position));
+  });
+
   it("gives unplaced siblings different positions", () => {
     expect(positionFor(1)).not.toEqual(positionFor(0));
   });

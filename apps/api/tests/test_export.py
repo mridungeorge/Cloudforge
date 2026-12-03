@@ -97,3 +97,27 @@ def test_a_design_that_cannot_be_generated_is_refused(client: TestClient) -> Non
     assert response.status_code == 422
     assert client.post("/v1/projects/nope/export").status_code == 404
     assert client.get("/v1/exports/nope").status_code == 404
+
+
+def test_an_azure_bundle_is_generated_and_named_for_its_cloud(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: dict[str, str] = {}
+
+    def run(files: dict[str, str], root: Any) -> list[StepResult]:
+        seen.update(files)
+        return [StepResult("fmt", 0, "")]
+
+    monkeypatch.setattr(export_api, "run_pipeline", run)
+    started = client.post(f"/v1/projects/{project(client)}/export?cloud=azure")
+    assert started.json()["cloud"] == "azure"
+    job = started.json()["id"]
+    assert finished(client, job)["status"] == "passed"
+    assert any("azurerm" in text for text in seen.values())
+    download = client.get(f"/v1/exports/{job}/download")
+    assert "cloudforge-azure.zip" in download.headers["content-disposition"]
+
+
+def test_a_cloud_without_a_generator_is_refused(client: TestClient) -> None:
+    response = client.post(f"/v1/projects/{project(client)}/export?cloud=gcp")
+    assert response.status_code == 422

@@ -6,6 +6,7 @@ from typing import Any
 from cloudforge.catalog.loader import Catalog
 from cloudforge.catalog.sizes import fargate_size, instance_size
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
+from cloudforge.pricing.derive_azure import add_azure_names
 
 BACKUP_TARGETS: dict[str, tuple[str, str]] = {
     "sql_database": ("AmazonRDS", "RDS:ChargedBackupUsage"),
@@ -39,7 +40,9 @@ CLAMPED = {
 }
 
 
-def context(node: Node, ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> dict[str, Any]:
+def context(
+    node: Node, ir: ArchitectureIR, catalog: Catalog, factor: Decimal, cloud: str = "aws"
+) -> dict[str, Any]:
     props = catalog.resolve_props(node.kind, node.props)
     usage = catalog.resolve_usage(node.kind, node.usage)
     names: dict[str, Any] = {**props, "zones": ir.placement.zones}
@@ -57,6 +60,10 @@ def context(node: Node, ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -
     names["data_in_gb"] = factor * sum(
         (Decimal(str(e.data_gb_month or 0)) for e in ir.edges if e.to == node.id), Decimal(0)
     )
+
+    if cloud == "azure":
+        add_azure_names(names, node, ir, catalog, props)
+        return names
 
     match node.kind:
         case "vm_group" | "vm_single":

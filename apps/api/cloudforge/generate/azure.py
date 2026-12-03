@@ -4,11 +4,19 @@ Built so far: the kinds the three golden designs use. Other kinds are refused by
 rather than skipped, so a bundle never silently leaves part of the design out.
 """
 
-import math
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.catalog.sizes import SizeError, instance_size
+from cloudforge.catalog.sizes import (
+    FLEX_MEMORY,
+    POSTGRES_STORAGE_GB,
+    REDIS,
+    UBUNTU_MIN_DISK_GB,
+    SizeError,
+    container_app_cpu,
+    cosmos_backup_tier,
+    instance_size,
+)
 from cloudforge.generate.common import (
     GITIGNORE,
     PRECOMMIT,
@@ -56,12 +64,8 @@ SUPPORTED = {
     "workload_identity",
 }
 RUNTIMES = {"python": ("python", "3.12"), "nodejs": ("node", "22")}
-FLEX_MEMORY = (512, 2048, 4096)
 COSMOS_MAX_BACKUP_DAYS = 30
 MAX_LOCK_SECONDS = 300
-# Azure Managed Redis balanced SKUs and the memory each holds, in GB.
-REDIS = (("B1", 1), ("B3", 3), ("B5", 6), ("B10", 12), ("B20", 24), ("B50", 60))
-UBUNTU_MIN_DISK_GB = 30
 MOCK_SSH_KEY = (
     "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCfkOAKKCBW7uQ/fAbLhr34"
     "BjSyMagOhBaaZmORmWZ9HMdnZNSSvxU1DWDhS7IJI9x0mlSEd87bHKtfWQCVlQ01WW5AOYWK2WI19zzY"
@@ -72,7 +76,6 @@ MOCK_SSH_KEY = (
 )  # a public key whose private half was discarded; used by mocked tests only
 GATEWAY = "gateway.identity"  # node ids cannot contain a dot, so this never collides
 MODULE_PROVIDERS = {"security": ["azurerm", "random"], "data": ["azurerm", "random"]}
-POSTGRES_STORAGE_GB = (32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384)
 SQL_MAX_BACKUP_DAYS = 35
 SQL_NAMESPACE = {
     "mysql": "Microsoft.DBforMySQL/flexibleServers",
@@ -249,8 +252,7 @@ def _databases(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
 def _containers(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
     for node in d.of("container_service"):
         p = d.props(node)
-        # Consumption apps pair each vCPU with 2 GiB, in quarter-vCPU steps.
-        cpu = math.ceil(max(p["vcpu"], p["memory_gb"] / 2) * 4) / 4
+        cpu = container_app_cpu(p["vcpu"], p["memory_gb"])
         if cpu > 4:
             raise GenerationError(f"{node.id}: a consumption app has at most 4 vCPU and 8 GiB")
         inbound = d.into(node.id, "load_balancer_http")
@@ -426,18 +428,16 @@ def _data(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
     }
     for node in d.of("nosql_database"):
         p = d.props(node)
-        tier = None
+        days = None
         if node.id in backups:
             policy, days = backups[node.id]
-            tier = "Continuous7Days" if days <= 7 else "Continuous30Days"
             if days > COSMOS_MAX_BACKUP_DAYS:
                 gaps.append(
                     f"`{policy.id}` asks to keep `{node.id}` backups for {days} days. Cosmos DB "
                     f"continuous backup keeps at most {COSMOS_MAX_BACKUP_DAYS} days. Add an export "
                     "job if you need the rest."
                 )
-        elif p["point_in_time_recovery"]:
-            tier = "Continuous30Days"
+        tier = cosmos_backup_tier(days, p["point_in_time_recovery"])
         maps["tables"].add(
             node.id, {"partition_key": p["partition_key"], "continuous_backup_tier": tier}
         )

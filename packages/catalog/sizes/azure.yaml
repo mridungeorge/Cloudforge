@@ -1,27 +1,27 @@
 # Sizes in rough price order. The first that meets the requested vCPU and memory wins.
 compute:
-  - {type: Standard_B2s, vcpu: 2, memory_gb: 4}
-  - {type: Standard_D2s_v5, vcpu: 2, memory_gb: 8}
-  - {type: Standard_E2s_v5, vcpu: 2, memory_gb: 16}
-  - {type: Standard_D4s_v5, vcpu: 4, memory_gb: 16}
-  - {type: Standard_E4s_v5, vcpu: 4, memory_gb: 32}
-  - {type: Standard_D8s_v5, vcpu: 8, memory_gb: 32}
-  - {type: Standard_D16s_v5, vcpu: 16, memory_gb: 64}
-  - {type: Standard_D32s_v5, vcpu: 32, memory_gb: 128}
+  - {type: Standard_B2s, vcpu: 2, memory_gb: 4, product: Virtual Machines BS Series, meter: "B2s"}
+  - {type: Standard_D2s_v5, vcpu: 2, memory_gb: 8, product: Virtual Machines Dsv5 Series, meter: "D2s v5"}
+  - {type: Standard_E2s_v5, vcpu: 2, memory_gb: 16, product: Virtual Machines Esv5 Series, meter: "E2s v5"}
+  - {type: Standard_D4s_v5, vcpu: 4, memory_gb: 16, product: Virtual Machines Dsv5 Series, meter: "D4s v5"}
+  - {type: Standard_E4s_v5, vcpu: 4, memory_gb: 32, product: Virtual Machines Esv5 Series, meter: "E4s v5"}
+  - {type: Standard_D8s_v5, vcpu: 8, memory_gb: 32, product: Virtual Machines Dsv5 Series, meter: "D8s v5"}
+  - {type: Standard_D16s_v5, vcpu: 16, memory_gb: 64, product: Virtual Machines Dsv5 Series, meter: "D16s v5"}
+  - {type: Standard_D32s_v5, vcpu: 32, memory_gb: 128, product: Virtual Machines Dsv5 Series, meter: "D32s v5"}
 # Database SKUs. Burstable SKUs are left out because they cannot run zone-redundant high availability.
 database_mysql:
-  - {type: GP_Standard_D2ds_v4, vcpu: 2, memory_gb: 8}
-  - {type: MO_Standard_E2ds_v4, vcpu: 2, memory_gb: 16}
-  - {type: GP_Standard_D4ds_v4, vcpu: 4, memory_gb: 16}
-  - {type: MO_Standard_E4ds_v4, vcpu: 4, memory_gb: 32}
-  - {type: GP_Standard_D8ds_v4, vcpu: 8, memory_gb: 32}
-  - {type: MO_Standard_E8ds_v4, vcpu: 8, memory_gb: 64}
-  - {type: GP_Standard_D16ds_v4, vcpu: 16, memory_gb: 64}
+  - {type: GP_Standard_D2ds_v4, vcpu: 2, memory_gb: 8, product: "Azure Database for MySQL Flexible Server General Purpose Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E2ds_v4, vcpu: 2, memory_gb: 16, product: "Azure Database for MySQL Flexible Server Memory Optimized Series Compute", sku: "1 vCore"}
+  - {type: GP_Standard_D4ds_v4, vcpu: 4, memory_gb: 16, product: "Azure Database for MySQL Flexible Server General Purpose Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E4ds_v4, vcpu: 4, memory_gb: 32, product: "Azure Database for MySQL Flexible Server Memory Optimized Series Compute", sku: "1 vCore"}
+  - {type: GP_Standard_D8ds_v4, vcpu: 8, memory_gb: 32, product: "Azure Database for MySQL Flexible Server General Purpose Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E8ds_v4, vcpu: 8, memory_gb: 64, product: "Azure Database for MySQL Flexible Server Memory Optimized Series Compute", sku: "1 vCore"}
+  - {type: GP_Standard_D16ds_v4, vcpu: 16, memory_gb: 64, product: "Azure Database for MySQL Flexible Server General Purpose Series Compute", sku: "vCore"}
 database_postgresql:
-  - {type: GP_Standard_D2ds_v5, vcpu: 2, memory_gb: 8}
-  - {type: MO_Standard_E2ds_v5, vcpu: 2, memory_gb: 16}
-  - {type: GP_Standard_D4ds_v5, vcpu: 4, memory_gb: 16}
-  - {type: MO_Standard_E4ds_v5, vcpu: 4, memory_gb: 32}
-  - {type: GP_Standard_D8ds_v5, vcpu: 8, memory_gb: 32}
-  - {type: MO_Standard_E8ds_v5, vcpu: 8, memory_gb: 64}
-  - {type: GP_Standard_D16ds_v5, vcpu: 16, memory_gb: 64}
+  - {type: GP_Standard_D2ds_v5, vcpu: 2, memory_gb: 8, product: "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E2ds_v5, vcpu: 2, memory_gb: 16, product: "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute", sku: "vCore"}
+  - {type: GP_Standard_D4ds_v5, vcpu: 4, memory_gb: 16, product: "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E4ds_v5, vcpu: 4, memory_gb: 32, product: "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute", sku: "vCore"}
+  - {type: GP_Standard_D8ds_v5, vcpu: 8, memory_gb: 32, product: "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", sku: "vCore"}
+  - {type: MO_Standard_E8ds_v5, vcpu: 8, memory_gb: 64, product: "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute", sku: "vCore"}
+  - {type: GP_Standard_D16ds_v5, vcpu: 16, memory_gb: 64, product: "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", sku: "vCore"}

@@ -2,6 +2,7 @@
 
 // Starts validation and offers the zip only if every step passed.
 import { useState } from "react";
+import { CLOUD_NAMES, type Cloud } from "@/lib/api";
 
 interface ExportStatus {
   id: string;
@@ -11,7 +12,7 @@ interface ExportStatus {
   message: string | null;
 }
 
-export function ExportButton({ projectId }: { projectId: string }) {
+export function ExportButton({ projectId, cloud }: { projectId: string; cloud: Cloud }) {
   const [job, setJob] = useState<ExportStatus | null>(null);
   const [error, setError] = useState("");
   const running = job?.status === "running";
@@ -19,9 +20,8 @@ export function ExportButton({ projectId }: { projectId: string }) {
   const start = async () => {
     setError("");
     setJob(null);
-    let response = await fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/export`, {
-      method: "POST",
-    });
+    const url = `/api/v1/projects/${encodeURIComponent(projectId)}/export?cloud=${cloud}`;
+    let response = await fetch(url, { method: "POST" });
     for (;;) {
       const body = await response.json().catch(() => null);
       if (!response.ok) {
@@ -37,14 +37,19 @@ export function ExportButton({ projectId }: { projectId: string }) {
 
   return (
     <span className="flex items-center gap-2">
-      <button className="btn" disabled={running} onClick={start}>
+      <button
+        className="btn"
+        disabled={running || cloud === "gcp"}
+        title={cloud === "gcp" ? "Google Cloud Terraform is not built yet" : undefined}
+        onClick={start}
+      >
         {running ? "Validating…" : "Export Terraform"}
       </button>
       <span role="status" className="text-sm">
         {error}
         {job?.status === "passed" && (
           <a className="underline" href={`/api/v1/exports/${job.id}/download`}>
-            Download v{job.version}
+            Download {CLOUD_NAMES[cloud]} v{job.version}
           </a>
         )}
         {job?.status === "failed" && (

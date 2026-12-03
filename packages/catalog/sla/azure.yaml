@@ -1,0 +1,33 @@
+# Published Azure SLA figures (brief section 11), read from Microsoft's
+# "Service Level Agreement for Microsoft Online Services (WW)" dated December 1, 2026.
+# Every figure is the uptime below which service credits start (basis: credit_table).
+cloud: azure
+checked_on: 2026-12-03
+services:
+  vm_multi_az: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "two or more VMs across availability zones"}
+  vm_single: {pct: "99.9", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "a single VM on premium SSD"}
+  container_apps: {pct: "99.95", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Azure Container Apps"}
+  sql_ha: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "flexible server with zone-redundant high availability"}
+  sql_single: {pct: "99.9", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "flexible server without high availability"}
+  redis_zone: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Managed Redis, high availability across zones"}
+  app_gateway: {pct: "99.95", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Application Gateway with two or more instances"}
+  front_door: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Azure Front Door"}
+  dns: {pct: "100", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Azure DNS zone"}
+  api_management: {pct: "99.95", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "API Management, single region"}
+  functions_flex: {pct: "99.95", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Functions on Flex Consumption"}
+  blob_hot: {pct: "99.9", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "hot blob storage, LRS or ZRS"}
+  service_bus: {pct: "99.9", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Service Bus queues and topics below the premium tier"}
+  key_vault: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "Key Vault"}
+  nat_gateway: {pct: "99.99", basis: credit_table, url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services, applies: "NAT Gateway"}
+
+# Configurations the document gives no figure for.
+without_figure:
+  cosmos_serverless: the SLA lists Cosmos DB availability credits for provisioned throughput only
+  redis_single: Managed Redis has no figure without high availability across zones
+
+recovery:
+  postgresql_pitr: {rpo_minutes: 5, url: https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore, applies: the stated objective is up to five minutes}
+  mysql_pitr: {rpo_minutes: 5, url: https://learn.microsoft.com/en-us/azure/mysql/flexible-server/concepts-backup-restore, applies: transaction logs are backed up every five minutes}
+  cosmos_pitr: {rpo_minutes: 2, url: https://learn.microsoft.com/en-us/azure/cosmos-db/continuous-backup-restore-introduction, applies: writes are backed up within 100 seconds}
+  # CloudForge's own planning thresholds for the DR ladder in brief section 11, not Azure figures.
+  rto_floor_minutes: {backup_restore: 240, pilot_light: 30, warm_standby: 5, active_active: 0}

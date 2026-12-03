@@ -1,5 +1,6 @@
 """Turn vCPU and memory into a provider size. Shared by the generator and the pricing engine."""
 
+import math
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -18,6 +19,36 @@ FARGATE = {
     8192: list(range(16384, 61441, 4096)),
     16384: list(range(32768, 122881, 8192)),
 }
+
+
+# Azure rounding rules shared by the generator and the pricing engine.
+FLEX_MEMORY = (512, 2048, 4096)
+# Azure Managed Redis balanced SKUs and the memory each holds, in GB.
+REDIS = (("B1", 1), ("B3", 3), ("B5", 6), ("B10", 12), ("B20", 24), ("B50", 60))
+POSTGRES_STORAGE_GB = (32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384)
+# Premium SSD tiers: (name, size in GiB).
+PREMIUM_DISKS = (
+    ("P4", 32),
+    ("P6", 64),
+    ("P10", 128),
+    ("P15", 256),
+    ("P20", 512),
+    ("P30", 1024),
+    ("P40", 2048),
+    ("P50", 4096),
+)
+UBUNTU_MIN_DISK_GB = 30
+
+
+def container_app_cpu(vcpu: float, memory_gb: float) -> float:
+    """Consumption apps pair each vCPU with 2 GiB, in quarter-vCPU steps."""
+    return math.ceil(max(vcpu, memory_gb / 2) * 4) / 4
+
+
+def cosmos_backup_tier(retention_days: int | None, point_in_time_recovery: bool) -> str | None:
+    if retention_days is not None:
+        return "Continuous7Days" if retention_days <= 7 else "Continuous30Days"
+    return "Continuous30Days" if point_in_time_recovery else None
 
 
 class SizeError(Exception):
@@ -48,6 +79,17 @@ def instance_size(
         if entry["vcpu"] >= vcpu and entry["memory_gb"] >= memory_gb:
             return str(entry["type"])
     raise SizeError(f"{node.id}: no {ladder} size has {vcpu} vCPU and {memory_gb} GB")
+
+
+def size_entry(catalog_root: Path, ladder: str, type_: str, cloud: str) -> dict[str, Any] | None:
+    return next(
+        (
+            e
+            for e in _ladders(catalog_root / "sizes" / f"{cloud}.yaml")[ladder]
+            if e["type"] == type_
+        ),
+        None,
+    )
 
 
 def fargate_size(node: Node, vcpu: float, memory_gb: float) -> tuple[int, int]:
