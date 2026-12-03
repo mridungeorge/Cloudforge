@@ -1,0 +1,591 @@
+# Principles library (brief section 13). Original wording, written from the AWS, Azure and Google
+# Cloud well-architected frameworks and architecture centres; each entry links its sources.
+#
+# applies: what one click does to a design.
+#   zones_at_least / dr_strategy_at_least  raise placement, never lower it
+#   changes   {kind, set, at_least}, as in the priority profiles
+#   add       a component added when the design has none of that kind
+# An entry without changes records the decision to adopt it, because the design model cannot
+# express it; its "in practice" notes say what to do in code or operations.
+# impact: low, medium or high, for cost and for complexity.
+
+links:
+  aws_reliability: &aws_rel {title: AWS Well-Architected reliability pillar, url: "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"}
+  aws_security: &aws_sec {title: AWS Well-Architected security pillar, url: "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html"}
+  aws_cost: &aws_cost {title: AWS Well-Architected cost optimization pillar, url: "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html"}
+  aws_performance: &aws_perf {title: AWS Well-Architected performance efficiency pillar, url: "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html"}
+  aws_operations: &aws_ops {title: AWS Well-Architected operational excellence pillar, url: "https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/welcome.html"}
+  azure_reliability: &az_rel {title: Azure Well-Architected reliability, url: "https://learn.microsoft.com/en-us/azure/well-architected/reliability/"}
+  azure_security: &az_sec {title: Azure Well-Architected security, url: "https://learn.microsoft.com/en-us/azure/well-architected/security/"}
+  azure_cost: &az_cost {title: Azure Well-Architected cost optimization, url: "https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/"}
+  azure_operations: &az_ops {title: Azure Well-Architected operational excellence, url: "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/"}
+  azure_performance: &az_perf {title: Azure Well-Architected performance efficiency, url: "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/"}
+  azure_patterns: &az_pat {title: Azure Architecture Center cloud design patterns, url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/"}
+  gcp_reliability: &gcp_rel {title: Google Cloud Well-Architected Framework reliability, url: "https://cloud.google.com/architecture/framework/reliability"}
+  gcp_security: &gcp_sec {title: Google Cloud Well-Architected Framework security, url: "https://cloud.google.com/architecture/framework/security"}
+  gcp_cost: &gcp_cost {title: Google Cloud Well-Architected Framework cost optimization, url: "https://cloud.google.com/architecture/framework/cost-optimization"}
+  gcp_operations: &gcp_ops {title: Google Cloud Well-Architected Framework operational excellence, url: "https://cloud.google.com/architecture/framework/operational-excellence"}
+  gcp_performance: &gcp_perf {title: Google Cloud Well-Architected Framework performance optimization, url: "https://cloud.google.com/architecture/framework/performance-optimization"}
+
+entries:
+  # -- Availability and scale --------------------------------------------------------------------
+  - id: no_single_point_of_failure
+    title: No single point of failure
+    group: availability
+    problem: One failed instance, zone or database takes the whole request path down.
+    avoid_when: Internal tools where an outage of hours is acceptable and cost matters more.
+    impact: {cost: medium, complexity: low, note: "Roughly doubles compute and database spend on the request path."}
+    applies:
+      changes:
+        - {kind: vm_group, at_least: {min_instances: 2, max_instances: 2}}
+        - {kind: container_service, at_least: {min_instances: 2, max_instances: 2}}
+        - {kind: kubernetes, at_least: {min_nodes: 3, max_nodes: 3}}
+        - {kind: sql_database, set: {multi_zone: true}}
+        - {kind: cache, set: {multi_zone: true}}
+    clouds:
+      aws: Auto Scaling groups across subnets in two or more Availability Zones; RDS Multi-AZ.
+      azure: Scale sets or Container Apps with zone redundancy; zone-redundant high availability for databases.
+      gcp: Regional managed instance groups; Cloud SQL high availability (regional) instances.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  - id: stateless_compute
+    title: Stateless compute
+    group: availability
+    problem: Instances that keep sessions or files locally cannot be replaced or scaled freely.
+    avoid_when: A single long-lived process that must keep large in-memory state, such as a game server.
+    impact: {cost: low, complexity: medium, note: "Session and file state moves to a cache, database or object storage."}
+    in_practice: Keep session state in the cache or database and uploads in object storage, so any instance can serve any request.
+    clouds:
+      aws: Sessions in ElastiCache or DynamoDB, files in S3.
+      azure: Sessions in Azure Managed Redis or Cosmos DB, files in Blob Storage.
+      gcp: Sessions in Memorystore or Firestore, files in Cloud Storage.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  - id: horizontal_scaling
+    title: Scale out, not up
+    group: availability
+    problem: A single bigger machine has a ceiling and needs downtime to resize.
+    avoid_when: Workloads that cannot be split across instances, such as a single-writer database.
+    impact: {cost: low, complexity: medium, note: "Pays for more instances only under load."}
+    applies:
+      changes:
+        - {kind: vm_group, at_least: {max_instances: 6}}
+        - {kind: container_service, at_least: {max_instances: 10}}
+        - {kind: kubernetes, at_least: {max_nodes: 6}}
+    clouds:
+      aws: Target-tracking scaling policies on Auto Scaling groups and ECS services.
+      azure: Autoscale rules on scale sets; scale rules on Container Apps.
+      gcp: Autoscaling on managed instance groups; Cloud Run instance limits.
+    links: [*aws_perf, *az_perf, *gcp_perf]
+
+  - id: health_checks_and_degradation
+    title: Health checks and graceful degradation
+    group: availability
+    problem: Traffic keeps going to broken instances, and one failing dependency fails every page.
+    avoid_when: Never; but keep health checks cheap so they do not become load themselves.
+    impact: {cost: low, complexity: medium, note: "Needs a health endpoint and fallbacks in application code."}
+    in_practice: Point the load balancer at a path that checks the application and its critical dependencies; serve cached or reduced responses when an optional dependency is down.
+    clouds:
+      aws: ALB target group health checks; Route 53 health checks for failover.
+      azure: Application Gateway or Front Door health probes.
+      gcp: Load balancer health checks with autohealing on managed instance groups.
+    links: [*az_pat, *aws_rel, *gcp_rel]
+
+  - id: load_shedding
+    title: Load shedding and throttling
+    group: availability
+    problem: A traffic spike overloads every instance at once instead of turning some requests away.
+    avoid_when: Systems where every request must be accepted and queued instead, such as payments intake.
+    impact: {cost: low, complexity: low, note: "Some requests get a 429 under extreme load."}
+    applies:
+      add: [{kind: waf, name: WAF}]
+    in_practice: Rate-limit at the edge, cap concurrency per instance and return 429 or 503 quickly when full.
+    clouds:
+      aws: AWS WAF rate-based rules; API Gateway throttling.
+      azure: Front Door or Application Gateway WAF rate limits; API Management quotas.
+      gcp: Cloud Armor rate limiting; API Gateway quotas.
+    links: [*az_pat, *aws_rel, *gcp_rel]
+
+  - id: multi_zone
+    title: Spread across three zones
+    group: availability
+    problem: A zone failure removes too much capacity when everything sits in one or two zones.
+    avoid_when: Regions with fewer than three zones, or development environments.
+    impact: {cost: medium, complexity: low, note: "Adds per-zone NAT and cross-zone traffic charges."}
+    applies:
+      zones_at_least: 3
+      changes:
+        - {kind: nat_egress, set: {per_zone: true}}
+    clouds:
+      aws: Subnets in three Availability Zones with a NAT gateway in each.
+      azure: Zone-redundant resources across availability zones 1, 2 and 3.
+      gcp: Regional resources spread across three zones.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  - id: multi_region
+    title: Second region for disasters
+    group: availability
+    problem: A regional outage or a lost region means hours or days without service.
+    avoid_when: The RTO allows rebuilding from backups, or data must stay in one region.
+    impact: {cost: high, complexity: high, note: "A warm standby runs scaled-down copies all the time."}
+    applies:
+      dr_strategy_at_least: warm_standby
+    clouds:
+      aws: Cross-region read replicas or Aurora Global Database; Route 53 failover routing.
+      azure: Geo-replication and paired regions; Front Door or Traffic Manager failover.
+      gcp: Cross-region replicas; global load balancing with failover backends.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  # -- Resilience patterns -----------------------------------------------------------------------
+  - id: timeouts
+    title: Timeouts on every call
+    group: resilience
+    problem: A slow dependency holds threads and connections until the caller runs out of both.
+    avoid_when: Never; tune the value rather than leaving it unset.
+    impact: {cost: low, complexity: low, note: "Set in client libraries and connection pools."}
+    in_practice: Give every network call a deadline shorter than the caller's own, and pass the remaining budget downstream.
+    clouds:
+      aws: SDK client timeouts; Lambda function timeout; ALB idle timeout.
+      azure: SDK retry and timeout options; Functions host timeout.
+      gcp: Client library deadlines; Cloud Run request timeout.
+    links: [*aws_rel, *az_pat, *gcp_rel]
+
+  - id: retries_with_backoff
+    title: Retries with backoff and jitter
+    group: resilience
+    problem: Transient errors fail requests that would have worked a moment later, while naive retries cause storms.
+    avoid_when: Operations that are not safe to repeat; make them idempotent first.
+    impact: {cost: low, complexity: low, note: "Built into most cloud SDKs."}
+    in_practice: Retry only transient errors, a few times, with exponential backoff and random jitter, inside the overall timeout.
+    clouds:
+      aws: SDK retry modes (standard or adaptive).
+      azure: Azure SDK retry policies.
+      gcp: Client library retry settings.
+    links: [*az_pat, *aws_rel, *gcp_rel]
+
+  - id: circuit_breaker
+    title: Circuit breaker
+    group: resilience
+    problem: Callers keep hammering a dependency that is down, slowing themselves and delaying its recovery.
+    avoid_when: Calls to local, in-process resources.
+    impact: {cost: low, complexity: medium, note: "A library in the application or a service mesh feature."}
+    in_practice: After a run of failures, fail fast for a cool-down period, then let a few trial requests through.
+    clouds:
+      aws: Application libraries; App Mesh outlier detection.
+      azure: Application libraries; API Management circuit breaker on backends.
+      gcp: Application libraries; Cloud Service Mesh outlier detection.
+    links: [*az_pat, *aws_rel]
+
+  - id: bulkhead
+    title: Bulkheads
+    group: resilience
+    problem: One noisy workload or slow dependency uses up the pool every other feature needs.
+    avoid_when: Very small services where separate pools waste more than they protect.
+    impact: {cost: medium, complexity: medium, note: "Separate pools, queues or services per workload."}
+    in_practice: Give critical and background work separate connection pools, worker pools or services.
+    clouds:
+      aws: Separate ECS services or Lambda reserved concurrency per workload.
+      azure: Separate Container Apps or Functions apps per workload.
+      gcp: Separate Cloud Run services with their own concurrency limits.
+    links: [*az_pat, *aws_rel]
+
+  - id: idempotency_keys
+    title: Idempotency keys
+    group: resilience
+    problem: Retries and duplicate messages create double orders or double charges.
+    avoid_when: Read-only operations, which are already safe to repeat.
+    impact: {cost: low, complexity: medium, note: "A table of processed keys with an expiry."}
+    in_practice: Have clients send a unique key per operation and store the result under it, returning the stored result on repeats.
+    clouds:
+      aws: Keys in DynamoDB with a TTL; Powertools idempotency utility for Lambda.
+      azure: Keys in Cosmos DB with a TTL.
+      gcp: Keys in Firestore with a TTL policy.
+    links: [*aws_rel, *az_pat]
+
+  - id: queue_load_levelling
+    title: Queue-based load levelling
+    group: resilience
+    problem: Bursts of work overwhelm a backend that could handle the same total spread over time.
+    avoid_when: The caller needs the result in the same request.
+    impact: {cost: low, complexity: medium, note: "Work becomes asynchronous; callers need a way to see results."}
+    applies:
+      add: [{kind: queue, name: Work queue}]
+    in_practice: Accept work into a queue and let workers drain it at a steady rate, scaling on queue depth.
+    clouds:
+      aws: SQS with Lambda or ECS consumers scaled on queue depth.
+      azure: Service Bus or Storage queues with Functions or KEDA scaling.
+      gcp: Pub/Sub or Cloud Tasks with Cloud Run consumers.
+    links: [*az_pat, *aws_rel]
+
+  - id: dead_letter_queues
+    title: Dead-letter queues
+    group: resilience
+    problem: A message that always fails blocks the queue or is retried forever.
+    avoid_when: Never for queues; alarm on the dead-letter queue so it is not ignored.
+    impact: {cost: low, complexity: low, note: "One extra queue and an alarm."}
+    applies:
+      changes:
+        - {kind: queue, set: {max_receive_count: 5}}
+    clouds:
+      aws: SQS redrive policy to a dead-letter queue.
+      azure: Service Bus dead-letter subqueue.
+      gcp: Pub/Sub dead-letter topic.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  # -- Data -------------------------------------------------------------------------------------
+  - id: cache_aside
+    title: Cache-aside
+    group: data
+    problem: Repeated reads of the same data load the database and slow responses.
+    avoid_when: Data that changes on every read, or strict read-after-write needs without invalidation.
+    impact: {cost: low, complexity: medium, note: "Adds a cache and invalidation logic."}
+    applies:
+      add: [{kind: cache, name: Cache}]
+    in_practice: Read from the cache first, load from the database on a miss and store it with an expiry; invalidate on writes.
+    clouds:
+      aws: ElastiCache for Valkey or Redis OSS.
+      azure: Azure Managed Redis.
+      gcp: Memorystore.
+    links: [*az_pat, *aws_perf, *gcp_perf]
+
+  - id: read_replicas
+    title: Read replicas
+    group: data
+    problem: Read-heavy traffic saturates the primary database.
+    avoid_when: Reads that must see the latest write, unless they go to the primary.
+    impact: {cost: medium, complexity: medium, note: "Each replica costs about as much as the primary."}
+    in_practice: Send reporting and other lag-tolerant reads to replicas; keep writes and consistent reads on the primary.
+    clouds:
+      aws: RDS and Aurora read replicas.
+      azure: Read replicas for Azure Database for PostgreSQL and MySQL.
+      gcp: Cloud SQL read replicas.
+    links: [*aws_perf, *az_perf, *gcp_perf]
+
+  - id: cqrs
+    title: Separate reads from writes (CQRS)
+    group: data
+    problem: One model serves very different read and write shapes and does neither well.
+    avoid_when: Simple CRUD services; CQRS adds a second model to keep in sync.
+    impact: {cost: medium, complexity: high, note: "Read models are updated asynchronously."}
+    in_practice: Write through a command model and publish changes that build read-optimised views.
+    clouds:
+      aws: DynamoDB Streams or EventBridge feeding read stores.
+      azure: Cosmos DB change feed feeding read stores.
+      gcp: Pub/Sub or Datastream feeding read stores.
+    links: [*az_pat]
+
+  - id: sharding
+    title: Sharding and partitioning
+    group: data
+    problem: One database or partition cannot hold the data or the write rate.
+    avoid_when: Data that fits comfortably on one node; cross-shard queries are costly.
+    impact: {cost: medium, complexity: high, note: "The partition key is hard to change later."}
+    in_practice: Choose a partition key with many evenly used values, such as a tenant or customer id.
+    clouds:
+      aws: DynamoDB partition keys; Aurora Limitless Database.
+      azure: Cosmos DB partition keys; elastic clusters for PostgreSQL.
+      gcp: Firestore and Bigtable key design; Spanner splits.
+    links: [*az_pat, *aws_perf]
+
+  - id: consistency_tradeoffs
+    title: Choose consistency deliberately (CAP and PACELC)
+    group: data
+    problem: Teams assume strong consistency across regions or partitions and get surprised under failure or latency.
+    avoid_when: Never; but a single-region relational database already gives strong consistency.
+    impact: {cost: low, complexity: medium, note: "A design decision more than a component."}
+    in_practice: For each data store, write down whether it favours consistency or availability during a partition, and latency or consistency otherwise.
+    clouds:
+      aws: DynamoDB strongly consistent reads and global tables modes.
+      azure: Cosmos DB consistency levels.
+      gcp: Spanner external consistency; Firestore strong reads.
+    links: [*az_rel, *aws_rel]
+
+  - id: transactional_outbox
+    title: Transactional outbox
+    group: data
+    problem: A service updates its database and publishes an event, and a crash between the two loses or duplicates one.
+    avoid_when: Services that publish no events.
+    impact: {cost: low, complexity: medium, note: "An outbox table and a relay process."}
+    in_practice: Write the event to an outbox table in the same transaction as the change, and relay it to the topic afterwards.
+    clouds:
+      aws: Outbox table relayed by a worker or DynamoDB Streams.
+      azure: Outbox table relayed by a worker or the Cosmos DB change feed.
+      gcp: Outbox table relayed by a worker or Datastream.
+    links: [*aws_rel, *az_pat]
+
+  # -- Recovery ---------------------------------------------------------------------------------
+  - id: backups_3_2_1
+    title: 3-2-1 backups
+    group: recovery
+    problem: One copy of the data, in one place, is lost with the account, region or a bad change.
+    avoid_when: Data you can fully rebuild from another source.
+    impact: {cost: medium, complexity: low, note: "Storage for backup copies and their retention."}
+    applies:
+      add: [{kind: backup_policy, name: Backups}]
+      changes:
+        - {kind: sql_database, set: {point_in_time_recovery: true}, at_least: {backup_retention_days: 14}}
+        - {kind: nosql_database, set: {point_in_time_recovery: true}}
+        - {kind: object_storage, set: {versioning: true}}
+    in_practice: Keep three copies, on two kinds of storage, with one in another region or account.
+    clouds:
+      aws: AWS Backup plans with cross-region and cross-account copies.
+      azure: Azure Backup with geo-redundant vaults.
+      gcp: Backup and DR Service; cross-region backups for Cloud SQL.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  - id: immutable_backups
+    title: Immutable backups
+    group: recovery
+    problem: Ransomware or a compromised admin deletes the backups along with the data.
+    avoid_when: Never for production data; set retention to match legal requirements.
+    impact: {cost: low, complexity: low, note: "Backups cannot be deleted early, even by administrators."}
+    applies:
+      add: [{kind: backup_policy, name: Backups}]
+    in_practice: Lock the backup vault so recovery points cannot be deleted or shortened before they expire.
+    clouds:
+      aws: AWS Backup Vault Lock in compliance mode.
+      azure: Immutable vaults in Azure Backup.
+      gcp: Backup vaults with enforced retention.
+    links: [*aws_sec, *az_rel, *gcp_rel]
+
+  - id: dr_ladder
+    title: Pick a rung on the DR ladder
+    group: recovery
+    problem: Recovery plans that are either far too slow for the RTO or far too costly for the risk.
+    avoid_when: Never; backup and restore is a valid rung when the RTO allows it.
+    impact: {cost: medium, complexity: medium, note: "Pilot light keeps data replicated and the rest ready to start."}
+    applies:
+      dr_strategy_at_least: pilot_light
+    in_practice: Choose backup and restore, pilot light, warm standby or active-active from the RTO and RPO, not by default.
+    clouds:
+      aws: AWS Elastic Disaster Recovery; cross-region replication.
+      azure: Azure Site Recovery; geo-replication.
+      gcp: Cross-region replicas and backups; Backup and DR Service.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  - id: restore_testing
+    title: Test restores
+    group: recovery
+    problem: Backups that have never been restored turn out to be incomplete or too slow when needed.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "A scheduled restore into a scratch environment."}
+    in_practice: Restore on a schedule, time it against the RTO, check the data, and record the result. The local lab's backup drill is a start.
+    clouds:
+      aws: AWS Backup restore testing.
+      azure: Scheduled restores from Azure Backup.
+      gcp: Scheduled restores of Cloud SQL backups to a test instance.
+    links: [*aws_rel, *az_rel, *gcp_rel]
+
+  # -- Security ---------------------------------------------------------------------------------
+  - id: defence_in_depth
+    title: Defence in depth
+    group: security
+    problem: One misconfigured control exposes everything behind it.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "Layers: edge filtering, network rules, identity and encryption."}
+    applies:
+      add: [{kind: waf, name: WAF}, {kind: firewall_rules, name: Firewall}]
+    clouds:
+      aws: AWS WAF, security groups, IAM and KMS together.
+      azure: Front Door WAF, network security groups, Entra ID and Key Vault together.
+      gcp: Cloud Armor, VPC firewall rules, IAM and Cloud KMS together.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  - id: zero_trust
+    title: Zero trust networking
+    group: security
+    problem: Anything inside the network is trusted, so one breach moves freely.
+    avoid_when: Never; start with authenticated APIs and private endpoints.
+    impact: {cost: low, complexity: medium, note: "Every call is authenticated and authorised, inside the network too."}
+    applies:
+      changes:
+        - {kind: api_gateway, set: {require_auth: true}}
+    in_practice: Authenticate every request, including service to service, and allow only the connections the design draws.
+    clouds:
+      aws: IAM authorisation on APIs; VPC Lattice auth policies; Verified Access.
+      azure: Entra ID authentication; private endpoints.
+      gcp: IAM on Cloud Run; Identity-Aware Proxy; VPC Service Controls.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  - id: least_privilege
+    title: Least privilege
+    group: security
+    problem: Broad permissions turn a small compromise into a full account compromise.
+    avoid_when: Never.
+    impact: {cost: low, complexity: medium, note: "One identity per workload with only the actions it uses."}
+    applies:
+      add: [{kind: workload_identity, name: Workload identity}]
+    clouds:
+      aws: An IAM role per workload; IAM Access Analyzer to trim unused permissions.
+      azure: A managed identity per workload with scoped role assignments.
+      gcp: A service account per workload with narrow IAM roles.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  - id: encryption_everywhere
+    title: Encryption everywhere
+    group: security
+    problem: Data readable at rest or in transit by anyone with access to storage or the network.
+    avoid_when: Never; CloudForge always encrypts, and this adds keys you control.
+    impact: {cost: low, complexity: low, note: "A customer-managed key and its rotation."}
+    applies:
+      add: [{kind: kms_key, name: Data key}]
+    clouds:
+      aws: KMS customer-managed keys; TLS on every listener.
+      azure: Key Vault keys for customer-managed encryption; TLS everywhere.
+      gcp: Cloud KMS keys (CMEK); TLS everywhere.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  - id: secrets_in_a_vault
+    title: Secrets in a vault
+    group: security
+    problem: Passwords and keys in code, images or environment files leak and never rotate.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "A small charge per secret."}
+    applies:
+      add: [{kind: secrets, name: Secrets}]
+    clouds:
+      aws: Secrets Manager with rotation.
+      azure: Key Vault secrets with managed identity access.
+      gcp: Secret Manager with IAM access.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  - id: audit_by_default
+    title: Audit by default
+    group: security
+    problem: After an incident nobody can tell who did what, when.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "Log storage for a year."}
+    applies:
+      add: [{kind: observability, name: Monitoring}]
+      changes:
+        - {kind: observability, at_least: {log_retention_days: 365}}
+    clouds:
+      aws: CloudTrail in all regions with log file validation.
+      azure: Activity log and diagnostic settings to a Log Analytics workspace.
+      gcp: Cloud Audit Logs with Data Access logs where needed.
+    links: [*aws_sec, *az_sec, *gcp_sec]
+
+  # -- Delivery and operations ------------------------------------------------------------------
+  - id: immutable_infrastructure
+    title: Immutable infrastructure
+    group: operations
+    problem: Servers patched by hand drift apart until nobody can rebuild them.
+    avoid_when: Never; CloudForge's Terraform and Ansible output is the starting point.
+    impact: {cost: low, complexity: medium, note: "Every change is a new image or a new deployment from code."}
+    in_practice: Change infrastructure only through code, replace instances rather than patching them, and keep images versioned.
+    clouds:
+      aws: AMIs or container images built in a pipeline; instance refresh.
+      azure: Image builder or container images; rolling upgrades of scale sets.
+      gcp: Images or containers built in Cloud Build; rolling updates of instance groups.
+    links: [*aws_ops, *az_ops, *gcp_ops]
+
+  - id: blue_green_and_canary
+    title: Blue-green and canary releases
+    group: operations
+    problem: A bad release reaches every user at once and rolling back takes as long as deploying.
+    avoid_when: Schema changes that are not backward compatible; split them into safe steps first.
+    impact: {cost: medium, complexity: medium, note: "Two versions run side by side during a release."}
+    in_practice: Send a small share of traffic to the new version, watch error rates and latency, then shift the rest or roll back.
+    clouds:
+      aws: CodeDeploy blue/green for ECS and Lambda; weighted target groups.
+      azure: Container Apps revisions with traffic splitting; deployment slots.
+      gcp: Cloud Run traffic splitting; Cloud Deploy canaries.
+    links: [*aws_ops, *az_ops, *gcp_ops]
+
+  - id: strangler_migration
+    title: Strangler migration
+    group: operations
+    problem: Rewriting a legacy system all at once is slow and risky.
+    avoid_when: Small systems that are cheaper to replace outright.
+    impact: {cost: medium, complexity: medium, note: "Old and new run together during the migration."}
+    in_practice: Put a router in front of the old system and move one route at a time to new services.
+    clouds:
+      aws: Route with API Gateway or ALB path rules.
+      azure: Route with API Management or Front Door rules.
+      gcp: Route with API Gateway or URL maps.
+    links: [*az_pat, *aws_ops]
+
+  - id: golden_signals
+    title: The four golden signals
+    group: operations
+    problem: Dashboards full of metrics that do not show whether users are affected.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "Latency, traffic, errors and saturation for every service."}
+    applies:
+      add: [{kind: observability, name: Monitoring}]
+    in_practice: For each entry point and dependency, chart latency, traffic, errors and saturation, and alert on user-facing symptoms.
+    clouds:
+      aws: CloudWatch metrics, dashboards and alarms.
+      azure: Azure Monitor metrics, workbooks and alerts.
+      gcp: Cloud Monitoring dashboards and alerting.
+    links: [*aws_ops, *az_ops, *gcp_ops]
+
+  - id: slos_and_error_budgets
+    title: SLOs and error budgets
+    group: operations
+    problem: Reliability work and feature work compete without a shared measure.
+    avoid_when: Never; start with one SLO per user journey.
+    impact: {cost: low, complexity: low, note: "A target, a measurement and an agreed response when the budget is spent."}
+    in_practice: Set an availability and latency objective per journey, measure it, and slow releases when the error budget runs out.
+    clouds:
+      aws: CloudWatch Application Signals SLOs.
+      azure: Azure Monitor alerts on SLI queries.
+      gcp: Cloud Monitoring service-level objectives.
+    links: [*aws_ops, *az_ops, *gcp_ops]
+
+  # -- Cost -------------------------------------------------------------------------------------
+  - id: right_sizing
+    title: Right-sizing
+    group: cost
+    problem: Instances sized for a guess and never revisited.
+    avoid_when: Before there is a few weeks of usage data.
+    impact: {cost: low, complexity: low, note: "Often the largest saving for the least effort."}
+    in_practice: Review CPU and memory use monthly and move to the smallest size that keeps headroom.
+    clouds:
+      aws: Compute Optimizer recommendations.
+      azure: Azure Advisor right-sizing recommendations.
+      gcp: Recommender machine type recommendations.
+    links: [*aws_cost, *az_cost, *gcp_cost]
+
+  - id: autoscale_to_demand
+    title: Autoscale to demand
+    group: cost
+    problem: Paying for peak capacity all day.
+    avoid_when: Steady load, where commitments save more than scaling.
+    impact: {cost: low, complexity: low, note: "Lower bound stays at two for availability."}
+    applies:
+      changes:
+        - {kind: vm_group, at_least: {max_instances: 4}}
+        - {kind: container_service, at_least: {max_instances: 10}}
+    in_practice: Scale on a metric that tracks load, with a floor that still meets the availability target.
+    clouds:
+      aws: Target-tracking scaling; Lambda and Fargate scale with use.
+      azure: Autoscale rules; Container Apps scale to zero.
+      gcp: Autoscaling instance groups; Cloud Run scales to zero.
+    links: [*aws_cost, *az_cost, *gcp_cost]
+
+  - id: storage_lifecycle
+    title: Storage lifecycle tiers
+    group: cost
+    problem: Old data stays in the most expensive storage class forever.
+    avoid_when: Data read often at random, where retrieval charges outweigh savings.
+    impact: {cost: low, complexity: low, note: "Rules move or expire objects by age."}
+    in_practice: Move objects to cooler tiers as they age and expire old versions, keeping what recovery and law require.
+    clouds:
+      aws: S3 lifecycle rules and Intelligent-Tiering.
+      azure: Blob Storage lifecycle management.
+      gcp: Cloud Storage lifecycle rules and Autoclass.
+    links: [*aws_cost, *az_cost, *gcp_cost]
+
+  - id: commitments
+    title: Commitments for steady load
+    group: cost
+    problem: Paying on-demand rates for capacity that runs every hour of the year.
+    avoid_when: New or shrinking workloads, before the baseline is known.
+    impact: {cost: low, complexity: low, note: "One- or three-year terms; the saving depends on the term and payment."}
+    in_practice: Commit to the steady baseline only, and keep peaks on demand.
+    clouds:
+      aws: Savings Plans and Reserved Instances.
+      azure: Reservations and savings plans.
+      gcp: Committed use discounts.
+    links: [*aws_cost, *az_cost, *gcp_cost]

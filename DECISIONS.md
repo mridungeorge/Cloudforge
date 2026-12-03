@@ -121,6 +121,10 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 107 | Research: watched documentation pages (frameworks, release notes, recovery figures) only open a "page changed" item after the first fetch sets a baseline | Nothing is extracted from them automatically. |
 | 108 | Research: the container's egress allowlist is a small CONNECT-only proxy on the only network with a route out | Brief section 16 asks for an allowlist of provider documentation domains. Only port 443 to listed hosts is tunnelled. |
 | 109 | `research(question)` for chat is not built yet; it belongs with the agent's tools in Phase 11 | |
+| 110 | Library: 39 entries in one YAML file, written in our own words, each linking the AWS, Azure or Google framework pages it draws on; links outside those three sites are refused | Brief section 13 asks for about 30 entries with sources and no copied text. One file keeps the entries reviewable together. |
+| 111 | Library: applying an entry uses the priority profiles' change format (placement floors, `set`, `at_least`, missing components) and always records a decision; it never lowers a value or turns a protection off | One planner shape for profiles and entries. Entries the design model cannot express (circuit breakers, outbox) still leave a record and their "in practice" note. |
+| 112 | Library: a component that must sit in a subnet goes in the data tier for data kinds, else a private tier; with no subnet it is listed as not done instead of forcing a network in | Adding a whole network is a design choice for the user, not a side effect of one click. |
+| 113 | The research worker also watches every page the library cites | A changed framework page may mean an entry needs rewording; a person reads it. |
 
 ## Open questions
 

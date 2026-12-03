@@ -38,6 +38,7 @@ import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
+import { Library } from "./Library";
 import { Priorities } from "./Priorities";
 import { Summary } from "./Summary";
 
@@ -63,6 +64,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [cloud, setCloud] = useState<Cloud>("aws");
   const [comparing, setComparing] = useState(false);
   const [ranking, setRanking] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -354,6 +356,9 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
             Priorities
           </button>
+          <button className="btn" aria-pressed={browsing} onClick={() => setBrowsing(!browsing)}>
+            Library
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -403,6 +408,20 @@ function Canvas({ projectId }: { projectId: string }) {
             })
           }
           onClose={() => setRanking(false)}
+        />
+      )}
+      {browsing && (
+        <Library
+          projectId={projectId}
+          version={state.version}
+          cloud={cloud}
+          onApply={(entry, base) =>
+            run(async () => {
+              show(await api.applyEntry(projectId, entry, base));
+              await saveLayout(await autoLayout(latest.current!.ir, kinds));
+            })
+          }
+          onClose={() => setBrowsing(false)}
         />
       )}
       {comparing && (

@@ -86,6 +86,8 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image) |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
 | `POST /v1/projects/{id}/priorities/preview`, `apply` | What a priority ranking would change, then accept it |
+| `GET /v1/library` | The principles library |
+| `POST /v1/projects/{id}/library/{entry}/preview`, `apply` | What one principle would change in a design, then apply it |
 | `GET /v1/chat/status` | Whether chat is available |
 | `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
 

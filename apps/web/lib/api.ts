@@ -107,6 +107,21 @@ export interface Preview {
   blockers: string[];
 }
 
+export type Level = "low" | "medium" | "high";
+
+export interface LibraryEntry {
+  id: string;
+  title: string;
+  group: string;
+  problem: string;
+  avoid_when: string;
+  impact: { cost: Level; complexity: Level; note: string };
+  applies: object | null;
+  in_practice: string;
+  clouds: Record<Cloud, string>;
+  links: { title: string; url: string }[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -149,6 +164,15 @@ export const api = {
   applyPriorities: (id: string, priorities: Priority[], baseVersion: number) =>
     request<ProjectState>("POST", `${project(id)}/priorities/apply`, {
       priorities,
+      base_version: baseVersion,
+    }),
+  library: () => request<LibraryEntry[]>("GET", "/v1/library"),
+  previewEntry: (id: string, entry: string, cloud: Cloud) =>
+    request<Preview>("POST", `${project(id)}/library/${encodeURIComponent(entry)}/preview`, {
+      cloud,
+    }),
+  applyEntry: (id: string, entry: string, baseVersion: number) =>
+    request<ProjectState>("POST", `${project(id)}/library/${encodeURIComponent(entry)}/apply`, {
       base_version: baseVersion,
     }),
   signUp: (email: string, password: string) =>

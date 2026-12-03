@@ -73,6 +73,17 @@ def load_settings(catalog_root: Path) -> Settings:
                 sources.append(Source(_slug(entry["url"]), entry["url"], "page", note=note))
     for page in data.get("pages", []):
         sources.append(Source(page["id"], page["url"], "page", note=page.get("note", "")))
+    # Pages the principles library cites: a change means an entry may need rewording.
+    library = catalog_root / "library" / "principles.yaml"
+    if library.exists():
+        links = yaml.safe_load(library.read_text(encoding="utf-8")).get("links", {})
+        for link in links.values():
+            note = f"principles library source: {link['title']}"
+            sources.append(Source(_slug(link["url"]), link["url"], "page", note=note))
+    unique: dict[str, Source] = {}
+    for source in sources:
+        unique.setdefault(source.url, source)
+    sources = list(unique.values())
     for source in sources:
         if not host_allowed(source.url, allowed):
             raise ValueError(f"{source.id}: {source.url} is not on the allowed host list")
