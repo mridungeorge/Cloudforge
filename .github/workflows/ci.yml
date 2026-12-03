@@ -54,7 +54,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev,research]"
-      - run: make sandbox-build golden
+      - run: make sandbox-build golden journey
 
   lab:
     # Phase 9 done-when: each golden design starts on kind, /probe passes, a zone drain passes.

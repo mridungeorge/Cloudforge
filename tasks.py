@@ -268,6 +268,50 @@ def lab_test() -> None:
     print("lab test passed")
 
 
+def journey() -> None:
+    """Phase 7 done-when, the machine half: sign up, start from the three-tier reference design,
+    export, wait for the sandbox to validate it and download the zip. Needs Docker and the sandbox
+    image. Fails past 15 minutes; the clicks themselves are covered by onboarding.spec.ts."""
+    import tempfile
+
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.main import app
+    from cloudforge.projects import get_store
+    from cloudforge.store import Store
+    from fastapi.testclient import TestClient
+
+    limit = 15 * 60
+    golden = ROOT / "apps" / "api" / "tests" / "golden" / "three_tier.json"
+    with tempfile.TemporaryDirectory() as folder:
+        store = Store(Path(folder) / "journey.db")
+        app.dependency_overrides[get_store] = lambda: store
+        try:
+            client = TestClient(app)
+            started = time.monotonic()
+            account = {"email": "journey@example.com", "password": "a long enough password"}
+            client.post("/v1/auth/signup", json=account).raise_for_status()
+            ir = json.loads(golden.read_text("utf-8"))
+            made = client.post("/v1/projects", json={"name": "first design", "ir": ir})
+            made.raise_for_status()
+            started_job = client.post(f"/v1/projects/{made.json()['id']}/export")
+            started_job.raise_for_status()
+            job = started_job.json()["id"]
+            while (body := client.get(f"/v1/exports/{job}").json())["status"] == "running":
+                if time.monotonic() - started > limit:
+                    raise SystemExit("journey: still validating after 15 minutes")
+                time.sleep(2)
+            if body["status"] != "passed":
+                raise SystemExit(f"journey: export {body['status']}: {body.get('message')}")
+            client.get(f"/v1/exports/{job}/download").raise_for_status()
+            seconds = time.monotonic() - started
+        finally:
+            app.dependency_overrides.clear()
+    steps = len(body["steps"])
+    print(f"journey: sign-up to a validated download in {seconds:.0f} s ({steps} steps passed)")
+    if seconds > limit:
+        raise SystemExit("journey: over 15 minutes")
+
+
 def render() -> None:
     """Write one golden design's bundle to a folder: render <design> <cloud> <folder>."""
     if len(sys.argv) != 5:
@@ -383,6 +427,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "sandbox-build": sandbox_build,
     "golden": golden,
     "lab-test": lab_test,
+    "journey": journey,
     "render": render,
     "supabase-start": supabase_start,
     "supabase-stop": supabase_stop,
