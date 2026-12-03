@@ -1,0 +1,305 @@
+{
+  "$defs": {
+    "RecipeEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "usage": {
+          "title": "Usage",
+          "type": "string"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation"
+        }
+      },
+      "required": [
+        "label",
+        "service",
+        "usage"
+      ],
+      "title": "RecipeEdge",
+      "type": "object"
+    },
+    "RecipeLine": {
+      "additionalProperties": false,
+      "description": "One SKU query and one quantity formula (brief section 10).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usage"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation"
+        },
+        "attributes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attributes"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "quantity": {
+          "default": "0",
+          "title": "Quantity",
+          "type": "string"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "const": "reserved",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commit"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        },
+        "when_kinds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "When Kinds",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "service"
+      ],
+      "title": "RecipeLine",
+      "type": "object"
+    },
+    "RecipeSource": {
+      "additionalProperties": false,
+      "description": "Which part of a provider's price list to keep. {name} placeholders are filled from sizes.",
+      "properties": {
+        "keep": {
+          "title": "Keep",
+          "type": "string"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "operations": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operations"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "global_prefix": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Global Prefix"
+        },
+        "offer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Offer"
+        }
+      },
+      "required": [
+        "keep"
+      ],
+      "title": "RecipeSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "sources": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/RecipeSource"
+          },
+          "type": "object"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/RecipeSource"
+          },
+          "type": "array"
+        }
+      ],
+      "title": "Sources"
+    },
+    "platform": {
+      "items": {
+        "$ref": "#/$defs/RecipeLine"
+      },
+      "title": "Platform",
+      "type": "array"
+    },
+    "shared": {
+      "items": {
+        "$ref": "#/$defs/RecipeLine"
+      },
+      "title": "Shared",
+      "type": "array"
+    },
+    "kinds": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/RecipeLine"
+        },
+        "type": "array"
+      },
+      "title": "Kinds",
+      "type": "object"
+    },
+    "edges": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RecipeEdge"
+      },
+      "title": "Edges",
+      "type": "object"
+    }
+  },
+  "required": [
+    "assumptions",
+    "sources",
+    "platform",
+    "kinds",
+    "edges"
+  ],
+  "title": "RecipesFile",
+  "type": "object"
+}

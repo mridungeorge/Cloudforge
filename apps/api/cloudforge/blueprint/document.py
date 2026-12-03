@@ -18,6 +18,7 @@ from cloudforge.ir.models import INTERNET, ArchitectureIR
 from cloudforge.lab_evidence import Evidence, describe
 from cloudforge.pricing.engine import Estimate
 from cloudforge.priorities import load_profiles
+from cloudforge.review.controls import load_controls
 from cloudforge.review.engine import Review, evaluate_design
 
 CLOUD_NAMES = {"aws": "AWS", "azure": "Azure", "gcp": "Google Cloud"}
@@ -126,7 +127,34 @@ def _decisions(ir: ArchitectureIR) -> Section:
     return section
 
 
-def _review(ir: ArchitectureIR, review: Review, unchecked: str | None) -> Section:
+def _compliance(ir: ArchitectureIR, review: Review, catalog: Catalog, section: Section) -> None:
+    """For the frameworks in scope, the controls each finding helps with (section 20)."""
+    scope = ir.requirements.compliance
+    if not scope:
+        return
+    frameworks = load_controls(catalog.root).frameworks
+    mapped = [f for f in scope if f in frameworks]
+    section.p(
+        "Compliance map for "
+        + (", ".join(frameworks[f].title for f in mapped) or "the stated frameworks")
+        + ": the controls each finding helps with. This does not show that the design complies;"
+        " certification is outside CloudForge."
+    )
+    rows = sorted({
+        (f.rule_id, f.title, frameworks[c.framework].title, f"{c.control} {c.title}")
+        for f in review.findings
+        for c in f.controls
+        if c.framework in mapped
+    })  # fmt: skip
+    section.table(["Rule", "Finding", "Framework", "Control"], [list(r) for r in rows])
+    if mapped and not rows:
+        section.p("No open finding maps to a control in these frameworks.")
+    for name in scope:
+        if name not in frameworks:
+            section.p(f"{name} has no control map in this catalog.")
+
+
+def _review(ir: ArchitectureIR, review: Review, unchecked: str | None, catalog: Catalog) -> Section:
     section = Section("5. Review results")
     section.p(f"{review.high} high, {review.medium} medium and {review.low} low findings.")
     if unchecked:
@@ -142,6 +170,7 @@ def _review(ir: ArchitectureIR, review: Review, unchecked: str | None) -> Sectio
     accepted = [d for d in ir.decisions if d.topic.lower().startswith(ACCEPTED_RISK)]
     section.p("Accepted risks:" if accepted else "No risks have been accepted.")
     section.items([f"{d.topic}: {d.why}" for d in accepted])
+    _compliance(ir, review, catalog, section)
     return section
 
 
@@ -342,7 +371,7 @@ def build(
         _diagrams(diagrams),
         _components(ir, catalog, cloud),
         _decisions(ir),
-        _review(ir, review, unchecked),
+        _review(ir, review, unchecked, catalog),
         _cost(cost, cloud),
         _availability(ir, availability, cloud),
         _security(ir, catalog),

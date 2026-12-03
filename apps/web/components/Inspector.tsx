@@ -94,6 +94,11 @@ function FindingsTab({
             <span className="font-medium">[{f.severity}]</span> {f.title}
           </p>
           <p className="text-xs text-slate-600">{f.detail}</p>
+          {f.controls && f.controls.length > 0 && (
+            <p className="text-xs text-slate-500">
+              Helps with: {f.controls.map((c) => `${c.control} (${c.title})`).join("; ")}
+            </p>
+          )}
           {f.fix && (
             <button className="btn mt-1" onClick={() => onOps(f.fix!)}>
               Apply fix

@@ -59,3 +59,8 @@
     - Google Cloud bundles gain a README per module, observability outputs, and a bootstrap split into
       main, variables, outputs and versions files like the other clouds.
     - JSON Schemas for patterns, priority profiles, review rules and the principles library.
+- version: 0.21.0
+  notes:
+    - Review rules are tagged to the Essential Eight, ISM, Privacy Act, ISO/IEC 27001, SOC 2 and PCI DSS
+      controls they help with; the blueprint lists them for the frameworks a project names.
+    - JSON Schemas for pricing recipes and the compliance map.

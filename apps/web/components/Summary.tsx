@@ -20,6 +20,8 @@ export interface Finding {
   title: string;
   detail: string;
   fix: Op[] | null;
+  // Published controls this check helps with; never a claim that the design complies.
+  controls?: { framework: string; control: string; title: string }[];
 }
 
 export interface Evaluation {

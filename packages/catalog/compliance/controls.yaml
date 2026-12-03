@@ -1,0 +1,116 @@
+# Compliance control map (brief section 20). Each review rule lists the published controls its
+# check helps with. A tag never means a design complies: certification is outside CloudForge.
+# Framework ids match requirements.compliance in the IR. Review twice a year against the current
+# publications (docs/signoff.yaml). ISM tags name the guideline, not a control number.
+
+frameworks:
+  privacy_act_au: {title: "Privacy Act 1988 (Australian Privacy Principles and Notifiable Data Breaches)", publisher: OAIC}
+  essential_eight: {title: "Essential Eight", publisher: "ASD's ACSC"}
+  ism: {title: "Information Security Manual (ISM)", publisher: "ASD's ACSC"}
+  iso_27001: {title: "ISO/IEC 27001:2022 Annex A", publisher: ISO/IEC}
+  soc_2: {title: "SOC 2 Trust Services Criteria", publisher: AICPA}
+  pci_dss: {title: "PCI DSS v4.0", publisher: PCI SSC}
+
+rules:
+  # Availability: redundancy and capacity
+  AV01: &redundancy
+    - {framework: iso_27001, control: "A.8.14", title: Redundancy of information processing facilities}
+    - {framework: soc_2, control: "A1.2", title: Recovery infrastructure}
+  AV02: *redundancy
+  AV03: *redundancy
+  AV04: *redundancy
+  AV05: *redundancy
+  AV06: *redundancy
+  AV07: *redundancy
+  AV08: *redundancy
+  AV09:
+    - {framework: iso_27001, control: "A.8.6", title: Capacity management}
+    - {framework: soc_2, control: "A1.1", title: Capacity}
+  AV10: *redundancy
+  AV12: *redundancy
+  AV13: *redundancy
+
+  # Reliability: backups and recovery
+  RE01: &backups
+    - {framework: essential_eight, control: Regular backups, title: Regular backups}
+    - {framework: ism, control: Guidelines for System Management, title: Data backup and restoration}
+    - {framework: iso_27001, control: "A.8.13", title: Information backup}
+    - {framework: soc_2, control: "A1.2", title: Data backup and recovery}
+    - {framework: privacy_act_au, control: "APP 11", title: Security of personal information (loss)}
+  RE02: *backups
+  RE03: *backups
+  RE04: *backups
+  RE05: *backups
+  RE11: *backups
+  RE12: *backups
+  RE06: &continuity
+    - {framework: iso_27001, control: "A.5.30", title: ICT readiness for business continuity}
+    - {framework: soc_2, control: "A1.3", title: Recovery plan testing}
+  RE07: *continuity
+  RE08: *continuity
+  RE09: *continuity
+
+  # Confidentiality
+  CO01:
+    - {framework: iso_27001, control: "A.8.24", title: Use of cryptography}
+    - {framework: ism, control: Guidelines for Cryptography, title: Encrypting data in transit}
+    - {framework: soc_2, control: "CC6.7", title: Restricting transmission}
+    - {framework: pci_dss, control: "Requirement 4", title: "Strong cryptography over open, public networks"}
+    - {framework: privacy_act_au, control: "APP 11", title: Security of personal information}
+  CO02:
+    - {framework: iso_27001, control: "A.8.24", title: Use of cryptography}
+    - {framework: ism, control: Guidelines for Cryptography, title: Encrypting data in transit}
+    - {framework: soc_2, control: "CC6.7", title: Restricting transmission}
+  CO03:
+    - {framework: iso_27001, control: "A.8.20", title: Networks security}
+    - {framework: ism, control: Guidelines for Gateways, title: Web application protection}
+    - {framework: soc_2, control: "CC6.6", title: Boundary protection}
+    - {framework: pci_dss, control: "Requirement 6.4", title: Public-facing web applications are protected}
+  CO04:
+    - {framework: iso_27001, control: "A.8.24", title: Use of cryptography}
+    - {framework: ism, control: Guidelines for Cryptography, title: Encrypting data at rest}
+    - {framework: pci_dss, control: "Requirement 3", title: Protect stored account data}
+    - {framework: privacy_act_au, control: "APP 11", title: Security of personal information}
+  CO05:
+    - {framework: iso_27001, control: "A.8.22", title: Segregation of networks}
+    - {framework: ism, control: Guidelines for Networking, title: Network segmentation}
+    - {framework: soc_2, control: "CC6.6", title: Boundary protection}
+    - {framework: pci_dss, control: "Requirement 1", title: Network security controls}
+  CO06:
+    - {framework: privacy_act_au, control: "APP 8", title: Cross-border disclosure of personal information}
+  CO07:
+    - {framework: essential_eight, control: Patch operating systems, title: Patch operating systems}
+    - {framework: essential_eight, control: Patch applications, title: Patch applications}
+    - {framework: ism, control: Guidelines for System Management, title: System patching}
+    - {framework: iso_27001, control: "A.8.8", title: Management of technical vulnerabilities}
+    - {framework: pci_dss, control: "Requirement 6.3", title: Security vulnerabilities are identified and addressed}
+
+  # Identity
+  ID01: &authentication
+    - {framework: iso_27001, control: "A.8.5", title: Secure authentication}
+    - {framework: soc_2, control: "CC6.1", title: Logical access security}
+    - {framework: pci_dss, control: "Requirement 8", title: Identify users and authenticate access}
+    - {framework: privacy_act_au, control: "APP 11", title: Security of personal information}
+  ID02: *authentication
+  ID03: &least_privilege
+    - {framework: iso_27001, control: "A.5.15", title: Access control}
+    - {framework: soc_2, control: "CC6.3", title: Role-based access}
+    - {framework: pci_dss, control: "Requirement 7", title: Restrict access by business need to know}
+  ID04: *least_privilege
+
+  # Operations
+  OP01: &monitoring
+    - {framework: iso_27001, control: "A.8.15", title: Logging}
+    - {framework: iso_27001, control: "A.8.16", title: Monitoring activities}
+    - {framework: ism, control: Guidelines for System Monitoring, title: Event logging and monitoring}
+    - {framework: soc_2, control: "CC7.2", title: Monitoring for anomalies}
+    - {framework: pci_dss, control: "Requirement 10", title: Log and monitor all access}
+  OP02:
+    - {framework: iso_27001, control: "A.8.16", title: Monitoring activities}
+    - {framework: soc_2, control: "CC7.2", title: Monitoring for anomalies}
+    - {framework: privacy_act_au, control: "Part IIIC", title: Notifiable Data Breaches (a breach must be noticed to be assessed)}
+  OP03:
+    - {framework: iso_27001, control: "A.8.6", title: Capacity management}
+  OP06:
+    - {framework: essential_eight, control: Patch operating systems, title: Patch operating systems}
+    - {framework: iso_27001, control: "A.8.8", title: Management of technical vulnerabilities}

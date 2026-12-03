@@ -13,6 +13,7 @@ from cloudforge.ir.models import ArchitectureIR
 from cloudforge.pricing.engine import Estimate, estimate
 from cloudforge.pricing.models import PriceBook
 from cloudforge.priorities import severity_overrides
+from cloudforge.review.controls import Control, load_controls
 from cloudforge.review.rules import RULES, Facts
 
 Severity = Literal["high", "medium", "low"]
@@ -37,6 +38,7 @@ class Finding(BaseModel):
     node_id: str | None
     detail: str
     fix: list[dict[str, Any]] | None
+    controls: list[Control] = []  # published controls this check helps with (section 20)
 
 
 class Review(BaseModel):
@@ -62,6 +64,7 @@ def review(
     cost: Estimate | None,
 ) -> Review:
     specs = load_rules(catalog.root / "rules" / "review.yaml")
+    tags = load_controls(catalog.root).rules
     facts = Facts(ir, catalog, availability, cost)
     raised = severity_overrides(catalog, ir.requirements.priorities)
     findings = [
@@ -73,6 +76,7 @@ def review(
             node_id=node_id,
             detail=detail,
             fix=fix,
+            controls=tags.get(spec.id, []),
         )
         for spec in specs.values()
         for node_id, detail, fix in RULES[spec.id](facts)

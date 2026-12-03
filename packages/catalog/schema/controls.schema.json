@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "Control": {
+      "additionalProperties": false,
+      "properties": {
+        "framework": {
+          "title": "Framework",
+          "type": "string"
+        },
+        "control": {
+          "title": "Control",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "framework",
+        "control",
+        "title"
+      ],
+      "title": "Control",
+      "type": "object"
+    },
+    "Framework": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "publisher": {
+          "title": "Publisher",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "publisher"
+      ],
+      "title": "Framework",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "frameworks": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Framework"
+      },
+      "title": "Frameworks",
+      "type": "object"
+    },
+    "rules": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/Control"
+        },
+        "type": "array"
+      },
+      "title": "Rules",
+      "type": "object"
+    }
+  },
+  "required": [
+    "frameworks",
+    "rules"
+  ],
+  "title": "ControlMap",
+  "type": "object"
+}
