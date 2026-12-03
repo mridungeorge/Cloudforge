@@ -5,7 +5,7 @@ from decimal import Decimal
 import anthropic
 import httpx2
 import pytest
-from cloudforge.llm.client import LLMClient, LLMError
+from cloudforge.llm.client import LLMClient, LLMError, count_retries
 from cloudforge.llm.config import load_config
 from scripted_model import FakeAnthropic, reply, text, tool_use
 
@@ -107,3 +107,39 @@ def test_refusal_and_truncation_are_failures(message: object, code: str) -> None
 def test_unknown_served_model_is_costed_at_the_dearest_rate() -> None:
     fake = FakeAnthropic(reply(text("ok"), model="claude-something-else"))
     assert call(LLMClient(load_config(), fake)).cost_usd == Decimal("0.0028")
+
+
+def test_retries_taken_by_the_sdk_are_counted() -> None:
+    """The SDK retries an overloaded reply itself; the call still records how many it took."""
+    answers = [
+        httpx2.Response(529, json={"type": "error", "error": {"type": "overloaded_error"}}),
+        httpx2.Response(
+            200,
+            json={
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-haiku-5-5",
+                "content": [{"type": "text", "text": "ok"}],
+                "stop_reason": "end_turn",
+                "stop_sequence": None,
+                "usage": {"input_tokens": 3, "output_tokens": 1},
+            },
+        ),
+    ]
+    transport = httpx2.MockTransport(lambda request: answers.pop(0))
+    sdk = anthropic.Anthropic(
+        api_key="test-only",
+        max_retries=2,
+        http_client=anthropic.DefaultHttpxClient(
+            transport=transport, event_hooks={"request": [count_retries]}
+        ),
+    )
+    request = {"model": "claude-haiku-5-5", "max_tokens": 10, "messages": MESSAGES}
+    _, turn = LLMClient(load_config(), sdk)._create(request)
+    assert turn.retries == 1 and answers == []  # one overloaded attempt, then the answer
+
+
+def test_the_default_client_counts_retries() -> None:
+    hooks = LLMClient(load_config()).client._client._event_hooks["request"]
+    assert count_retries in hooks

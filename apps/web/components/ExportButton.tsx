@@ -9,7 +9,7 @@ interface ExportStatus {
   id: string;
   version: number;
   status: "running" | "passed" | "failed";
-  steps: { name: string; passed: boolean; output: string }[];
+  steps: { name: string; passed: boolean; output: string; node_ids?: string[] }[];
   message: string | null;
 }
 
@@ -103,7 +103,7 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
             Validation failed:{" "}
             {job.steps
               .filter((s) => !s.passed)
-              .map((s) => s.name)
+              .map((s) => (s.node_ids?.length ? `${s.name} (${s.node_ids.join(", ")})` : s.name))
               .join(", ") || job.message}
           </span>
         )}

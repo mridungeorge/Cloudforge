@@ -101,6 +101,22 @@ export function Assistant({ projectId, version, onApply, onClose }: Props) {
               maxLength={200000}
               onChange={(e) => setBrief(e.target.value)}
             />
+            <label htmlFor="brief-file" className="mt-1 block text-xs text-slate-600">
+              Or upload a text file (.txt, .md or .csv; save a PDF or Word file as text first)
+            </label>
+            <input
+              id="brief-file"
+              type="file"
+              accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
+              className="text-xs"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const text = await file.text();
+                setBrief(text.slice(0, 200000));
+              }}
+            />
             <button
               className="btn mt-1"
               disabled={busy || !brief.trim()}

@@ -12,6 +12,7 @@ from cloudforge.catalog.models import (
     kind_json_schema,
     regions_json_schema,
 )
+from cloudforge.catalog_schemas import FILE_SCHEMAS
 from jsonschema import Draft202012Validator
 
 from .conftest import ROOT
@@ -72,3 +73,14 @@ def test_bad_entry_fails_loudly(tmp_path: Path, change: dict[str, object], messa
     path.write_text(yaml.safe_dump(entry), encoding="utf-8")
     with pytest.raises(CatalogError, match=message):
         load_catalog(broken)
+
+
+@pytest.mark.parametrize("name", sorted(FILE_SCHEMAS))
+def test_catalog_files_match_their_json_schema(name: str) -> None:
+    pattern, make = FILE_SCHEMAS[name]
+    schema = json.loads((CATALOG_DIR / "schema" / f"{name}.schema.json").read_text("utf-8"))
+    assert schema == make(), "run: python tasks.py schemas"
+    files = sorted(CATALOG_DIR.glob(pattern))
+    assert files
+    for path in files:
+        Draft202012Validator(schema).validate(yaml.safe_load(path.read_text("utf-8")))

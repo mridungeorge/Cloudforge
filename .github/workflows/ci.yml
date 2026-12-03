@@ -3,6 +3,10 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  # Nightly (01:00 to 02:00 in Sydney) so evals and golden tests run even without a push.
+  schedule:
+    - cron: "0 15 * * *"
 
 permissions:
   contents: read

@@ -45,4 +45,5 @@ def call_row(task: str, turn: Turn, prompt_version: str, trace_id: str) -> dict[
         "total_ms": turn.total_ms,
         "stop_reason": turn.stop_reason,
         "used_fallback": turn.used_fallback,
+        "retry_count": turn.retries,
     }

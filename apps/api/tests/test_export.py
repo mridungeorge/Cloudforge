@@ -173,3 +173,15 @@ def test_an_older_stamp_gives_upgrade_notes(client: TestClient) -> None:
     assert "# Upgrade from catalog 0.15.0" in found["markdown"]
     bad = client.post(f"/v1/projects/{pid}/bundle/diff", json={"hello": 1})
     assert bad.status_code == 422
+
+
+def test_a_failure_names_the_nodes_it_points_at(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing(files: dict[str, str], root: Path, out: Any = None) -> list[StepResult]:
+        return [StepResult("checkov", 1, 'Check failed for aws_sqs_queue.this["jobs"]')]
+
+    monkeypatch.setattr(export_api, "run_pipeline", failing)
+    job = client.post(f"/v1/projects/{project(client)}/export").json()["id"]
+    body = finished(client, job)
+    assert body["steps"][0]["node_ids"] == ["jobs"]

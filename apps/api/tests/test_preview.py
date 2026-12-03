@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.generate.preview import snippets
+from cloudforge.generate.preview import failed_nodes, snippets
 from cloudforge.main import app
 from fastapi.testclient import TestClient
 
@@ -65,3 +65,22 @@ def test_the_route_renders_generator_output(catalog: Catalog) -> None:
     assert body["node"] == "web" and body["cloud"] == "azure"
     assert any("ir node: web" in s["text"] for s in body["snippets"])
     assert client.post("/v1/engines/preview?cloud=aws&node=ghost", json=ir).status_code == 404
+
+
+FILES = {"infra/envs/prod/locals.tf": LOCALS}
+IDS = {"alb", "web", "db", "monitoring"}
+
+
+def test_a_failure_on_a_locals_line_points_at_its_node() -> None:
+    line = LOCALS.splitlines().index('      description = "web"') + 1
+    output = f"Error: Invalid value\n\n  on locals.tf line {line}, in locals:\n"
+    assert failed_nodes(output, FILES, IDS) == ["web"]
+
+
+def test_keys_and_trace_comments_in_output_are_found() -> None:
+    output = 'module.data.aws_db_instance.this["db"]: fails\n# ir edge: alb -> web\n'
+    assert failed_nodes(output, FILES, IDS) == ["alb", "db", "web"]
+
+
+def test_words_that_are_not_node_keys_are_ignored() -> None:
+    assert failed_nodes("the web console says db is fine", FILES, IDS) == []

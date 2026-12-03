@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "Addition": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Addition",
+      "type": "object"
+    },
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "set": {
+          "additionalProperties": true,
+          "title": "Set",
+          "type": "object"
+        },
+        "at_least": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "At Least",
+          "type": "object"
+        },
+        "when_target_below": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When Target Below"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Change",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "enum": [
+        "availability_first",
+        "recovery_first",
+        "security_first",
+        "cost_first",
+        "performance_first",
+        "simplicity_first"
+      ],
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "optimises_for": {
+      "title": "Optimises For",
+      "type": "string"
+    },
+    "guidance": {
+      "title": "Guidance",
+      "type": "string"
+    },
+    "severity": {
+      "additionalProperties": {
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "type": "string"
+      },
+      "title": "Severity",
+      "type": "object"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+    },
+    "zones_at_least": {
+      "anyOf": [
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Zones At Least"
+    },
+    "dr_strategy_at_least": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dr Strategy At Least"
+    },
+    "add_when_stateful": {
+      "items": {
+        "$ref": "#/$defs/Addition"
+      },
+      "title": "Add When Stateful",
+      "type": "array"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "not_covered": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Not Covered",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "optimises_for",
+    "guidance"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

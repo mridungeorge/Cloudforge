@@ -38,12 +38,17 @@ def schemas() -> None:
     """Regenerate every committed JSON Schema from the Pydantic models."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.catalog.models import kind_json_schema, regions_json_schema
+    from cloudforge.catalog_schemas import FILE_SCHEMAS
     from cloudforge.ir.schema import ir_json_schema
 
     for path, schema in (
         ("apps/web/schema/ir.schema.json", ir_json_schema()),
         ("packages/catalog/schema/kind.schema.json", kind_json_schema()),
         ("packages/catalog/schema/regions.schema.json", regions_json_schema()),
+        *(
+            (f"packages/catalog/schema/{name}.schema.json", make())
+            for name, (_, make) in FILE_SCHEMAS.items()
+        ),
     ):
         target = ROOT / path
         target.parent.mkdir(parents=True, exist_ok=True)

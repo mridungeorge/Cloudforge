@@ -54,3 +54,8 @@
     - The lab records every probe, drill and load test in lab-results.txt; ./lab.sh results prints them.
     - Pasted back into CloudForge, the results appear in the blueprint as lab evidence.
   action: Run ./lab.sh results after your drills and paste the output into the project's Lab evidence panel.
+- version: 0.20.0
+  notes:
+    - Google Cloud bundles gain a README per module, observability outputs, and a bootstrap split into
+      main, variables, outputs and versions files like the other clouds.
+    - JSON Schemas for patterns, priority profiles, review rules and the principles library.

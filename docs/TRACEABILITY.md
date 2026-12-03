@@ -7,7 +7,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 |---|---|---|---|
 | FR-01 | User ranks up to three design priorities, and can re-rank with a preview of the effect | `apps/api/tests/test_priorities.py`, `apps/web/e2e/priorities.spec.ts` | tested |
 | FR-02 | Architect agent runs the nine-part interview with defaults and stops when it can design | `apps/api/tests/test_agent_graph.py`, `apps/api/tests/test_agent_tools.py`, `apps/api/tests/test_chat_api.py`, `apps/web/e2e/chat.spec.ts` | tested |
-| FR-03 | User can paste or upload a brief and have requirements extracted for confirmation | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py` | tested |
+| FR-03 | User can paste or upload a brief and have requirements extracted for confirmation | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/web/e2e/brief.spec.ts` | tested |
 | FR-04 | Agent proposes a design, records decisions and alternatives, and revises on request | `apps/api/tests/test_agent_graph.py`, `apps/api/tests/test_agent_tools.py` | tested |
 | FR-05 | Canvas supports drag, nest, connect, edit, undo, auto-layout and export | `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/draw.spec.ts` | tested |
 | FR-06 | Chat and canvas edit the same versioned IR, with a diff per change | `apps/api/tests/test_ir.py`, `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/draw.spec.ts` | tested |

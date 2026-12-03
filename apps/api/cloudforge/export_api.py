@@ -27,6 +27,7 @@ from cloudforge.engines_api import outlook
 from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
+from cloudforge.generate.preview import failed_nodes
 from cloudforge.generate.stamp import STAMP, compare, load_upgrades, upgrade_notes
 from cloudforge.lab_evidence import Attached, Evidence
 from cloudforge.projects import StoreDep
@@ -44,6 +45,7 @@ class Step(BaseModel):
     name: str
     passed: bool
     output: str
+    node_ids: list[str] = []  # the design nodes a failure points at, where it can be traced
 
 
 class ExportStatus(BaseModel):
@@ -62,6 +64,7 @@ class _Job:
     status: ExportStatus
     project_id: str
     files: dict[str, str] = field(default_factory=dict)
+    node_ids: set[str] = field(default_factory=set)
 
 
 _jobs: "OrderedDict[str, _Job]" = OrderedDict()
@@ -75,7 +78,12 @@ def _run(job: _Job) -> None:
         rendered: dict[str, str] = {}
         results = run_pipeline(job.files, ROOT, rendered)
         status.steps = [
-            Step(name=r.name, passed=r.passed, output="" if r.passed else r.output[-4000:])
+            Step(
+                name=r.name,
+                passed=r.passed,
+                output="" if r.passed else r.output[-4000:],
+                node_ids=[] if r.passed else failed_nodes(r.output, job.files, job.node_ids),
+            )
             for r in results
         ]
         passed = bool(results) and all(r.passed for r in results)
@@ -148,7 +156,7 @@ def start_export(
         status = ExportStatus(
             id=uuid.uuid4().hex, version=project.version, cloud=cloud, status="running"
         )
-        job = _Job(status, project_id, files)
+        job = _Job(status, project_id, files, {n.id for n in project.ir.nodes})
         _jobs[job.status.id] = job
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)

@@ -1,38 +1,3 @@
-variable "project_id" {
-  type        = string
-  description = "Project to deploy into."
-}
-
-variable "name" {
-  type        = string
-  description = "Prefix for the state bucket."
-}
-
-variable "region" {
-  type        = string
-  description = "Region the state is stored in."
-}
-
-terraform {
-  required_version = ">= 1.11.0, < 2.0.0"
-
-  required_providers {
-    google = {
-      source  = "hashicorp/google"
-      version = "~> 8.0"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.0"
-    }
-  }
-}
-
-provider "google" {
-  project = var.project_id
-  region  = var.region
-}
-
 # Bucket names are global. One stable suffix keeps this one unique.
 resource "random_string" "suffix" {
   length  = 6
@@ -55,9 +20,4 @@ resource "google_storage_bucket" "state" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-output "state_bucket" {
-  description = "Pass to terraform init as -backend-config=bucket=NAME."
-  value       = google_storage_bucket.state.name
 }

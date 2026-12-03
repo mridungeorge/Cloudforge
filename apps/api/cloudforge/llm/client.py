@@ -4,6 +4,7 @@ import json
 import os
 import time
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +41,18 @@ class Turn:
     cost_usd: Decimal
     first_token_ms: int | None
     total_ms: int
+    retries: int = 0  # attempts the SDK retried before this answer
+
+
+# The SDK numbers each attempt in the x-stainless-retry-count request header; the highest seen
+# during one call is that call's retry count.
+_retries: ContextVar[int] = ContextVar("llm_retries", default=0)
+
+
+def count_retries(request: Any) -> None:
+    taken = request.headers.get("x-stainless-retry-count", "0")
+    if taken.isdigit() and int(taken) > _retries.get():
+        _retries.set(int(taken))
 
 
 def credentials_available() -> bool:
@@ -65,6 +78,7 @@ class LLMClient:
         if self._client is None:
             defaults = self.config.defaults
             self._client = anthropic.Anthropic(
+                http_client=anthropic.DefaultHttpxClient(event_hooks={"request": [count_retries]}),
                 max_retries=defaults.retries.max,
                 timeout=anthropic.Timeout(
                     defaults.timeouts.total_s, connect=defaults.timeouts.connect_s
@@ -156,6 +170,7 @@ class LLMClient:
 
         started = time.monotonic()
         first: int | None = None
+        _retries.set(0)
         with stream(**request) as events:
             for delta in events.text_stream:
                 if first is None:
@@ -181,6 +196,7 @@ class LLMClient:
             cost_usd=cost,
             first_token_ms=first,
             total_ms=int((time.monotonic() - started) * 1000),
+            retries=_retries.get(),
         )
 
     def text(
@@ -236,6 +252,7 @@ class LLMClient:
     def _create(self, request: dict[str, Any]) -> tuple[Any, Turn]:
         """A non-streamed call; refusals and cut-off replies are failures, not data."""
         started = time.monotonic()
+        _retries.set(0)
         try:
             message = self.client.messages.create(**request)
         except anthropic.APIError as error:
@@ -263,6 +280,7 @@ class LLMClient:
             cost_usd=cost,
             first_token_ms=None,
             total_ms=total,
+            retries=_retries.get(),
         )
         return message, turn
 

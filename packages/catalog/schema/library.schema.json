@@ -1,0 +1,289 @@
+{
+  "$defs": {
+    "Addition": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Addition",
+      "type": "object"
+    },
+    "Applies": {
+      "additionalProperties": false,
+      "properties": {
+        "zones_at_least": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zones At Least"
+        },
+        "dr_strategy_at_least": {
+          "anyOf": [
+            {
+              "enum": [
+                "pilot_light",
+                "warm_standby",
+                "active_active"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dr Strategy At Least"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Change"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "add": {
+          "items": {
+            "$ref": "#/$defs/Addition"
+          },
+          "title": "Add",
+          "type": "array"
+        }
+      },
+      "title": "Applies",
+      "type": "object"
+    },
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "set": {
+          "additionalProperties": true,
+          "title": "Set",
+          "type": "object"
+        },
+        "at_least": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "At Least",
+          "type": "object"
+        },
+        "when_target_below": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When Target Below"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Change",
+      "type": "object"
+    },
+    "Clouds": {
+      "additionalProperties": false,
+      "properties": {
+        "aws": {
+          "title": "Aws",
+          "type": "string"
+        },
+        "azure": {
+          "title": "Azure",
+          "type": "string"
+        },
+        "gcp": {
+          "title": "Gcp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Clouds",
+      "type": "object"
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "availability",
+            "resilience",
+            "data",
+            "recovery",
+            "security",
+            "operations",
+            "cost"
+          ],
+          "title": "Group",
+          "type": "string"
+        },
+        "problem": {
+          "title": "Problem",
+          "type": "string"
+        },
+        "avoid_when": {
+          "title": "Avoid When",
+          "type": "string"
+        },
+        "impact": {
+          "$ref": "#/$defs/Impact"
+        },
+        "applies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Applies"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in_practice": {
+          "default": "",
+          "title": "In Practice",
+          "type": "string"
+        },
+        "clouds": {
+          "$ref": "#/$defs/Clouds"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "minItems": 1,
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "group",
+        "problem",
+        "avoid_when",
+        "impact",
+        "clouds",
+        "links"
+      ],
+      "title": "Entry",
+      "type": "object"
+    },
+    "Impact": {
+      "additionalProperties": false,
+      "properties": {
+        "cost": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Cost",
+          "type": "string"
+        },
+        "complexity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Complexity",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cost",
+        "complexity",
+        "note"
+      ],
+      "title": "Impact",
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url"
+      ],
+      "title": "Link",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "links": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Link"
+      },
+      "title": "Links",
+      "type": "object"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/Entry"
+      },
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "links",
+    "entries"
+  ],
+  "title": "LibraryFile",
+  "type": "object"
+}

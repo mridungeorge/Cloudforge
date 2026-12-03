@@ -167,6 +167,7 @@ def _work(
                 "total_ms": c.total_ms,
                 "stop_reason": c.stop_reason,
                 "used_fallback": c.used_fallback,
+                "retry_count": c.retries,
             }
             for c in result.calls
         ]

@@ -51,10 +51,12 @@ def block(text: str, comment: str) -> str:
 def test_layout_follows_the_brief(files: dict[str, str]) -> None:
     for name in ("backend", "providers", "versions", "main", "variables", "outputs", "locals"):
         assert f"{ENV}/{name}.tf" in files
-    assert "infra/bootstrap/main.tf" in files
+    for name in ("main", "variables", "outputs", "versions"):
+        assert f"infra/bootstrap/{name}.tf" in files
     assert f"{ENV}/tests/plan.tftest.hcl" in files
     for module in ("security", "data", "compute", "edge", "observability"):
-        assert f"infra/modules/{module}/main.tf" in files
+        for name in ("main.tf", "variables.tf", "outputs.tf", "versions.tf", "README.md"):
+            assert f"infra/modules/{module}/{name}" in files, (module, name)
     assert 'backend "gcs"' in files[f"{ENV}/backend.tf"]
     versions = files[f"{ENV}/versions.tf"]
     assert '"hashicorp/google"' in versions and '"hashicorp/google-beta"' in versions

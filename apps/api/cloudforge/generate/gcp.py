@@ -668,6 +668,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         providers = _module_providers(sources)
         needed.update(providers)
         module_files[f"infra/modules/{module}/versions.tf"] = _required_providers(providers)
+        module_files[f"infra/modules/{module}/README.md"] = (
+            f"# {module}\n\nInputs are described in `variables.tf`, outputs in `outputs.tf`.\n"
+        )
     providers = [p for p in PROVIDERS if p in needed]
 
     env = f"infra/envs/{environment}"
@@ -688,9 +691,10 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         f"{env}/tests/plan.tftest.hcl": _tests(maps, mock_vars, "google-beta" in needed),
     }
     files.update(module_files)
-    files["infra/bootstrap/main.tf"] = (templates / "bootstrap" / "main.tf").read_text("utf-8")
+    for source in sorted((templates / "bootstrap").glob("*.tf")):
+        files[f"infra/bootstrap/{source.name}"] = source.read_text("utf-8")
     files.update(_support_files(name, region, environment, catalog.version, gaps))
-    return files
+    return dict(sorted(files.items()))
 
 
 def _module_providers(sources: list[Path]) -> list[str]:
