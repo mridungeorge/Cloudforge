@@ -52,3 +52,8 @@ output "principal_ids" {
   description = "Workload identity principal ids by node id."
   value       = { for k, v in azurerm_user_assigned_identity.this : k => v.principal_id }
 }
+
+output "object_id" {
+  description = "Object id of whoever runs Terraform."
+  value       = data.azurerm_client_config.current.object_id
+}

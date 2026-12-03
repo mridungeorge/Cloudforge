@@ -106,3 +106,102 @@ resource "azurerm_consumption_budget_resource_group" "this" {
     contact_emails = [var.alert_email]
   }
 }
+
+resource "azurerm_monitor_metric_alert" "gateway_errors" {
+  for_each = var.gateway_ids
+
+  name                = "${var.name}-${replace(each.key, "_", "-")}-failed"
+  resource_group_name = var.resource_group_name
+  scopes              = [each.value]
+  frequency           = "PT5M"
+  window_size         = "PT5M"
+  tags                = var.tags
+
+  criteria {
+    metric_namespace = "Microsoft.Network/applicationGateways"
+    metric_name      = "FailedRequests"
+    aggregation      = "Total"
+    operator         = "GreaterThan"
+    threshold        = 25
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.this.id
+  }
+}
+
+resource "azurerm_monitor_metric_alert" "database" {
+  for_each = {
+    for pair in setproduct(keys(var.database_ids), ["cpu_percent", "storage_percent"]) :
+    "${pair[0]}.${pair[1]}" => { database = pair[0], metric = pair[1] }
+  }
+
+  name                = "${var.name}-${replace(each.key, ".", "-")}"
+  resource_group_name = var.resource_group_name
+  scopes              = [var.database_ids[each.value.database].id]
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+  tags                = var.tags
+
+  criteria {
+    metric_namespace = var.database_ids[each.value.database].namespace
+    metric_name      = each.value.metric
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 80
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.this.id
+  }
+}
+
+# Network flow logs. The regional Network Watcher is created by Azure with the first network.
+#trivy:ignore:AVD-AZU-0012 Network Watcher writes from outside the network; shared keys are disabled.
+resource "azurerm_storage_account" "flow" {
+  #checkov:skip=CKV_AZURE_33:Holds flow log blobs only.
+  #checkov:skip=CKV_AZURE_206:Zone-redundant storage; flow logs do not need geo replication.
+  #checkov:skip=CKV_AZURE_59:Network Watcher writes over the public endpoint; shared keys are disabled.
+  #checkov:skip=CKV2_AZURE_33:Network Watcher writes from outside the network.
+  #checkov:skip=CKV2_AZURE_1:Encrypted with Microsoft-managed keys.
+  for_each = var.networks
+
+  name                            = "stflow${var.suffix}"
+  location                        = var.location
+  resource_group_name             = var.resource_group_name
+  account_tier                    = "Standard"
+  account_replication_type        = "ZRS"
+  min_tls_version                 = "TLS1_2"
+  https_traffic_only_enabled      = true
+  shared_access_key_enabled       = false
+  allow_nested_items_to_be_public = false
+  local_user_enabled              = false
+  tags                            = var.tags
+
+  blob_properties {
+    delete_retention_policy {
+      days = 7
+    }
+  }
+
+  sas_policy {
+    expiration_period = "01.00:00:00"
+  }
+}
+
+resource "azurerm_network_watcher_flow_log" "this" {
+  for_each = var.networks
+
+  name                 = "${var.name}-flow"
+  network_watcher_name = "NetworkWatcher_${var.location}"
+  resource_group_name  = "NetworkWatcherRG"
+  target_resource_id   = each.value
+  storage_account_id   = azurerm_storage_account.flow[each.key].id
+  enabled              = true
+  tags                 = var.tags
+
+  retention_policy {
+    enabled = true
+    days    = 90
+  }
+}

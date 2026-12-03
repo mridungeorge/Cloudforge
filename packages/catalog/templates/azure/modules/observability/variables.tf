@@ -61,3 +61,34 @@ variable "budget_start_date" {
   description = "First day of the month the budget starts, as YYYY-MM-01T00:00:00Z."
   default     = null
 }
+
+variable "location" {
+  type        = string
+  description = "Azure region."
+}
+
+variable "suffix" {
+  type        = string
+  description = "Suffix for globally unique names."
+}
+
+variable "gateway_ids" {
+  type        = map(string)
+  description = "Application gateways to watch."
+  default     = {}
+}
+
+variable "database_ids" {
+  type = map(object({
+    id        = string
+    namespace = string
+  }))
+  description = "Databases to watch for CPU and storage."
+  default     = {}
+}
+
+variable "networks" {
+  type        = map(string)
+  description = "Virtual networks whose flows are logged."
+  default     = {}
+}

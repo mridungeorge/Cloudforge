@@ -51,6 +51,8 @@ resource "azurerm_role_assignment" "storage" {
 }
 
 resource "azurerm_application_insights" "this" {
+  count = length(var.functions) > 0 ? 1 : 0
+
   name                         = "${var.name}-insights"
   location                     = var.location
   resource_group_name          = var.resource_group_name
@@ -107,7 +109,7 @@ resource "azurerm_function_app_flex_consumption" "this" {
       AzureWebJobsStorage__credential           = "managedidentity"
       AzureWebJobsStorage__clientId             = each.value.client_id
       AzureFunctionsJobHost__functionTimeout    = each.value.timeout
-      APPLICATIONINSIGHTS_CONNECTION_STRING     = azurerm_application_insights.this.connection_string
+      APPLICATIONINSIGHTS_CONNECTION_STRING     = azurerm_application_insights.this[0].connection_string
       APPLICATIONINSIGHTS_AUTHENTICATION_STRING = "ClientId=${each.value.client_id};Authorization=AAD"
       AZURE_CLIENT_ID                           = each.value.client_id
     },
@@ -155,4 +157,101 @@ resource "azurerm_function_app_flex_consumption" "this" {
   tags = var.tags
 
   depends_on = [azurerm_role_assignment.storage]
+}
+
+# Each container service gets its own environment in its own subnet, reachable only from
+# inside the network.
+resource "azurerm_container_app_environment" "this" {
+  for_each = var.container_services
+
+  name                           = "${var.name}-${replace(each.key, "_", "-")}"
+  location                       = var.location
+  resource_group_name            = var.resource_group_name
+  infrastructure_subnet_id       = each.value.subnet_id
+  internal_load_balancer_enabled = true
+  zone_redundancy_enabled        = var.zone_redundant
+  logs_destination               = "log-analytics"
+  log_analytics_workspace_id     = var.workspace_id
+  tags                           = var.tags
+
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
+}
+
+resource "azurerm_container_app" "this" {
+  for_each = var.container_services
+
+  name                         = substr("${var.name}-${replace(each.key, "_", "-")}", 0, 32)
+  resource_group_name          = var.resource_group_name
+  container_app_environment_id = azurerm_container_app_environment.this[each.key].id
+  revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
+  tags                         = var.tags
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [each.value.identity_id]
+  }
+
+  # "External" here means reachable from the virtual network, because the environment is internal.
+  ingress {
+    external_enabled           = true
+    target_port                = each.value.port
+    transport                  = "http"
+    allow_insecure_connections = false
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
+  }
+
+  template {
+    min_replicas = each.value.min_instances
+    max_replicas = each.value.max_instances
+
+    container {
+      name   = "app"
+      image  = each.value.image
+      cpu    = each.value.cpu
+      memory = each.value.memory
+
+      dynamic "env" {
+        for_each = merge({ AZURE_CLIENT_ID = each.value.client_id }, each.value.settings)
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+    }
+  }
+}
+
+# The internal environment's names resolve through a private zone in the same network.
+resource "azurerm_private_dns_zone" "apps" {
+  for_each = var.container_services
+
+  name                = azurerm_container_app_environment.this[each.key].default_domain
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_private_dns_a_record" "apps" {
+  for_each = var.container_services
+
+  name                = "*"
+  private_dns_zone_id = azurerm_private_dns_zone.apps[each.key].id
+  ttl                 = 300
+  records             = [azurerm_container_app_environment.this[each.key].static_ip_address]
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "apps" {
+  for_each = var.container_services
+
+  name                = "network"
+  private_dns_zone_id = azurerm_private_dns_zone.apps[each.key].id
+  virtual_network_id  = var.vnet_id
+  tags                = var.tags
 }

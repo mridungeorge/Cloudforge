@@ -8,7 +8,12 @@ output "function_hostnames" {
   value       = { for k, v in azurerm_function_app_flex_consumption.this : k => v.default_hostname }
 }
 
-output "insights_id" {
-  description = "Application Insights component."
-  value       = azurerm_application_insights.this.id
+output "insights_ids" {
+  description = "Application Insights components."
+  value       = { for i, v in azurerm_application_insights.this : "app" => v.id }
+}
+
+output "container_fqdns" {
+  description = "Container app host names by node id."
+  value       = { for k, v in azurerm_container_app.this : k => v.ingress[0].fqdn }
 }

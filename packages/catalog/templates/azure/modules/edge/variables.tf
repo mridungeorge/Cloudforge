@@ -25,21 +25,25 @@ variable "tags" {
 
 variable "publisher_email" {
   type        = string
+  default     = null
   description = "Contact address API Management requires."
 }
 
 variable "backend_client_id" {
   type        = string
+  default     = null
   description = "App registration that stands for the backend functions."
 }
 
 variable "gateway_identity_id" {
   type        = string
+  default     = null
   description = "Identity API Management uses to call backends."
 }
 
 variable "gateway_client_id" {
   type        = string
+  default     = null
   description = "Client id of that identity."
 }
 
@@ -49,6 +53,7 @@ variable "apis" {
     throttle_rps = number
   }))
   description = "API gateways by node id."
+  default     = {}
 }
 
 variable "api_functions" {
@@ -59,4 +64,37 @@ variable "api_functions" {
     hostname = string
   }))
   description = "Which function each API path calls."
+  default     = {}
+}
+
+variable "zones" {
+  type        = list(string)
+  description = "Availability zones for zonal edge resources."
+  default     = []
+}
+
+variable "load_balancers" {
+  type = map(object({
+    subnet_id         = string
+    identity_id       = string
+    backend_fqdn      = string
+    health_check_path = string
+    waf               = string
+  }))
+  description = "Application gateways by node id."
+  default     = {}
+}
+
+variable "wafs" {
+  type = map(object({
+    rate_limit = number
+  }))
+  description = "Firewall policies by node id."
+  default     = {}
+}
+
+variable "certificate_secret_id" {
+  type        = string
+  description = "Key Vault secret id of the TLS certificate the gateway serves."
+  default     = null
 }

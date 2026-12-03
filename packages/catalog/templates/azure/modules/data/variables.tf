@@ -51,3 +51,47 @@ variable "queues" {
   }))
   description = "Queues by node id."
 }
+
+variable "topics" {
+  type        = map(object({}))
+  description = "Topics by node id."
+  default     = {}
+}
+
+variable "subscriptions" {
+  type = map(object({
+    topic = string
+    queue = string
+  }))
+  description = "Which queues receive which topics."
+  default     = {}
+}
+
+variable "sql_databases" {
+  type = map(object({
+    engine                = string
+    sku_name              = string
+    storage_gb            = number
+    multi_zone            = bool
+    backup_retention_days = number
+    subnet_id             = string
+  }))
+  description = "Relational databases by node id."
+  default     = {}
+}
+
+variable "vnet_id" {
+  type        = string
+  description = "Virtual network the private DNS zones are linked to."
+  default     = null
+}
+
+variable "tenant_id" {
+  type        = string
+  description = "Entra tenant of the deployment."
+}
+
+variable "deployer_object_id" {
+  type        = string
+  description = "Object id of whoever runs Terraform, so it can write database passwords."
+}

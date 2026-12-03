@@ -111,3 +111,40 @@ def test_kinds_not_built_yet_are_refused_by_name(catalog: Catalog) -> None:
     ir = ArchitectureIR.model_validate_json((GOLDEN / "three_tier.json").read_text("utf-8"))
     with pytest.raises(GenerationError, match="not built for Azure yet"):
         generate(ir, catalog)
+
+
+@pytest.fixture(scope="module")
+def platform(catalog: Catalog) -> dict[str, str]:
+    ir = ArchitectureIR.model_validate_json((GOLDEN / "container_platform.json").read_text("utf-8"))
+    return generate(ir, catalog)
+
+
+def test_a_network_design_gets_a_network_module(platform: dict[str, str]) -> None:
+    assert "infra/modules/network/main.tf" in platform
+    assert 'module "network"' in platform[f"{ENV}/main.tf"]
+
+
+def test_firewall_rules_follow_the_edges(platform: dict[str, str]) -> None:
+    locals_text = platform[f"{ENV}/locals.tf"]
+    assert "ir edge: svc -> db" in locals_text
+    assert "ir edge: alb -> svc" in locals_text
+    assert "ir edge: db -> svc" not in locals_text
+
+
+def test_the_database_password_never_reaches_state(platform: dict[str, str]) -> None:
+    text = platform["infra/modules/data/main.tf"]
+    assert 'ephemeral "random_password"' in text
+    assert "administrator_password_wo " in text
+    assert "value_wo " in text
+
+
+def test_the_database_is_private(platform: dict[str, str]) -> None:
+    text = platform["infra/modules/data/main.tf"]
+    assert "delegated_subnet_id" in text
+
+
+def test_every_platform_node_is_traceable(platform: dict[str, str]) -> None:
+    locals_text = platform[f"{ENV}/locals.tf"]
+    ir = json.loads((GOLDEN / "container_platform.json").read_text("utf-8"))
+    for node in ir["nodes"]:
+        assert f"ir node: {node['id']}" in locals_text, node["id"]

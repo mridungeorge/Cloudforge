@@ -63,4 +63,28 @@ variable "functions" {
     settings        = map(string)
   }))
   description = "Function apps by node id."
+  default     = {}
+}
+
+variable "vnet_id" {
+  type        = string
+  description = "Virtual network of the design, if it has one."
+  default     = null
+}
+
+variable "container_services" {
+  type = map(object({
+    cpu           = number
+    memory        = string
+    min_instances = number
+    max_instances = number
+    port          = number
+    image         = string
+    subnet_id     = string
+    identity_id   = string
+    client_id     = string
+    settings      = map(string)
+  }))
+  description = "Container apps by node id."
+  default     = {}
 }
