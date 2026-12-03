@@ -1,5 +1,6 @@
 """Cost, availability and review for a design. Every figure carries its source."""
 
+from decimal import Decimal
 from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException
@@ -12,7 +13,7 @@ from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.validate import validate_graph
 from cloudforge.pricing.engine import Estimate
 from cloudforge.pricing.models import PriceBook, load_book
-from cloudforge.review.engine import Review, evaluate_design
+from cloudforge.review.engine import Finding, Review, evaluate_design
 
 router = APIRouter(prefix="/v1/engines", tags=["engines"])
 
@@ -49,6 +50,37 @@ def _evaluate(ir: ArchitectureIR, catalog: Catalog, cloud: Cloud) -> Evaluation:
     book = price_book(ir, catalog, cloud)
     cost, availability, review = evaluate_design(ir, catalog, book, cloud)
     return Evaluation(cost=cost, availability=availability, review=review)
+
+
+# Findings that need prices or SLA figures, so they mean nothing for a cloud without them.
+_NEEDS_DATA = {"AV10", "AV11", "CS01", "CS03", "CS04"}
+
+
+class Outlook(BaseModel):
+    # Figures are None for a cloud with no prices or SLA data.
+    monthly_usd: Decimal | None
+    availability_pct: Decimal | None
+    findings: list[Finding]
+    unchecked: str | None
+
+
+def outlook(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Outlook:
+    """A review for any cloud with Terraform, including one without figures yet."""
+    if cloud in CLOUDS:
+        found = _evaluate(ir, catalog, cloud)
+        return Outlook(
+            monthly_usd=found.cost.totals.on_demand if found.cost else None,
+            availability_pct=found.availability.composite_pct,
+            findings=found.review.findings,
+            unchecked=None,
+        )
+    review = evaluate_design(ir, catalog, None, "aws")[2]  # design rules only
+    return Outlook(
+        monthly_usd=None,
+        availability_pct=None,
+        findings=[f for f in review.findings if f.rule_id not in _NEEDS_DATA],
+        unchecked="Cost and availability are not checked for this cloud: it has no data yet.",
+    )
 
 
 @router.post("/evaluate", response_model=Evaluation)

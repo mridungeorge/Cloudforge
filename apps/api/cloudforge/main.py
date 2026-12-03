@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import Depends, FastAPI
 from pydantic import BaseModel
 
-from cloudforge import auth, engines_api, export_api
+from cloudforge import auth, engines_api, export_api, priorities_api
 from cloudforge.agent import api as chat_api
 from cloudforge.catalog.models import KindEntry, Region
 from cloudforge.deps import CatalogDep
@@ -18,6 +18,7 @@ app = FastAPI(title="CloudForge API", version="0.1.0")
 
 app.include_router(auth.router)
 app.include_router(router)
+app.include_router(priorities_api.router)
 app.include_router(engines_api.router, dependencies=[Depends(auth.current_user)])
 app.include_router(chat_api.router)
 app.include_router(export_api.router)

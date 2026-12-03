@@ -1,0 +1,19 @@
+id: recovery_first
+title: Recovery first
+optimises_for: Getting data and service back
+guidance: >-
+  Back up before anything else. Keep point-in-time recovery on, keep backups for 35 days or
+  more, plan a second region at pilot light or better, and ask for RPO and RTO if unknown.
+severity: {RE04: medium, RE07: high, RE02: high, RE12: high}
+blockers: [RE01, RE02, RE05, RE06, RE07]
+dr_strategy_at_least: pilot_light
+changes:
+  - {kind: sql_database, set: {point_in_time_recovery: true}}
+  - {kind: sql_database, at_least: {backup_retention_days: 35}}
+  - {kind: nosql_database, set: {point_in_time_recovery: true}}
+  - {kind: object_storage, set: {versioning: true}}
+  - {kind: backup_policy, at_least: {retention_days: 35}}
+not_covered:
+  - The generated Terraform does not build anything in the DR region yet.
+  - Cross-region backup copies and immutable backups are not modelled.
+  - No restore runbook is written yet.

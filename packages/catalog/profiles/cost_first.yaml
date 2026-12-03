@@ -1,0 +1,16 @@
+id: cost_first
+title: Cost first
+optimises_for: Lowest spend that meets the targets
+guidance: >-
+  Choose the smallest sizes that fit, scale to zero where the service allows it, use one NAT
+  gateway and suggest commitments for steady load. Going over budget is a blocker. Cost never
+  removes encryption or backups.
+severity: {CS01: high, CS04: medium, CS05: medium, CS06: medium}
+blockers: [CS01]
+changes:
+  - {kind: nat_egress, set: {per_zone: false}}
+  - {kind: sql_database, set: {multi_zone: false}, when_target_below: 99.9}
+  - {kind: cache, set: {multi_zone: false}, when_target_below: 99.9}
+not_covered:
+  - Sizes are not reduced; that needs load measurements.
+  - Nothing is changed to scale to zero, and no commitment is bought.

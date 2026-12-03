@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import ROOT
 from cloudforge.ir.models import ArchitectureIR
+from cloudforge.priorities import ranked
 
 PROMPTS = ROOT / "prompts"
 
@@ -25,7 +27,7 @@ def load_prompt(task: str) -> tuple[str, str]:
     return path.read_text(encoding="utf-8"), path.stem
 
 
-def system_blocks(catalog: Catalog) -> list[dict[str, Any]]:
+def system_blocks(catalog: Catalog, priorities: Sequence[str] = ()) -> list[dict[str, Any]]:
     prompt, _ = load_prompt("architect_turn")
     index = "\n".join(
         f"- {k.kind}: {k.title}" for k in sorted(catalog.kinds.values(), key=lambda k: k.kind)
@@ -33,7 +35,18 @@ def system_blocks(catalog: Catalog) -> list[dict[str, Any]]:
     regions = ", ".join(sorted(catalog.regions))
     text = f'{prompt}\n<catalog_index version="{catalog.version}">\n{index}\n'
     text += f"Region keys: {regions}\n</catalog_index>\n"
-    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+    blocks: list[dict[str, Any]] = [
+        {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
+    ]
+    if priorities:  # after the cached block, so ranking a design does not empty the cache
+        lines = "\n".join(
+            f"{rank}. {p.title}: {p.guidance}"
+            for rank, p in enumerate(ranked(catalog, list(priorities)), 1)
+        )
+        blocks.append(
+            {"type": "text", "text": f"<ranked_priorities>\n{lines}\n</ranked_priorities>"}
+        )
+    return blocks
 
 
 def design_summary(ir: ArchitectureIR) -> str:

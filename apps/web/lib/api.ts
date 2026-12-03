@@ -79,6 +79,34 @@ export interface User {
   email: string;
 }
 
+export const PRIORITIES = {
+  availability_first: "Availability first",
+  recovery_first: "Recovery first",
+  security_first: "Security first",
+  cost_first: "Cost first",
+  performance_first: "Performance first",
+  simplicity_first: "Simplicity first",
+};
+
+export type Priority = keyof typeof PRIORITIES;
+
+export interface Figures {
+  // Decimals arrive as strings; null when the cloud has no figures.
+  monthly_usd: string | null;
+  availability_pct: string | null;
+  high: number;
+  findings: string[];
+}
+
+export interface Preview {
+  base_version: number;
+  changes: string[];
+  not_covered: string[];
+  before: Figures;
+  after: Figures;
+  blockers: string[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -116,6 +144,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
 
 export const api = {
+  previewPriorities: (id: string, priorities: Priority[], cloud: Cloud) =>
+    request<Preview>("POST", `${project(id)}/priorities/preview`, { priorities, cloud }),
+  applyPriorities: (id: string, priorities: Priority[], baseVersion: number) =>
+    request<ProjectState>("POST", `${project(id)}/priorities/apply`, {
+      priorities,
+      base_version: baseVersion,
+    }),
   signUp: (email: string, password: string) =>
     request<User>("POST", "/v1/auth/signup", { email, password }),
   logIn: (email: string, password: string) =>

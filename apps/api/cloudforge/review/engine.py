@@ -12,6 +12,7 @@ from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.pricing.engine import Estimate, estimate
 from cloudforge.pricing.models import PriceBook
+from cloudforge.priorities import severity_overrides
 from cloudforge.review.rules import RULES, Facts
 
 Severity = Literal["high", "medium", "low"]
@@ -62,11 +63,12 @@ def review(
 ) -> Review:
     specs = load_rules(catalog.root / "rules" / "review.yaml")
     facts = Facts(ir, catalog, availability, cost)
+    raised = severity_overrides(catalog, ir.requirements.priorities)
     findings = [
         Finding(
             rule_id=spec.id,
             lens=spec.lens,
-            severity=spec.severity,
+            severity=raised.get(spec.id, spec.severity),
             title=spec.title,
             node_id=node_id,
             detail=detail,

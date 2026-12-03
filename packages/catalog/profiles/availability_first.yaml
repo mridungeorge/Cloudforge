@@ -1,0 +1,19 @@
+id: availability_first
+title: Availability first
+optimises_for: Staying up through failures
+guidance: >-
+  Prefer three zones, multi-zone data and at least two instances of every compute component.
+  Treat any single point of failure on a request path as a blocker.
+severity: {AV07: high, AV08: high, AV12: high, AV13: high, AV05: high, AV04: high}
+blockers: [AV01, AV02, AV03, AV04, AV05, AV06, AV07, AV08, AV12]
+zones_at_least: 3
+changes:
+  - {kind: sql_database, set: {multi_zone: true}}
+  - {kind: cache, set: {multi_zone: true}}
+  - {kind: nat_egress, set: {per_zone: true}}
+  - {kind: vm_group, at_least: {min_instances: 2, max_instances: 2}}
+  - {kind: container_service, at_least: {min_instances: 2, max_instances: 2}}
+  - {kind: kubernetes, at_least: {min_nodes: 3, max_nodes: 3}}
+not_covered:
+  - Health check paths are not changed; set one that tests the application.
+  - A single virtual machine is not replaced by a group.

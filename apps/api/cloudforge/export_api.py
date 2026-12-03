@@ -15,9 +15,10 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from cloudforge import ratelimit
+from cloudforge import priorities, ratelimit
 from cloudforge.auth import EDITOR, CurrentUser, check_role
 from cloudforge.deps import ROOT, CatalogDep
+from cloudforge.engines_api import outlook
 from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
@@ -90,6 +91,12 @@ def start_export(
         raise HTTPException(404, f"not found: {error}") from error
     if not project.ir.nodes:
         raise HTTPException(422, "there is nothing to export yet")
+    ranking = list(project.ir.requirements.priorities)
+    if ranking:
+        found = outlook(project.ir, catalog, cloud).findings
+        if stops := priorities.blockers(found, catalog, ranking):
+            listed = "; ".join(f"{f.title}: {f.detail}" for f in stops[:10])
+            raise HTTPException(409, f"Your ranked priorities block this export. {listed}")
     try:
         files = build(cloud, project.ir, catalog)
     except GenerationError as error:

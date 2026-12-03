@@ -93,6 +93,10 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 79 | Sign-in is local accounts (scrypt, server-side sessions) in SQLite, not yet Supabase Auth | No Supabase project is available. Departs from the brief: no MFA, email verification or password reset. Replace before external users. |
 | 80 | Roles are enforced by the API; the Supabase row security policies are not used by the running app yet | The app still stores data in SQLite. |
 | 81 | Rate limits are per user, and per address and email for sign-in | The web app proxies requests, so address alone would be shared by everyone. Replaces the earlier per-address rule. |
+| 82 | A ranking proposes property changes that the user accepts; it can only raise review severities | Brief section 13. Settings the user chose are changed only through the previewed diff. |
+| 83 | What the design model cannot express (cross-region and immutable backups, read replicas, pooling, WAF wiring, right-sizing) is listed in the preview as not done | Changing wiring or sizes automatically risks breaking a design without load data. |
+| 84 | A DR region is only picked from the same country as the primary region | Data residency. |
+| 85 | Profile blockers stop export with the findings listed; a cloud without figures gets design-rule checks only | Google Cloud has no prices or SLA figures, so budget and availability blockers cannot be checked there. |
 
 ## Open questions
 

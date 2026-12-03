@@ -1,0 +1,14 @@
+id: security_first
+title: Security first
+optimises_for: Confidentiality and control
+guidance: >-
+  Private endpoints only, customer-managed keys, a web application firewall on every public
+  entry, no public addresses, full audit logging and the narrowest identity scopes. Medium
+  security findings block export.
+severity: {CO02: high, CO03: high, CO04: high, CO06: high, CO07: medium, ID02: medium, ID04: high}
+blockers: [CO01, CO02, CO03, CO04, CO05, CO06, ID01, ID04]
+add_when_stateful: [{kind: kms_key, name: Encryption key}]
+changes: []
+not_covered:
+  - A web application firewall is not wired in for you; add one in front of each public entry.
+  - Audit logging and identity scopes are not changed.

@@ -1,0 +1,11 @@
+id: simplicity_first
+title: Simplicity first
+optimises_for: Small-team operability
+guidance: >-
+  Prefer managed and serverless components over virtual machines and Kubernetes, and use the
+  fewest moving parts that meet the targets.
+severity: {OP05: high, OP06: medium, RE12: medium, ID03: medium}
+blockers: []
+changes: []
+not_covered:
+  - Virtual machines and Kubernetes are flagged by the review, not replaced.

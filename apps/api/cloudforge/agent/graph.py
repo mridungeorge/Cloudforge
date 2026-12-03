@@ -104,7 +104,7 @@ class _Turn:
         self.emit = emit
         self.settings = client.config.tasks[TASK]
         self.limit = spend_limit
-        self.system = system_blocks(catalog)
+        self.system = system_blocks(catalog, ir.requirements.priorities)
         self.tools = tool_definitions()
         self.tools[-1] = {**self.tools[-1], "cache_control": {"type": "ephemeral"}}
 

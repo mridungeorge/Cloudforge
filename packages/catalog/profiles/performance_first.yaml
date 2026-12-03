@@ -1,0 +1,15 @@
+id: performance_first
+title: Performance first
+optimises_for: Latency and throughput
+guidance: >-
+  Cache by default with a CDN and an application cache, give memory-heavy components more
+  memory per core, use read replicas and pool database connections.
+severity: {OP03: high, AV09: medium}
+blockers: [OP03]
+changes:
+  - {kind: function, at_least: {memory_mb: 1024}}
+  - {kind: cdn, at_least: {cache_seconds: 3600}}
+  - {kind: cache, at_least: {memory_gb: 3}}
+not_covered:
+  - A CDN or cache is not added to a design that has none.
+  - Read replicas and connection pooling are not modelled.

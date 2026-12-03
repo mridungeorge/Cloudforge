@@ -22,6 +22,7 @@ import {
   type Cloud,
   type Layout,
   type Op,
+  type Priority,
   type ProjectState,
 } from "@/lib/api";
 import {
@@ -37,6 +38,7 @@ import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
+import { Priorities } from "./Priorities";
 import { Summary } from "./Summary";
 
 const DRAG_TYPE = "application/cloudforge-kind";
@@ -60,6 +62,7 @@ function Canvas({ projectId }: { projectId: string }) {
   // The provider lens: it changes names and figures, never the graph.
   const [cloud, setCloud] = useState<Cloud>("aws");
   const [comparing, setComparing] = useState(false);
+  const [ranking, setRanking] = useState(false);
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -341,6 +344,9 @@ function Canvas({ projectId }: { projectId: string }) {
           </button>
         </fieldset>
         <div className="ml-auto flex gap-2">
+          <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
+            Priorities
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -377,6 +383,21 @@ function Canvas({ projectId }: { projectId: string }) {
         </div>
       )}
       <Summary ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} />
+      {ranking && (
+        <Priorities
+          projectId={projectId}
+          current={(state.ir.requirements?.priorities ?? []) as Priority[]}
+          version={state.version}
+          cloud={cloud}
+          onAccept={(priorities, base) =>
+            run(async () => {
+              show(await api.applyPriorities(projectId, priorities, base));
+              await saveLayout(await autoLayout(latest.current!.ir, kinds));
+            })
+          }
+          onClose={() => setRanking(false)}
+        />
+      )}
       {comparing && (
         <Compare ir={state.ir} kinds={kinds} onClose={() => setComparing(false)} />
       )}

@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: local sign-in, project members with owner, editor and viewer roles, an append-only audit log and rate limits. There is no Supabase sign-in, MFA, password reset or GitHub export yet. Phases 8 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
+**Status:** Phases 0, 1 and 2 of 14 pass their checks. Phase 3 (cost, availability and review engines, AWS only) is built, but its Infracost cross-check has not been run. The Phase 4 architect agent and chat are built and tested against a scripted model; its done-when check has not run against a real model. Terraform can be exported as a zip once it passes the validation pipeline (pulled forward from Phase 7). Phase 5: the three golden designs generate and pass the pipeline on AWS, Azure and Google Cloud; Google Cloud has no prices or SLA figures yet. Phase 6: designs with virtual machines also get an Ansible project that passes lint, and whose roles changed nothing on a second run in a test container (service tasks skipped there). Phase 7 is partly built: local sign-in, project members with owner, editor and viewer roles, an append-only audit log and rate limits. There is no Supabase sign-in, MFA, password reset or GitHub export yet. Phase 8 is partly built: six priority profiles with a preview before accepting; no principles library or blueprint export. Phases 9 to 13 are not built. The Terraform has passed static checks and mocked plans; it has never been applied to a real account.
 
 ## Setup
 
@@ -62,6 +62,7 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image) |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
+| `POST /v1/projects/{id}/priorities/preview`, `apply` | What a priority ranking would change, then accept it |
 | `GET /v1/chat/status` | Whether chat is available |
 | `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
 
