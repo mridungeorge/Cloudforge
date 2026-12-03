@@ -1,14 +1,15 @@
 # Pricing recipes for AWS (brief section 10). Each line is one SKU query and one quantity formula.
 # Formulas may use the node's props and usage, `zones`, and the derived names listed in
 # apps/api/cloudforge/pricing/derive.py. {name} in a query is filled from the same context.
-# `commit: reserved` means 1 and 3 year reservation prices exist for the line.
+# `commit: reserved` means 1 and 3 year reservation prices exist for the line;
+# `commit: savings_plan` means Compute Savings Plan rates do.
 
 assumptions:
   - 730 hours per month.
   - Linux, shared tenancy. Prices are public list prices in USD.
   - Account-wide free allowances (published as "Global" SKUs) are not applied.
   - CloudFront traffic is served to viewers in Australia.
-  - Functions and Fargate use on-demand prices in the commitment totals (Savings Plans not loaded).
+  - Fargate and Lambda duration use Compute Savings Plan rates (No Upfront) in the commitment totals.
 
 # Where each service's price file comes from. "global" files hold edge services' prices.
 sources:
@@ -46,6 +47,9 @@ sources:
   AmazonRoute53: {keep: '(HostedZone|DNS-Queries)', global_prefix: ''}
 
 # Applied once per design: resources the generator always creates.
+# Services whose on-demand SKUs also get Compute Savings Plan rates.
+savings_plans: [AmazonECS, AWSLambda]
+
 platform:
   - id: platform_key
     label: Platform encryption key
@@ -191,11 +195,13 @@ kinds:
       label: Fargate vCPU hours
       service: AmazonECS
       usage: "Fargate-vCPU-Hours:perCPU"
+      commit: savings_plan
       quantity: "avg_instances * hours_per_month * cpu_units / 1024"
     - id: memory
       label: Fargate memory GB hours
       service: AmazonECS
       usage: Fargate-GB-Hours
+      commit: savings_plan
       quantity: "avg_instances * hours_per_month * memory_mib / 1024"
 
   kubernetes:
@@ -222,6 +228,7 @@ kinds:
       label: Duration GB seconds
       service: AWSLambda
       usage: Lambda-GB-Second
+      commit: savings_plan
       quantity: "invocations_million_month * 1000000 * avg_duration_ms / 1000 * memory_mb / 1024"
     - id: requests
       label: Invocations

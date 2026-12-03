@@ -114,7 +114,10 @@
         "commit": {
           "anyOf": [
             {
-              "const": "reserved",
+              "enum": [
+                "reserved",
+                "savings_plan"
+              ],
               "type": "string"
             },
             {
@@ -226,6 +229,11 @@
           ],
           "default": null,
           "title": "Offer"
+        },
+        "savings_plan": {
+          "default": false,
+          "title": "Savings Plan",
+          "type": "boolean"
         }
       },
       "required": [
@@ -284,6 +292,13 @@
       },
       "title": "Kinds",
       "type": "object"
+    },
+    "savings_plans": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Savings Plans",
+      "type": "array"
     },
     "edges": {
       "additionalProperties": {

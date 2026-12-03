@@ -38,6 +38,7 @@ class RecipeSource(_Model):
     attributes: dict[str, str] = Field(default_factory=dict)
     global_prefix: str | None = None
     offer: str | None = None
+    savings_plan: bool = False  # Azure: keep the meter's savings plan rates
 
 
 class RecipeLine(_Model):
@@ -51,7 +52,7 @@ class RecipeLine(_Model):
     attributes: dict[str, str] | str | None = None
     source: str | None = None
     quantity: str = "0"
-    commit: Literal["reserved"] | None = None
+    commit: Literal["reserved", "savings_plan"] | None = None
     when: str | None = None
     when_kinds: list[str] = Field(default_factory=list)
 
@@ -69,6 +70,7 @@ class RecipesFile(_Model):
     platform: list[RecipeLine]
     shared: list[RecipeLine] = Field(default_factory=list)
     kinds: dict[str, list[RecipeLine]]
+    savings_plans: list[str] = Field(default_factory=list)  # AWS services with plan rates
     edges: dict[str, RecipeEdge]
     unpriced: dict[str, str] = Field(default_factory=dict)  # kind: why a cost is missing
 

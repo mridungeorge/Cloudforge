@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PriceType = Literal["on_demand", "reserved_1y", "reserved_3y"]
+PriceType = Literal["on_demand", "reserved_1y", "reserved_3y", "savings_1y", "savings_3y"]
 
 
 class _Model(BaseModel):

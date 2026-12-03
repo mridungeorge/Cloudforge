@@ -170,7 +170,7 @@ export function Summary({
       {open === "cost" && cost && (
         <div className="max-h-56 overflow-y-auto border-t px-3 py-2">
           <p className="text-xs text-slate-500">
-            {cost.label}. One year reserved {cost.currency} {cost.totals.reserved_1y}, three years{" "}
+            {cost.label}. One year commitment {cost.currency} {cost.totals.reserved_1y}, three years{" "}
             {cost.currency} {cost.totals.reserved_3y}.
           </p>
           <table className="w-full">

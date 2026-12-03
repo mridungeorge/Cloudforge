@@ -2,7 +2,8 @@
 # service = Retail Prices API serviceName, operation = productName, usage = meterName.
 # Formulas may use the node's props and usage, `zones`, and the derived names listed in
 # apps/api/cloudforge/pricing/derive.py. Quantities are in the meter's own unit.
-# `commit: reserved` means reservation prices exist for the line.
+# `commit: reserved` means reservation prices exist for the line;
+# `commit: savings_plan` means savings plan rates do.
 
 assumptions:
   - 730 hours per month.
@@ -34,7 +35,7 @@ sources:
   - {service: Virtual Network, location: region, keep: 'IP Addresses \| Standard \| Standard IPv4 Static Public IP \| .*'}
   - {service: Virtual Network, location: Global, keep: 'Virtual Network Private Link \| Standard \| Standard Private Endpoint \| .*'}
   - {service: NAT Gateway, location: Global, keep: 'NAT Gateway \| Standard \| Standard (Gateway|Data Processed) \| .*'}
-  - {service: Azure Container Apps, location: region, keep: 'Azure Container Apps \| Standard \| Standard (vCPU|Memory) Active Usage \| .*'}
+  - {service: Azure Container Apps, location: region, keep: 'Azure Container Apps \| Standard \| Standard (vCPU|Memory) Active Usage \| .*', savings_plan: true}
   - {service: Key Vault, location: region, keep: 'Key Vault \| Standard \| Operations \| .*'}
   - {service: Log Analytics, location: region, keep: 'Log Analytics \| Analytics Logs \| Analytics Logs Data (Ingestion|Retention) \| .*'}
   - {service: Azure Monitor, location: Global, keep: 'Azure Monitor \| Alerts \| Alerts Metric Monitored \| .*'}
@@ -210,12 +211,14 @@ kinds:
       service: Azure Container Apps
       operation: Azure Container Apps
       usage: Standard vCPU Active Usage
+      commit: savings_plan
       quantity: "avg_instances * hours_per_month * 3600 * cpu"
     - id: memory
       label: Container Apps memory GiB seconds
       service: Azure Container Apps
       operation: Azure Container Apps
       usage: Standard Memory Active Usage
+      commit: savings_plan
       quantity: "avg_instances * hours_per_month * 3600 * cpu * 2"
     - id: zone
       label: Private DNS zone for the internal environment

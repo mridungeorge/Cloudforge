@@ -4,6 +4,7 @@ The files need no credentials. AWS says they are informational and the pricing p
 """
 
 import csv
+import json
 import re
 import shutil
 import tempfile
@@ -22,6 +23,8 @@ BASE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws"
 ATTRIBUTES = ("Database Engine", "Deployment Option")
 TERMS: dict[str, PriceType] = {"1yr": "reserved_1y", "3yr": "reserved_3y"}
 HOURS_PER_YEAR = Decimal(8760)
+PLANS = "https://pricing.us-east-1.amazonaws.com/savingsPlan/v1.0/aws/AWSComputeSavingsPlan"
+PLAN_TERMS: dict[str, PriceType] = {"1yr": "savings_1y", "3yr": "savings_3y"}
 
 
 def source_url(service: str, region: str, source: str) -> str:
@@ -150,6 +153,58 @@ def extract(
     return list(skus.values())
 
 
+def savings(
+    document: dict[str, Any], base: list[PriceSku], url: str, fetched_at: datetime
+) -> list[PriceSku]:
+    """Compute Savings Plan rates, No Upfront, for the on-demand SKUs already in the book."""
+    discounted = {s.sku_id: s for s in base if s.price_type == "on_demand"}
+    plans = {
+        p["sku"]: PLAN_TERMS[p["attributes"]["purchaseTerm"]]
+        for p in document["products"]
+        if p["productFamily"] == "ComputeSavingsPlans"
+        and p["attributes"]["purchaseOption"] == "No Upfront"
+        and p["attributes"]["purchaseTerm"] in PLAN_TERMS
+    }
+    found: dict[tuple[str, PriceType], PriceSku] = {}
+    for term in document["terms"]["savingsPlan"]:
+        price_type = plans.get(term["sku"])
+        if price_type is None:
+            continue
+        for rate in term["rates"]:
+            sku = discounted.get(rate["discountedSku"])
+            if sku is None:
+                continue
+            tier = Tier(start=Decimal(0), usd=Decimal(rate["discountedRate"]["price"]))
+            found[(sku.sku_id, price_type)] = sku.model_copy(
+                update={
+                    "price_type": price_type,
+                    "tiers": [tier],
+                    "effective_date": date.fromisoformat(term["effectiveDate"][:10]),
+                    "source_url": url,
+                    "fetched_at": fetched_at,
+                }
+            )
+    return list(found.values())
+
+
+def savings_url(region: str) -> str:
+    """The current file for one region, from the plan's region index."""
+    request = urllib.request.Request(
+        f"{PLANS}/current/region_index.json", headers={"User-Agent": "cloudforge-price-sync"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        index = json.load(response)
+    path = next(r["versionUrl"] for r in index["regions"] if r["regionCode"] == region)
+    if not str(path).startswith("/savingsPlan/"):
+        raise ValueError(f"unexpected savings plan address: {path}")
+    return f"https://pricing.us-east-1.amazonaws.com{path}"
+
+
+def load_savings_services(catalog_root: Path) -> list[str]:
+    recipes = yaml.safe_load((catalog_root / "recipes" / "aws.yaml").read_text("utf-8"))
+    return list(recipes.get("savings_plans", []))
+
+
 def load_rules(catalog_root: Path) -> dict[str, dict[str, Any]]:
     """Per-service sync rules, with ``{ladder}`` replaced by the catalog's instance sizes."""
     recipes = yaml.safe_load((catalog_root / "recipes" / "aws.yaml").read_text("utf-8"))
@@ -185,6 +240,22 @@ def sync(
             skus.extend(extract(rows, service, region, source, rule, url, fetched_at))
             if from_dir is None:
                 path.unlink()
+        wanted = set(load_savings_services(catalog_root))
+        if wanted:
+            # The file is large (hundreds of MB) and covers every service.
+            if from_dir is None:
+                url = savings_url(region)
+                path = Path(scratch) / "ComputeSavingsPlan.json"
+                download(url, path)
+            else:
+                url = f"{PLANS}/current/{region}/index.json"
+                path = from_dir / "ComputeSavingsPlan.json"
+            if from_dir is None or path.is_file():
+                with path.open("rb") as handle:
+                    document = json.load(handle)
+                publications["ComputeSavingsPlan"] = document["publicationDate"]
+                base = [s for s in skus if s.service in wanted]
+                skus.extend(savings(document, base, url, fetched_at))
     skus.sort(key=lambda s: (s.service, s.usage, s.operation, s.price_type, s.sku_id))
     return PriceBook(
         cloud="aws", region=region, fetched_at=fetched_at, publications=publications, skus=skus

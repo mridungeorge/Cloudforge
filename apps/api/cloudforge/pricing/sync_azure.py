@@ -21,13 +21,18 @@ from cloudforge.pricing.models import PriceBook, PriceSku, PriceType, Tier
 
 BASE = "https://prices.azure.com/api/retail/prices"
 TERMS: dict[str, PriceType] = {"1 Year": "reserved_1y", "3 Years": "reserved_3y"}
+PLAN_TERMS: dict[str, PriceType] = {"1 Year": "savings_1y", "3 Years": "savings_3y"}
+# Savings plan rates are only returned by this version of the API.
+PLAN_API = "2023-01-01-preview"
 HOURS_PER_YEAR = Decimal(8760)
 MAX_PAGES = 100
 
 
-def query_url(service: str, location: str) -> str:
-    query = f"serviceName eq '{service}' and armRegionName eq '{location}'"
-    return BASE + "?" + urllib.parse.urlencode({"$filter": query})
+def query_url(service: str, location: str, savings_plan: bool = False) -> str:
+    query = {"$filter": f"serviceName eq '{service}' and armRegionName eq '{location}'"}
+    if savings_plan:
+        query = {"api-version": PLAN_API} | query
+    return BASE + "?" + urllib.parse.urlencode(query)
 
 
 def fetch(url: str) -> list[dict[str, Any]]:
@@ -68,6 +73,7 @@ def extract(
     keep: str,
     url: str,
     fetched_at: datetime,
+    savings_plan: bool = False,
 ) -> list[PriceSku]:
     """One PriceSku per meter and price type, with the meter's tiers in order."""
     pattern = re.compile(keep)
@@ -91,6 +97,11 @@ def extract(
         current = latest.get(slot)
         if current is None or item["effectiveStartDate"] > current["effectiveStartDate"]:
             latest[slot] = item
+            if savings_plan and price_type == "on_demand":
+                for plan in item.get("savingsPlan") or []:
+                    if kind := PLAN_TERMS.get(plan["term"]):
+                        committed = (item["meterId"], item["skuName"], kind, start)
+                        latest[committed] = item | {"retailPrice": plan["retailPrice"]}
 
     grouped: dict[tuple[str, str, PriceType], list[tuple[Decimal, dict[str, Any]]]] = {}
     for (meter, sku_name, price_type, start), item in latest.items():
@@ -103,7 +114,7 @@ def extract(
         tiers = []
         for start, item in group:
             price = Decimal(str(item["retailPrice"]))
-            if price_type != "on_demand":
+            if price_type in TERMS.values():
                 # A reservation's retail price is the total for the whole term.
                 years = Decimal(1 if price_type == "reserved_1y" else 3)
                 price = (price / (years * HOURS_PER_YEAR)).quantize(Decimal("0.0000000001"))
@@ -130,7 +141,7 @@ def extract(
     return skus
 
 
-def load_rules(catalog_root: Path) -> list[dict[str, str]]:
+def load_rules(catalog_root: Path) -> list[dict[str, Any]]:
     """Sync rules, with ``{compute}`` replaced by the catalog's VM sizes."""
     recipes = yaml.safe_load((catalog_root / "recipes" / "azure.yaml").read_text("utf-8"))
     sizes = yaml.safe_load((catalog_root / "sizes" / "azure.yaml").read_text("utf-8"))
@@ -138,7 +149,7 @@ def load_rules(catalog_root: Path) -> list[dict[str, str]]:
         rf"{re.escape(e['product'])} \| [^|]* \| {re.escape(e['meter'])} \| [^|]*"
         for e in sizes["compute"]
     )
-    rules: list[dict[str, str]] = recipes["sources"]
+    rules: list[dict[str, Any]] = recipes["sources"]
     for rule in rules:
         rule["keep"] = rule["keep"].replace("{compute}", f"(?:{machines})")
     return rules
@@ -154,14 +165,15 @@ def sync(
     for rule in load_rules(catalog_root):
         service = rule["service"]
         location = region if rule["location"] == "region" else rule["location"]
-        url = query_url(service, location)
+        plan = bool(rule.get("savings_plan"))
+        url = query_url(service, location, plan)
         if from_dir is None:
             items = fetch(url)
         else:
             name = f"{service.replace(' ', '_')}__{location.replace(' ', '_')}.json"
             items = json.loads((from_dir / name).read_text("utf-8"), parse_float=Decimal)
         source = "region" if rule["location"] == "region" else "global"
-        found = extract(items, service, region, source, rule["keep"], url, fetched_at)
+        found = extract(items, service, region, source, rule["keep"], url, fetched_at, plan)
         skus.extend(found)
         newest = max((s.effective_date.isoformat() for s in found), default="")
         publications[service] = max(newest, publications.get(service, ""))

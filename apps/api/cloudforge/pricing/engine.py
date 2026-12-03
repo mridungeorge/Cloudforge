@@ -95,8 +95,12 @@ class _Pending:
     service: str
     quantity: Decimal
     query: str
-    commit: bool
+    commit: str | None  # which price types fill the commitment columns
     skus: Mapping[str, PriceSku]
+
+
+# A recipe line commits either to a reservation or to a savings plan.
+COMMITMENTS = {"reserved": "reserved", "savings_plan": "savings"}
 
 
 def load_recipes(catalog_root: Path, cloud: str = "aws") -> dict[str, Any]:
@@ -149,7 +153,7 @@ def _pending(
         service=service,
         quantity=Decimal(evaluate(spec.get("quantity", "0"), names)),
         query=" ".join(dict.fromkeys(filter(None, [service, usage, *attributes.values()]))),
-        commit=spec.get("commit") == "reserved",
+        commit=COMMITMENTS.get(spec.get("commit", "")),
         skus=skus,
     )
 
@@ -222,7 +226,7 @@ def _collect(
         specs = recipes["kinds"][node.kind]
         if reason := recipes.get("unpriced", {}).get(node.kind):
             pending.append(
-                _Pending(node.id, node.kind, "not_priced", reason, "-", ZERO, reason, False, {})
+                _Pending(node.id, node.kind, "not_priced", reason, "-", ZERO, reason, None, {})
             )
         if not specs:
             continue
@@ -231,7 +235,7 @@ def _collect(
         except SizeError as error:
             pending.append(
                 _Pending(
-                    node.id, node.kind, "size", "Instance size", "-", ZERO, str(error), False, {}
+                    node.id, node.kind, "size", "Instance size", "-", ZERO, str(error), None, {}
                 )
             )
             continue
@@ -286,16 +290,20 @@ def _price(pending: list[_Pending]) -> list[Line]:
             result.source_url = base.source_url
             result.fetched_at = base.fetched_at.isoformat()
             # Without a reservation price the on-demand figure carries into that column.
-            for price_type in ("reserved_1y", "reserved_3y"):
+            terms = {}
+            for years in ("1y", "3y"):
+                column = f"reserved_{years}"  # the committed figure, however it is bought
+                price_type = f"{item.commit}_{years}" if item.commit else ""
+                terms[price_type] = price_type in item.skus
                 committed = cost(item, price_type) if item.commit else None
                 if committed is None:
-                    setattr(result, price_type, result.on_demand)
+                    setattr(result, column, result.on_demand)
                 else:
-                    setattr(result, price_type, committed.quantize(CENT, ROUND_HALF_UP))
+                    setattr(result, column, committed.quantize(CENT, ROUND_HALF_UP))
                     result.commitment = True
-                    result.commitment_sku_ids[price_type] = item.skus[price_type].sku_id
-            if item.commit and not all(t in item.skus for t in ("reserved_1y", "reserved_3y")):
-                result.label += " (no reservation price for one term; on demand used)"
+                    result.commitment_sku_ids[column] = item.skus[price_type].sku_id
+            if item.commit and not all(terms.values()):
+                result.label += " (no commitment price for one term; on demand used)"
         lines.append(result)
     return lines
 

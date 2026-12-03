@@ -31,7 +31,7 @@ function Column({ result }: { result: Evaluation }) {
             </dd>
           )}
           <dd className="text-xs">
-            1 year reserved {money(cost.totals.reserved_1y)}, 3 years{" "}
+            1 year commitment {money(cost.totals.reserved_1y)}, 3 years{" "}
             {money(cost.totals.reserved_3y)}
           </dd>
         </dl>

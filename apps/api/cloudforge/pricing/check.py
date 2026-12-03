@@ -1,11 +1,17 @@
 """Daily check: newer price files, and recipes that no longer match a stored SKU."""
 
+import re
 import urllib.request
 
 from cloudforge.catalog.loader import Catalog
 from cloudforge.pricing import sync_azure
 from cloudforge.pricing.models import load_book
-from cloudforge.pricing.sync_aws import load_rules, source_url
+from cloudforge.pricing.sync_aws import (
+    load_rules,
+    load_savings_services,
+    savings_url,
+    source_url,
+)
 
 
 def publication_date(url: str) -> str:
@@ -59,4 +65,10 @@ def check(catalog: Catalog, regions: list[str]) -> list[str]:
             latest = publication_date(url)
             if latest > book.publications.get(service, ""):
                 problems.append(f"{region}: {service} has a newer price file ({latest})")
+        # The plan file's address carries its publication time.
+        if load_savings_services(catalog.root):
+            stamp = savings_url(region).split("/")[-3]
+            stored_stamp = re.sub(r"\D", "", book.publications.get("ComputeSavingsPlan", ""))
+            if stamp > stored_stamp:
+                problems.append(f"{region}: Compute Savings Plan has a newer file ({stamp})")
     return problems
