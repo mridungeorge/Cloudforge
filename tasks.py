@@ -306,6 +306,7 @@ def evals() -> None:
     flags = ["--live"] if credentials_available() else []
     run(PY, "evals/run.py", *flags)
     run(PY, "evals/adversarial.py", *flags)
+    run(PY, "evals/research.py", *flags)
 
 
 SUPABASE_CLI = "supabase@3.5.0"

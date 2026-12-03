@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from cloudforge.research.notes import service_names
+
 
 @dataclass(frozen=True)
 class Service:
@@ -20,10 +22,13 @@ class Service:
 class Source:
     id: str
     url: str
-    kind: Literal["sla", "page"]
+    kind: Literal["sla", "page", "library"]
     cloud: str = ""
     note: str = ""
     services: tuple[Service, ...] = field(default=())
+    entries: tuple[str, ...] = ()  # library entries that cite this page
+    scan: bool = False  # look for retirements and renames of catalog services
+    names: tuple[tuple[str, str], ...] = ()  # (service name, kind) to look for
 
 
 @dataclass(frozen=True)
@@ -72,14 +77,33 @@ def load_settings(catalog_root: Path) -> Settings:
                 note = f"{sla['cloud']} recovery figure {key}: {entry.get('applies', '')}"
                 sources.append(Source(_slug(entry["url"]), entry["url"], "page", note=note))
     for page in data.get("pages", []):
-        sources.append(Source(page["id"], page["url"], "page", note=page.get("note", "")))
+        cloud = page.get("cloud", "")
+        scan = bool(page.get("scan_services"))
+        names = tuple(service_names(catalog_root, cloud).items()) if scan else ()
+        sources.append(
+            Source(
+                page["id"],
+                page["url"],
+                "page",
+                cloud=cloud,
+                note=page.get("note", ""),
+                scan=scan,
+                names=names,
+            )  # fmt: skip
+        )
     # Pages the principles library cites: a change means an entry may need rewording.
     library = catalog_root / "library" / "principles.yaml"
     if library.exists():
-        links = yaml.safe_load(library.read_text(encoding="utf-8")).get("links", {})
-        for link in links.values():
+        content = yaml.safe_load(library.read_text(encoding="utf-8"))
+        for link in content.get("links", {}).values():
             note = f"principles library source: {link['title']}"
-            sources.append(Source(_slug(link["url"]), link["url"], "page", note=note))
+            cited = tuple(
+                entry["id"]
+                for entry in content.get("entries", [])
+                if any(item.get("url") == link["url"] for item in entry.get("links", []))
+            )
+            kind: Literal["library", "page"] = "library" if cited else "page"
+            sources.append(Source(_slug(link["url"]), link["url"], kind, note=note, entries=cited))
     unique: dict[str, Source] = {}
     for source in sources:
         unique.setdefault(source.url, source)

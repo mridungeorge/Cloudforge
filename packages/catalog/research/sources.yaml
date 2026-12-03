@@ -29,11 +29,17 @@ pages:
     url: https://cloud.google.com/architecture/framework
     note: Google Cloud Well-Architected Framework, used by the principles library
   - id: aws-whats-new
+    cloud: aws
+    scan_services: true
     url: https://aws.amazon.com/new/
     note: AWS release notes, for renamed, retired or new services in the catalog
   - id: azure-updates
+    cloud: azure
+    scan_services: true
     url: https://azure.microsoft.com/en-us/updates/
     note: Azure updates, for renamed, retired or new services in the catalog
   - id: gcp-release-notes
+    cloud: gcp
+    scan_services: true
     url: https://cloud.google.com/release-notes
     note: Google Cloud release notes, for renamed, retired or new services in the catalog

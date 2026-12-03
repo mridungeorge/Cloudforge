@@ -117,13 +117,15 @@ class Queue:
         new: str = "",
         quote: str = "",
         sha256: str = "",
+        once: bool = False,
     ) -> Review | None:
-        """Open a review item, unless the same change is already waiting."""
+        """Open a review item, unless the same change is already waiting. With ``once``, a
+        change that was ever decided is not raised again."""
         with self._db() as db:
             waiting = db.execute(
                 "select 1 from reviews where kind = ? and url = ? and service = ? and new = ? "
-                "and status = 'pending'",
-                (kind, url, service, new),
+                "and (status = 'pending' or ?)",
+                (kind, url, service, new, int(once)),
             ).fetchone()
             if waiting:
                 return None

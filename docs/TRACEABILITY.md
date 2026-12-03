@@ -25,7 +25,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | FR-18 | Research worker proposes SLA, catalog and library updates for human approval | `apps/api/tests/test_research.py` | tested |
 | FR-19 | Projects, members, roles (owner, editor, viewer) and an audit log | `apps/api/tests/test_account_security.py`, `apps/api/tests/test_audit_and_limits.py`, `apps/api/tests/test_auth.py`, `apps/api/tests/test_supabase_auth.py` | tested |
 | FR-20 | Every bundle is stamped with catalog and template versions, with upgrade notes between versions | `apps/api/tests/test_export.py`, `apps/api/tests/test_stamp.py` | tested |
-| FR-21 | Deep review on request by the strongest model, read only | `apps/api/tests/test_assist_api.py` | tested |
+| FR-21 | Deep review on request by the strongest model, read only | `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_research_proposals.py` | tested |
 | FR-22 | MCP server exposing project read tools and generation | `apps/api/tests/test_mcp_server.py` | tested |
 | NFR-01 | Availability of web and API | `docs/signoff.yaml` | record awaiting sign-off |
 | NFR-02 | Recovery | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |

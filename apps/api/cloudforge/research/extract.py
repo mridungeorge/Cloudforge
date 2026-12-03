@@ -11,32 +11,19 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from scrapling.parser import Selector
-
 from cloudforge.agent.context import load_prompt
 from cloudforge.llm.client import LLMClient, Turn
 from cloudforge.research.sources import Service, Source
+from cloudforge.research.text import candidate_elements, normalise
 
 MAX_LINES = 400
 MAX_CHARS = 60_000
 _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
 _LESS_THAN = re.compile(r"less\s+than\s+(\d{1,3}(?:\.\d+)?)\s*%", re.IGNORECASE)
-_SPACE = re.compile(r"\s+")
-
-
-def normalise(text: str) -> str:
-    return _SPACE.sub(" ", text).strip()
 
 
 def candidate_lines(body: bytes, url: str) -> list[str]:
-    page = Selector(content=body, url=url)
-    lines: list[str] = []
-    seen: set[str] = set()
-    for element in page.css("p, li, tr, h1, h2, h3, h4, dt, dd, caption"):
-        line = normalise(str(element.get_all_text(separator=" ", strip=True)))
-        if "%" in line and line not in seen and len(line) <= 600:
-            seen.add(line)
-            lines.append(line)
+    lines = [line for line in candidate_elements(body, url) if "%" in line]
     kept: list[str] = []
     size = 0
     for line in lines[:MAX_LINES]:

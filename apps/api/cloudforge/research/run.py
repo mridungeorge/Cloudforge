@@ -6,6 +6,7 @@ from decimal import Decimal
 from cloudforge.llm.client import LLMClient, LLMError
 from cloudforge.research.extract import extract
 from cloudforge.research.fetch import Fetcher, Page
+from cloudforge.research.notes import retirement_lines
 from cloudforge.research.queue import Queue, Review
 from cloudforge.research.sources import Source
 
@@ -58,6 +59,20 @@ def _handle(
         return False
     if previous == page.sha256:
         report.unchanged += 1
+        return True
+    if source.scan:
+        for kind, _, line in retirement_lines(page.body, source.url, dict(source.names)):
+            _open(report, queue.propose(
+                kind="catalog_note", source_id=source.id, url=source.url, cloud=source.cloud,
+                service=kind, new=line, quote=line, sha256=page.sha256, once=True,
+            ))  # fmt: skip
+    if source.kind == "library":
+        if previous:  # the first fetch only sets the baseline
+            _open(report, queue.propose(
+                kind="library", source_id=source.id, url=source.url,
+                service=", ".join(source.entries)[:300], old=previous, new=page.sha256,
+                quote=source.note, sha256=page.sha256,
+            ))  # fmt: skip
         return True
     if source.kind == "page":
         if previous:  # the first fetch only sets the baseline

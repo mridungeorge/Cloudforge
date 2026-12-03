@@ -11,6 +11,7 @@ from pathlib import Path
 
 import yaml
 
+from cloudforge.research.notes import add_note
 from cloudforge.research.queue import Queue, now
 from cloudforge.research.sources import sla_file
 
@@ -31,6 +32,14 @@ class ApplyError(Exception):
 def apply_approved(queue: Queue, catalog_root: Path) -> list[Applied]:
     done: list[Applied] = []
     for review in queue.list("approved"):
+        if review.kind == "catalog_note":
+            path = add_note(
+                catalog_root, cloud=review.cloud, kind=review.service, quote=review.quote,
+                url=review.url, reviewer=review.reviewer, review=review.id[:8],
+            )  # fmt: skip
+            queue.mark_applied(review.id)
+            done.append(Applied(review.id, path, review.service, "", "note"))
+            continue
         if review.kind != "sla":
             queue.mark_applied(review.id)  # read by a person; nothing to write
             continue
