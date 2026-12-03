@@ -48,6 +48,28 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `evals` | Golden interviews (see Chat) |
 | `db-test` | Apply migrations and RLS checks in a throwaway Postgres (needs Docker) |
 | `supabase-start`, `supabase-stop`, `supabase-test`, `dev-supabase` | Local Supabase (see Database and sign-in) |
+| `lab-test` | Run each golden design's lab on kind: probe, zone drain, probe (see Local lab) |
+
+## Local lab
+
+Every exported bundle has a `lab/` folder that runs the design on the user's machine with
+Docker Compose or Kubernetes on kind. `lab/README.md` in a bundle explains it to the user;
+CloudForge's servers never run it. In short:
+
+- Compute and edge components run the stub image in `packages/catalog/lab/stub/`. Its `/probe`
+  calls every dependency for real (a database row, a cache key, a queued message, an object)
+  and returns the whole request path, nested.
+- SQL and NoSQL run as PostgreSQL, with a primary and a standby that promotes itself when the
+  design is multi-zone. Caches, queues and topics run as Valkey.
+- kind gets one worker per zone, labelled `topology.kubernetes.io/zone`. Each edge in the design
+  becomes a NetworkPolicy on top of a default deny.
+- `lab.sh` runs the drills: `drain-zone`, `kill-instance`, `stop-db`, `block-edge`,
+  `backup-drill`, and `load` (k6 at the design's peak rate).
+- Passwords are made at `lab.sh up` and kept in the bundle's `.env`; none are in the bundle.
+
+`make lab-test` needs Docker, [kind](https://kind.sigs.k8s.io/), kubectl and bash (Git Bash on
+Windows). It runs one design at a time with `LAB_PROFILE=small` and takes about ten minutes.
+The sandbox checks every lab with yamllint, `docker compose config`, kubeconform and `bash -n`.
 
 ## API
 

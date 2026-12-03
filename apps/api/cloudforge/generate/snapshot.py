@@ -30,7 +30,7 @@ def render(design: Path, catalog: Catalog, cloud: str = "aws") -> str:
     ir = ArchitectureIR.model_validate_json(design.read_text("utf-8"))
     parts = []
     for name, text in build(cloud, ir, catalog).items():
-        copied = name.startswith(("infra/modules/", "config/roles/"))
+        copied = name.startswith(("infra/modules/", "config/roles/", "lab/stub/", "lab/lab.sh"))
         parts.append(f"==> {name}\n" + ("" if copied else text))
     return "\n".join(parts)
 

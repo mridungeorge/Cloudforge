@@ -90,6 +90,31 @@ RUN set -eu; cd /tmp/mirror; \
     printf 'provider_installation {\n  filesystem_mirror {\n    path = "/opt/mirror/tofu"\n  }\n}\n' > /opt/tofu.rc; \
     rm -rf /tmp/mirror
 
+# Local lab checks: docker compose config needs only the Compose binary, not a daemon; kubeconform
+# reads the Kubernetes schemas baked in here, pinned to one commit, for the kinds the lab uses.
+ARG COMPOSE=2.39.2
+ARG KUBECONFORM=0.7.0
+ARG K8S_SCHEMA_VERSION=v1.35.0
+ARG K8S_SCHEMA_COMMIT=e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1
+RUN set -eu; mkdir -p /tmp/dl /opt/k8s-schemas /usr/local/lib/docker/cli-plugins; cd /tmp/dl; \
+    get() { curl -fsSLO "$1"; }; \
+    check() { grep -E "[ *]$1\$" "$2" | sha256sum -c -; }; \
+    \
+    f=docker-compose-linux-x86_64; u=https://github.com/docker/compose/releases/download/v${COMPOSE}; \
+    get $u/$f; get $u/checksums.txt; check $f checksums.txt; \
+    install -m 0755 $f /usr/local/lib/docker/cli-plugins/docker-compose; \
+    ln -s /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose; \
+    \
+    f=kubeconform-linux-amd64.tar.gz; u=https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM}; \
+    get $u/$f; get $u/CHECKSUMS; check $f CHECKSUMS; tar -xzf $f -C /usr/local/bin kubeconform; \
+    \
+    d=/opt/k8s-schemas/${K8S_SCHEMA_VERSION}-standalone-strict; mkdir -p $d; \
+    u=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/${K8S_SCHEMA_COMMIT}/${K8S_SCHEMA_VERSION}-standalone-strict; \
+    for s in deployment-apps-v1 statefulset-apps-v1 service-v1 configmap-v1 namespace-v1 \
+             serviceaccount-v1 role-rbac-v1 rolebinding-rbac-v1 networkpolicy-networking-v1; do \
+      curl -fsSL -o $d/$s.json $u/$s.json; done; \
+    rm -rf /tmp/dl
+
 RUN useradd --uid 10001 --no-create-home sandbox
 ENV TFLINT_PLUGIN_DIR=/opt/tflint \
     HOME=/tmp \

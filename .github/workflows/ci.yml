@@ -52,6 +52,25 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: make sandbox-build golden
 
+  lab:
+    # Phase 9 done-when: each golden design starts on kind, /probe passes, a zone drain passes.
+    runs-on: ubuntu-latest
+    env:
+      KIND: "0.33.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Install kind
+        run: |
+          base=https://github.com/kubernetes-sigs/kind/releases/download/v$KIND
+          curl -fsSLo kind "$base/kind-linux-amd64"
+          echo "$(curl -fsSL "$base/kind-linux-amd64.sha256sum" | cut -d' ' -f1)  kind" | sha256sum -c -
+          sudo install -m 0755 kind /usr/local/bin/kind && rm kind
+      - run: make lab-test
+
   db-test:
     runs-on: ubuntu-latest
     steps:

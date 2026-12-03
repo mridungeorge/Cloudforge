@@ -103,6 +103,16 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 89 | Supabase tokens are kept in HTTP-only cookies set by the API; the browser never talks to Supabase | One origin, and no tokens readable by scripts. |
 | 90 | The API confirms each token with Supabase Auth on every request | Simple and immediate on sign-out; costs one extra call. Revisit if latency matters. |
 | 91 | The server database is changed only by a hand-run workflow, after the same migrations pass in a throwaway database | A push must not alter production. |
+| 92 | Lab: the stub image also stands in for load balancers, API gateways, CDNs and WAFs, instead of an ingress or Gateway API controller | Departs from brief section 15. One NodePort per public entry gives the same request path with less memory and nothing extra to install; a controller would only re-route what the stubs already forward. |
+| 93 | Lab: PostgreSQL stands in for MySQL and for NoSQL databases; the README names each substitution | One database image and one failover script. The brief allows MySQL; cloud NoSQL emulators differ per lens and are part of the optional emulation, not built yet. |
+| 94 | Lab: a multi-zone database is a primary and a standby with a small watchdog that promotes the standby after 6 s without a writable peer; storage is emptyDir | Gives real failover in a zone drain without an operator. Data does not survive losing every copy, which the README says. |
+| 95 | Lab: Valkey for caches, queues and topics; topics deliver to their queues through the publisher | Redis-compatible, BSD licensed. The lab has no broker-side subscriptions. |
+| 96 | Lab: object storage is an in-memory mode of the stub (create bucket, put, get; no signing) | MinIO's image is no longer published and SeaweedFS needed about 1 GB and failed object writes when run non-root with a read-only root. |
+| 97 | Lab passwords are made by `lab.sh up` into the bundle's `.env` and a Kubernetes Secret; the bundle holds none | Brief: random per bundle and lab-only. Compose refuses to start without them. |
+| 98 | Lab replicas follow the design (min_instances, one per zone for managed edge services) up to 6 per component | Keeps the default profile within 8 GB. |
+| 99 | The sandbox runs kubeconform with strict offline schemas instead of `kubectl apply --dry-run=client` | Departs from brief section 15: client dry-run still asks a cluster for resource types, and the sandbox has no network or cluster. kubeconform checks the same schemas. |
+| 100 | kind loads only the locally built stub image; nodes pull the pinned public images | kind cannot load multi-platform images from Docker's containerd image store. |
+| 101 | The optional cloud emulators (LocalStack, Azurite, Google's emulators) and pasting lab results back as blueprint evidence are not built yet | Evidence needs the blueprint export (Phase 8, not built). Emulator coverage and licence terms have to be checked when they are added. |
 
 ## Open questions
 

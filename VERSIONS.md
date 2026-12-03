@@ -56,6 +56,20 @@ Not yet confirmed against the Models API: no credentials here.
 | ansible.posix / community.general | 2.2.2 / 14.1.0 | in the sandbox |
 | amazon.aws / azure.azcollection / google.cloud | 12.1.0 / 4.3.0 / 1.16.0 | pinned in exported `requirements.yml`; not installed or exercised here |
 
+| Docker Compose (standalone) / kubeconform | 2.39.2 / 0.7.0 | in the sandbox, checked against the release checksums |
+| Kubernetes JSON schemas | v1.35.0 standalone-strict | yannh/kubernetes-json-schema at commit e62c03bd, nine kinds baked into the sandbox |
+
+## Local lab
+
+| Image or tool | Version | Note |
+|------|---------|------|
+| kind / node image | 0.33.0 / `kindest/node:v1.35.0` | kind is installed by the user; CI checks its sha256 |
+| Stub base image | `python:3.12.12-slim-bookworm` | with psycopg[binary] 3.3.9 and redis 8.2.0 |
+| PostgreSQL / Valkey | `postgres:17.7-alpine` / `valkey/valkey:8.1.4-alpine` | stand-ins for databases, caches, queues and topics |
+| Prometheus / Grafana / k6 | `prom/prometheus:v3.8.0` / `grafana/grafana:12.3.0` / `grafana/k6:1.4.2` | full profile and load test |
+
+Image tags are pinned but not by digest.
+
 ## Local Supabase
 
 Supabase CLI 3.5.0 (run with npx, pinned in tasks.py and the deploy workflow), Postgres 17.

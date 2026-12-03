@@ -55,5 +55,25 @@ if [ -d /work/config ]; then
   step ansible-syntax ansible_check ansible-playbook -i localhost, --syntax-check playbooks/site.yml
   step ansible-lint ansible_check ansible-lint --offline --nocolor playbooks
 fi
+# The local lab, when the design has something to run.
+if [ -d /work/lab ]; then
+  rm -rf /tmp/lab && cp -r /work/lab /tmp/lab
+  lab() { (cd /tmp/lab && "$@"); }
+  # Compose refuses to render without the lab passwords; these placeholders never run anything.
+  lab_compose() {
+    # shellcheck source=/dev/null
+    . ./design.env
+    for key in $LAB_CREDENTIALS; do printf '%s=placeholder\n' "$key"; done > /tmp/lab-check.env
+    docker-compose --env-file /tmp/lab-check.env --profile observability config --quiet
+  }
+  step lab-yamllint lab yamllint --strict -c .yamllint k8s kind.yaml compose.yaml observability
+  step lab-compose lab lab_compose
+  # kubectl apply --dry-run=client needs a cluster to look up resource types, and the sandbox has
+  # none, so kubeconform with strict offline schemas stands in for it (see DECISIONS.md).
+  step lab-kubeconform lab kubeconform -strict -summary \
+    -schema-location '/opt/k8s-schemas/{{.NormalizedKubernetesVersion}}-standalone-strict/{{.ResourceKind}}{{.KindSuffix}}.json' \
+    -kubernetes-version 1.35.0 k8s
+  step lab-shell lab bash -n lab.sh
+fi
 step test tf_run terraform test
 step secrets gitleaks dir /work --no-banner --no-color --exit-code 1 --redact

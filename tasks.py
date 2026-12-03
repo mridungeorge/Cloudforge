@@ -116,6 +116,75 @@ def golden() -> None:
         raise SystemExit("golden failed (logs in .data/golden): " + ", ".join(failed))
 
 
+def lab_test() -> None:
+    """Run each golden design's lab on kind: probe, then drain a zone (needs Docker, kind, bash).
+
+    One design at a time, with LAB_PROFILE=small, so it fits on a laptop. For designs with a
+    database the drained zone is the one holding its primary, so the drill covers failover.
+    """
+    import tempfile
+
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.catalog.loader import load_catalog
+    from cloudforge.generate import lab
+    from cloudforge.ir.models import ArchitectureIR
+
+    bash = shutil.which("bash") or "bash"
+    git_bash = (
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Git" / "bin" / "bash.exe"
+    )
+    if os.name == "nt" and git_bash.exists():
+        bash = str(git_bash)  # system32\bash.exe is WSL, which cannot see Docker Desktop's kind
+    catalog = load_catalog(ROOT / "packages" / "catalog")
+    environment = os.environ | {"LAB_PROFILE": "small", "MSYS_NO_PATHCONV": "1"}
+    failed = []
+    for path in sorted((ROOT / "apps" / "api" / "tests" / "golden").glob("*.json")):
+        ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
+        files = lab.generate(ir, catalog)
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in files.items():
+                target = Path(folder) / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            work = Path(folder) / "lab"
+
+            def step(*arguments: str, work: Path = work, design: str = path.stem) -> bool:
+                print(f"== {design}: lab.sh {' '.join(arguments)}", flush=True)
+                command = [bash, "lab.sh", *arguments]
+                return subprocess.run(command, cwd=work, env=environment).returncode == 0
+
+            try:
+                if not step("up"):
+                    failed.append(f"{path.stem}: up")
+                    continue
+                if ir.placement.zones > 1:
+                    zone = "zone-a"
+                    databases = [
+                        n for n in ir.nodes if n.kind in ("sql_database", "nosql_database")
+                    ]
+                    if databases:
+                        node = subprocess.run(
+                            ["kubectl", "--context", f"kind-{lab.CLUSTER}", "-n", lab.NAMESPACE,
+                             "get", "pod", f"{lab.dns(databases[0].id)}-0",
+                             "-o", "jsonpath={.spec.nodeName}"],
+                            capture_output=True, text=True, check=False,
+                        ).stdout  # fmt: skip
+                        zone = subprocess.run(
+                            ["kubectl", "--context", f"kind-{lab.CLUSTER}", "get", "node", node,
+                             "-o", "jsonpath={.metadata.labels.topology\\.kubernetes\\.io/zone}"],
+                            capture_output=True, text=True, check=False,
+                        ).stdout or zone  # fmt: skip
+                    if not step("drill", "drain-zone", zone):
+                        failed.append(f"{path.stem}: drain {zone}")
+                    if not step("probe"):
+                        failed.append(f"{path.stem}: probe after the drill")
+            finally:
+                step("down")
+    if failed:
+        raise SystemExit("lab test failed: " + ", ".join(failed))
+    print("lab test passed")
+
+
 def snapshots() -> None:
     """Rewrite the generated-file snapshots. Review the diff before committing."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -196,6 +265,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "db-test": db_test,
     "sandbox-build": sandbox_build,
     "golden": golden,
+    "lab-test": lab_test,
     "supabase-start": supabase_start,
     "supabase-stop": supabase_stop,
     "supabase-test": supabase_test,
