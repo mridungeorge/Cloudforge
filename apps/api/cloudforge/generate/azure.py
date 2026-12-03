@@ -1200,6 +1200,9 @@ def _tests(maps: dict[str, Map], mock_vars: dict[str, Any]) -> str:
         ("buckets", "module.data.bucket_ids", "object stores"),
         ("caches", "module.data.cache_ids", "caches"),
         ("vm_groups", "module.compute.scale_set_ids", "scale sets"),
+        ("vms", "module.compute.vm_ids", "virtual machines"),
+        ("clusters", "module.compute.cluster_names", "clusters"),
+        ("static_sites", "module.edge.static_site_hostnames", "static sites"),
         ("cdns", "module.edge.cdn_hostnames", "CDN endpoints"),
     ):
         count = len(maps[map_name].values)

@@ -69,3 +69,7 @@
     - Azure Terraform for single virtual machines, AKS clusters and Static Web Apps.
     - Azure estimates price single VMs and AKS node hours, and mark what the price book lacks.
   action: Plan before applying an Azure bundle; observability and compute modules gain resources.
+- version: 0.23.0
+  notes:
+    - Google Cloud Terraform for single VMs and GKE clusters.
+  action: Plan before applying a Google Cloud bundle; the compute module gains resources.

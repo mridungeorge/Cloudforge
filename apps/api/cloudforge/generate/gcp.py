@@ -48,6 +48,14 @@ SUPPORTED = {
     "vm_group",
     "waf",
     "workload_identity",
+    "vm_single",
+    "kubernetes",
+}
+# Kinds left out on purpose, with the reason given to the user.
+REFUSED = {
+    "static_site": (
+        "a Cloud Storage website needs a public bucket, which the Google Cloud policy forbids"
+    ),
 }
 PROVIDERS = {
     "google": ("hashicorp/google", "~> 8.0"),
@@ -71,7 +79,7 @@ MAP_NAMES = {
         "bucket_access",
     ],
     "database": ["sql_databases", "sql_access", "caches"],
-    "compute": ["functions", "invokers", "services", "vm_groups"],
+    "compute": ["functions", "invokers", "services", "vm_groups", "vms", "clusters"],
     "edge": ["apis", "load_balancers", "dns_zones"],
 }
 # The runtime, the files of a placeholder that answers 503 until real code is published.
@@ -119,6 +127,8 @@ KIND_SERVICES = {
     "load_balancer_http": ("compute.googleapis.com",),
     "container_service": ("run.googleapis.com",),
     "vm_group": ("compute.googleapis.com",),
+    "vm_single": ("compute.googleapis.com", "iap.googleapis.com"),
+    "kubernetes": ("compute.googleapis.com", "container.googleapis.com"),
     "sql_database": (
         "secretmanager.googleapis.com",
         "servicenetworking.googleapis.com",
@@ -235,7 +245,9 @@ def _identities(d: Design, maps: dict[str, Map]) -> None:
         maps["secrets"].add(
             node.id, {"recovery_window_days": d.props(node)["recovery_window_days"]}
         )
-    for node in d.of("function", "container_service", "vm_group", "workload_identity"):
+    for node in d.of(
+        "function", "container_service", "vm_group", "vm_single", "kubernetes", "workload_identity"
+    ):
         maps["workloads"].add(node.id, {"kind": node.kind}, f"ir node: {node.id} (identity)")
         for _, target in d.out(node.id):
             key, comment = f"{node.id}.{target.id}", f"ir edge: {node.id} -> {target.id}"
@@ -372,6 +384,9 @@ def _provider(name: str) -> str:
 def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     """Return every file of the project, keyed by path. Deterministic for a given input."""
     d = Design(ir, catalog)
+    for node in ir.nodes:
+        if reason := REFUSED.get(node.kind):
+            raise GenerationError(f"{node.id}: not built for Google Cloud, because {reason}")
     missing = [f"{n.id} ({n.kind})" for n in ir.nodes if n.kind not in SUPPORTED]
     if missing:
         raise GenerationError(f"not built for Google Cloud yet: {', '.join(missing)}")
@@ -392,6 +407,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     platform.containers(d, maps, _settings)
     platform.machines(d, maps, region, gaps)
     platform.balancers(d, maps, gaps)
+    platform.single_machines(d, maps, region)
+    platform.clusters(d, maps, region, gaps)
     _edge(d, maps, gaps)
 
     def present(*names: str) -> bool:
@@ -403,7 +420,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     has_functions = present("functions")
     services = list(maps["services"].values)
     machines = list(maps["vm_groups"].values)
-    has_compute = has_functions or bool(services) or bool(machines)
+    vms = list(maps["vms"].values)
+    clusters = list(maps["clusters"].values)
+    has_compute = has_functions or bool(services or machines or vms or clusters)
     has_apis = present("apis")
     balancers = list(maps["load_balancers"].values)
     has_edge = has_apis or bool(balancers) or present("dns_zones")
@@ -642,6 +661,9 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         outputs.append(
             output("function_names", "Publish code to these.", "module.compute.function_names")
         )
+    if clusters:
+        names = "module.compute.cluster_names"
+        outputs.append(output("cluster_names", "GKE clusters.", names))
     if has_apis:
         outputs.append(output("api_endpoints", "API host names.", "module.edge.api_endpoints"))
     if balancers:
@@ -725,6 +747,8 @@ def _tests(maps: dict[str, Map], mock_vars: dict[str, Any], has_beta: bool) -> s
         ("functions", "module.compute.function_names", "functions"),
         ("services", "module.compute.service_names", "container services"),
         ("vm_groups", "module.compute.instance_groups", "instance groups"),
+        ("vms", "module.compute.vm_names", "virtual machines"),
+        ("clusters", "module.compute.cluster_names", "clusters"),
         ("tables", "module.data.table_names", "databases"),
         ("queues", "module.data.queue_subscriptions", "queues"),
         ("topics", "module.data.topic_ids", "topics"),

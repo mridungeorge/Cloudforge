@@ -22,3 +22,13 @@ output "health_check_ids" {
   description = "Health check by virtual machine group."
   value       = { for k, v in google_compute_health_check.this : k => v.id }
 }
+
+output "vm_names" {
+  description = "Virtual machine name by node."
+  value       = { for k, v in google_compute_instance.this : k => v.name }
+}
+
+output "cluster_names" {
+  description = "Cluster name by node."
+  value       = { for k, v in google_container_cluster.this : k => v.name }
+}

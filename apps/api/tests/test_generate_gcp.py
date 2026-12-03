@@ -226,9 +226,16 @@ def test_module_providers_are_declared_at_the_root(containers: dict[str, str]) -
                 assert source in root, f"{path}: {source}"
 
 
-def test_kinds_not_built_yet_are_named(catalog: Catalog) -> None:
-    ir = design(nodes=[{"id": "site", "kind": "static_site", "name": "Site"}], edges=[])
-    with pytest.raises(GenerationError, match="not built for Google Cloud yet"):
+def test_features_not_built_yet_are_named(catalog: Catalog) -> None:
+    ir = design(
+        nodes=[
+            {"id": "net", "kind": "network", "name": "Net"},
+            {"id": "app", "kind": "subnet_tier", "name": "App", "parent": "net"},
+            {"id": "web", "kind": "vm_group", "name": "Web", "parent": "app"},
+        ],
+        edges=[],
+    )
+    with pytest.raises(GenerationError, match="without a load balancer"):
         generate(ir, catalog)
 
 

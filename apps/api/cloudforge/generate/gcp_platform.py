@@ -260,3 +260,69 @@ def balancers(d: Design, maps: dict[str, Map], gaps: list[str]) -> None:
             node.id,
             {"domain": d.props(node)["domain"], "load_balancer": _balancer_for(d, node).id},
         )
+
+
+def single_machines(d: Design, maps: dict[str, Map], region: str) -> None:
+    for node in d.of("vm_single"):
+        _network_required(d, node)
+        if d.into(node.id, "load_balancer_http"):
+            raise GenerationError(
+                f"{node.id}: a load balancer in front of a single VM is not built yet"
+            )
+        p = d.props(node)
+        try:
+            machine = instance_size(
+                d.catalog.root, node, "compute", p["vcpu"], p["memory_gb"], "gcp"
+            )
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
+        maps["vms"].add(
+            node.id,
+            {
+                "machine_type": machine,
+                "disk_gb": max(MIN_BOOT_DISK_GB, p["os_disk_gb"]),
+                "subnet": _required_subnet(d, node),
+                "zone": f"{region}-{ZONE_LETTERS[0]}",
+            },
+        )
+        maps["firewall_rules"].add(
+            f"session.{node.id}",
+            {"source_ranges": [IAP_RANGE], "target_tag": tag(node.id), "port": 22},
+            f"SSH to {node.id} through Identity-Aware Proxy only",
+        )
+
+
+def clusters(d: Design, maps: dict[str, Map], region: str, gaps: list[str]) -> None:
+    for node in d.of("kubernetes"):
+        _network_required(d, node)
+        subnet = _required_subnet(d, node)
+        if d.props(d.nodes[subnet])["tier"] != "private" or not d.of("nat_egress"):
+            raise GenerationError(
+                f"{node.id}: a cluster needs a private subnet tier and NAT egress to pull images"
+            )
+        p = d.props(node)
+        try:
+            machine = instance_size(
+                d.catalog.root, node, "compute", p["node_vcpu"], p["node_memory_gb"], "gcp"
+            )
+        except SizeError as error:
+            raise GenerationError(str(error)) from error
+        if p["min_nodes"] > p["max_nodes"]:
+            raise GenerationError(f"{node.id}: min_nodes is above max_nodes")
+        maps["clusters"].add(
+            node.id,
+            {
+                "version": p["version"],
+                "machine_type": machine,
+                "min_nodes": p["min_nodes"],
+                "max_nodes": p["max_nodes"],
+                "subnet": subnet,
+                "zones": [f"{region}-{z}" for z in ZONE_LETTERS[: d.ir.placement.zones]],
+            },
+        )
+        gaps.append(
+            f"`{node.id}` has a service account with the roles its connections need, but pods "
+            "can use it only after you bind your Kubernetes service account to it with "
+            "Workload Identity."
+        )
+        gaps.append(f"`{node.id}` has a private control plane. Reach it from inside the network.")

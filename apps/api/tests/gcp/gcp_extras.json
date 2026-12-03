@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "project": {"name": "extras", "environment": "dev", "owner": "team-x"},
+  "requirements": {"workload_type": "web", "availability_target_pct": 99.0},
+  "placement": {"primary_region": "au_east", "zones": 2},
+  "nodes": [
+    {"id": "net", "kind": "network", "name": "Network"},
+    {"id": "app", "kind": "subnet_tier", "name": "App", "parent": "net", "props": {"tier": "private"}},
+    {"id": "data", "kind": "subnet_tier", "name": "Data", "parent": "net", "props": {"tier": "data"}},
+    {"id": "nat", "kind": "nat_egress", "name": "NAT", "parent": "app"},
+    {"id": "box", "kind": "vm_single", "name": "Admin box", "parent": "app"},
+    {"id": "cluster", "kind": "kubernetes", "name": "Cluster", "parent": "app"},
+    {"id": "orders", "kind": "sql_database", "name": "Orders", "parent": "data"},
+    {"id": "jobs", "kind": "queue", "name": "Jobs"}
+  ],
+  "edges": [
+    {"from": "box", "to": "orders", "protocol": "tcp", "port": 5432},
+    {"from": "cluster", "to": "orders", "protocol": "tcp", "port": 5432},
+    {"from": "cluster", "to": "jobs", "protocol": "https", "port": 443}
+  ]
+}

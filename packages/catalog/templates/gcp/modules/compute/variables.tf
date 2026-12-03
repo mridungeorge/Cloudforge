@@ -103,3 +103,27 @@ variable "vm_groups" {
   description = "Virtual machine groups, by node."
   default     = {}
 }
+
+variable "vms" {
+  type = map(object({
+    machine_type = string
+    disk_gb      = number
+    subnet       = string
+    zone         = string
+  }))
+  description = "Single virtual machines, by node."
+  default     = {}
+}
+
+variable "clusters" {
+  type = map(object({
+    version      = string
+    machine_type = string
+    min_nodes    = number
+    max_nodes    = number
+    subnet       = string
+    zones        = list(string)
+  }))
+  description = "Kubernetes clusters, by node."
+  default     = {}
+}

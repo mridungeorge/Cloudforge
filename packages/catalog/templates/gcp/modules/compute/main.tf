@@ -165,7 +165,7 @@ resource "google_cloud_run_v2_service" "this" {
 }
 
 data "google_compute_image" "ubuntu" {
-  count = length(var.vm_groups) > 0 ? 1 : 0
+  count = length(var.vm_groups) + length(var.vms) > 0 ? 1 : 0
 
   family  = "ubuntu-2404-lts-amd64"
   project = "ubuntu-os-cloud"
@@ -288,4 +288,176 @@ resource "google_compute_region_autoscaler" "this" {
 
 locals {
   has_functions = length(var.functions) > 0
+}
+
+resource "google_compute_instance" "this" {
+  #checkov:skip=CKV_GCP_38:Disks use Google-managed encryption keys.
+  for_each = var.vms
+
+  name         = "${var.name}-${replace(each.key, "_", "-")}"
+  zone         = each.value.zone
+  machine_type = each.value.machine_type
+  tags         = [replace(each.key, "_", "-")]
+  labels       = { role = each.key } # Ansible groups hosts by this
+
+  deletion_protection = var.protect
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.ubuntu[0].self_link
+      type  = "pd-balanced"
+      size  = each.value.disk_gb
+    }
+  }
+
+  # No external address; outbound traffic leaves through Cloud NAT.
+  network_interface {
+    network    = var.network_id
+    subnetwork = var.subnet_ids[each.value.subnet]
+  }
+
+  service_account {
+    email  = var.service_accounts[each.key]
+    scopes = ["cloud-platform"]
+  }
+
+  shielded_instance_config {
+    enable_secure_boot          = true
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
+  }
+
+  metadata = {
+    block-project-ssh-keys = "true"
+    enable-oslogin         = "TRUE"
+    serial-port-enable     = "FALSE"
+  }
+}
+
+# Nodes get their own identity, with only what a node needs.
+resource "google_service_account" "node" {
+  for_each = var.clusters
+
+  account_id   = "${trim(substr(replace(each.key, "_", "-"), 0, 16), "-")}-node-${var.suffix}"
+  display_name = "${var.name} ${each.key} nodes"
+}
+
+resource "google_project_iam_member" "node" {
+  for_each = var.clusters
+
+  project = var.project_id
+  role    = "roles/container.defaultNodeServiceAccount"
+  member  = "serviceAccount:${google_service_account.node[each.key].email}"
+}
+
+# Private nodes and a private control plane. Pods get Google access through Workload Identity.
+resource "google_container_cluster" "this" {
+  #checkov:skip=CKV_GCP_12:The advanced datapath enforces network policy itself.
+  #checkov:skip=CKV_GCP_65:Google Groups for RBAC needs a group your organisation owns.
+  #checkov:skip=CKV_GCP_66:Binary Authorization needs a policy for your images.
+  #checkov:skip=CKV_GCP_69:The default pool is removed; the node pool sets the metadata server.
+  for_each = var.clusters
+
+  name               = "${var.name}-${replace(each.key, "_", "-")}"
+  location           = var.region
+  node_locations     = each.value.zones
+  network            = var.network_id
+  subnetwork         = var.subnet_ids[each.value.subnet]
+  min_master_version = each.value.version
+
+  deletion_protection      = var.protect
+  remove_default_node_pool = true
+  initial_node_count       = 1
+
+  networking_mode             = "VPC_NATIVE"
+  datapath_provider           = "ADVANCED_DATAPATH"
+  enable_shielded_nodes       = true
+  enable_intranode_visibility = true
+
+  resource_labels = { role = each.key }
+
+  ip_allocation_policy {}
+
+  private_cluster_config {
+    enable_private_nodes    = true
+    enable_private_endpoint = true
+  }
+
+  # No public ranges may reach the control plane.
+  master_authorized_networks_config {}
+
+  master_auth {
+    client_certificate_config {
+      issue_client_certificate = false
+    }
+  }
+
+  release_channel {
+    channel = "REGULAR"
+  }
+
+  workload_identity_config {
+    workload_pool = "${var.project_id}.svc.id.goog"
+  }
+
+  node_config {
+    service_account = google_service_account.node[each.key].email
+
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    metadata = {
+      disable-legacy-endpoints = "true"
+    }
+  }
+
+  depends_on = [google_project_iam_member.node]
+}
+
+resource "google_container_node_pool" "this" {
+  for_each = var.clusters
+
+  name           = "default"
+  cluster        = google_container_cluster.this[each.key].id
+  node_locations = each.value.zones
+
+  initial_node_count = 1
+
+  # Limits for the whole pool, as the design states them.
+  autoscaling {
+    total_min_node_count = each.value.min_nodes
+    total_max_node_count = each.value.max_nodes
+    location_policy      = "BALANCED"
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  node_config {
+    machine_type    = each.value.machine_type
+    image_type      = "COS_CONTAINERD"
+    service_account = google_service_account.node[each.key].email
+    oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
+
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    metadata = {
+      disable-legacy-endpoints = "true"
+    }
+  }
 }
