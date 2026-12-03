@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from cloudforge.blueprint import archify, document
+from cloudforge.blueprint.bundle import AI_NOTE
 from cloudforge.catalog.loader import Catalog
 from cloudforge.engines_api import price_book
 from cloudforge.generate.bundle import build
@@ -73,3 +74,18 @@ def test_accepted_risks_are_listed_with_their_reason(catalog: Catalog) -> None:
     )  # fmt: skip
     readme = build("aws", ir, catalog)["blueprint/README.md"]
     assert "Accepted risk: one region: Recovery from backups meets the RTO." in readme
+
+
+def test_written_introductions_are_labelled_and_optional(catalog: Catalog) -> None:
+    ir = design("three_tier")
+    plain = build("aws", ir, catalog)["blueprint/README.md"]
+    seen: list[str] = []
+
+    def narrator(sections: list[document.Section]) -> dict[str, str]:
+        seen.extend(s.title for s in sections)
+        return {sections[0].title: "This system serves a web shop."}
+
+    readme = build("aws", ir, catalog, narrator)["blueprint/README.md"]
+    assert len(seen) == 10
+    assert f"{AI_NOTE} This system serves a web shop." in readme
+    assert AI_NOTE not in plain

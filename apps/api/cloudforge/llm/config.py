@@ -60,6 +60,7 @@ class Task(_Model):
 
 class Budgets(_Model):
     per_turn_usd: Decimal
+    per_review_usd: Decimal
     per_project_month_usd: Decimal
 
 

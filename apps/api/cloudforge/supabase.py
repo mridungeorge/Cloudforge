@@ -343,5 +343,18 @@ class SupabaseStore:
         )
         return [row | {"cost_usd": str(row["cost_usd"])} for row in rows]
 
+    def calls_since(self, since: str) -> list[dict[str, Any]]:
+        # Across projects, so it reads with the service key; only operators reach it.
+        query = urllib.parse.urlencode(
+            {"select": "*", "created_at": f"gte.{since}", "order": "created_at"}
+        )
+        rows = self._send(
+            "GET",
+            f"/llm_calls?{query}",
+            parse=lambda text: json.loads(text, parse_float=Decimal),
+            service=True,
+        )
+        return [row | {"cost_usd": str(row["cost_usd"])} for row in rows]
+
     def month_spend(self, project_id: str) -> Decimal:
         return Decimal(self._rpc("month_spend", p_project=project_id))

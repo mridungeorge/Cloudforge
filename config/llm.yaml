@@ -21,15 +21,19 @@ tasks:
     effort: high
     max_tokens: 16000
     tool_set: read_only
+    max_tool_rounds: 8
     refusal_fallbacks: default
   intent_router:        {model: claude-haiku-5-5,  max_tokens: 300,  schema: Intent}
   requirements_extract: {model: claude-sonnet-5-5, max_tokens: 4000, schema: RequirementsPatch}
-  design_critic:        {model: claude-opus-5-5,   effort: high, max_tokens: 6000, tool_set: read_only, schema: Critique, refusal_fallbacks: default}
+  # The critic's inputs are fixed (the design, engine results and rule findings), so they are
+  # sent in the prompt instead of through tools; see DECISIONS.md.
+  design_critic:        {model: claude-opus-5-5,   effort: high, max_tokens: 6000, tool_set: none, schema: Critique}
   blueprint_section:    {model: claude-sonnet-5-5, max_tokens: 3000, concurrency: 6}
   research_extract:     {model: claude-haiku-5-5,  max_tokens: 2000, schema: FactList, tool_set: none}
   eval_judge:           {model: claude-sonnet-5-5, max_tokens: 1500, schema: Verdict}
 budgets:
   per_turn_usd: 0.50
+  per_review_usd: 2.00          # one deep_review on Fable, on request
   per_project_month_usd: 25.00
 # USD per million tokens, used only to cost each call. Source: Anthropic's published
 # list prices as of 2026-11-03. A model not listed here is costed at the dearest rate.

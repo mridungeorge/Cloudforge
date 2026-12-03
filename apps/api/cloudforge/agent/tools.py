@@ -19,6 +19,7 @@ from cloudforge.engines_api import price_book
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
 from cloudforge.pricing.engine import Estimate
+from cloudforge.retrieval import search
 from cloudforge.review.engine import Review, evaluate_design
 
 CLOUDS = ["aws", "azure", "gcp"]
@@ -508,6 +509,11 @@ class Workspace:
                 for p in patterns[:3]
             ],
         }
-        if not kinds and not patterns:
+        passages = search(self.catalog, given["query"], limit=4)
+        result["passages"] = [
+            {"ref": p.ref, "title": p.title, "text": p.text, "links": list(p.links)}
+            for p in passages
+        ]
+        if not kinds and not patterns and not passages:
             result["note"] = "nothing matches; record it as an open decision"
         return result

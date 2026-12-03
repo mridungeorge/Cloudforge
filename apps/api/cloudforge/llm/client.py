@@ -183,6 +183,25 @@ class LLMClient:
             total_ms=int((time.monotonic() - started) * 1000),
         )
 
+    def text(
+        self, task: TaskName, *, system: list[dict[str, Any]], messages: list[dict[str, Any]]
+    ) -> tuple[str, Turn]:
+        """One call that returns prose. For tasks with no schema and no tools."""
+        settings = self.config.tasks[task]
+        if settings.output_schema is not None or settings.tool_set not in (None, "none"):
+            raise ValueError(f"{task} is not a plain text task")
+        request: dict[str, Any] = {
+            "model": settings.model,
+            "max_tokens": settings.max_tokens,
+            "system": system,
+            "messages": messages,
+        }
+        if settings.effort:
+            request["output_config"] = {"effort": settings.effort}
+        message, turn = self._create(request)
+        body = "".join(b.text for b in message.content if getattr(b, "type", "") == "text")
+        return body, turn
+
     def structured(
         self,
         task: TaskName,
@@ -204,6 +223,18 @@ class LLMClient:
         }
         if settings.effort:
             request["output_config"]["effort"] = settings.effort
+        message, turn = self._create(request)
+        body = next((b.text for b in message.content if getattr(b, "type", "") == "text"), "")
+        try:
+            data = json.loads(body)
+        except json.JSONDecodeError as error:
+            raise LLMError("bad_request", "the reply was not valid JSON", turn.cost_usd) from error
+        if not isinstance(data, dict):
+            raise LLMError("bad_request", "the reply was not a JSON object", turn.cost_usd)
+        return data, turn
+
+    def _create(self, request: dict[str, Any]) -> tuple[Any, Turn]:
+        """A non-streamed call; refusals and cut-off replies are failures, not data."""
         started = time.monotonic()
         try:
             message = self.client.messages.create(**request)
@@ -219,13 +250,6 @@ class LLMClient:
             raise LLMError("refusal", "the model declined this request", cost)
         if message.stop_reason == "max_tokens":
             raise LLMError("max_tokens", "the reply was cut off at the token limit", cost)
-        body = next((b.text for b in message.content if getattr(b, "type", "") == "text"), "")
-        try:
-            data = json.loads(body)
-        except json.JSONDecodeError as error:
-            raise LLMError("bad_request", "the reply was not valid JSON", cost) from error
-        if not isinstance(data, dict):
-            raise LLMError("bad_request", "the reply was not a JSON object", cost)
         total = int((time.monotonic() - started) * 1000)
         turn = Turn(
             content=list(message.content),
@@ -240,7 +264,7 @@ class LLMClient:
             first_token_ms=None,
             total_ms=total,
         )
-        return data, turn
+        return message, turn
 
 
 def _overloaded(error: anthropic.APIError) -> bool:

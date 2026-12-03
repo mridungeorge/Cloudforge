@@ -29,8 +29,18 @@ Set `ANTHROPIC_API_KEY` in the shell that runs the API. Without it the chat pane
 unavailable and everything else works. Model settings and budgets are in `config/llm.yaml`;
 prompts are in `prompts/`.
 
-`python tasks.py evals` runs the golden interviews: live when credentials are set (this costs
-money), otherwise an offline replay that tests the harness and says nothing about the model.
+`python tasks.py evals` runs the golden interviews and the fifty adversarial inputs: live when
+credentials are set (this costs money), otherwise an offline replay that tests the harness and says
+nothing about the model.
+
+Every chat turn is first sorted by `intent_router`; off-topic and policy requests get a short
+refusal without reaching the architect. The editor's **Assistant** button reads a pasted brief into
+proposed requirements (each backed by a quoted sentence), runs an independent critique, or writes a
+deep review on request. None of them changes the design until you accept a proposal.
+
+The operations page at `/ops` shows cost per day, task and project, cache hit rate, tool error and
+refusal rates, latency and alerts. Only emails listed in `CLOUDFORGE_OPERATORS` (comma separated)
+can open it. `CLOUDFORGE_ASSIST_PER_HOUR` limits assistant calls per person (default 30).
 
 ## Commands
 
@@ -92,13 +102,17 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
 | `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
-| `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image) |
+| `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image); `narrate=true` adds written section introductions |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
 | `POST /v1/projects/{id}/priorities/preview`, `apply` | What a priority ranking would change, then accept it |
 | `GET /v1/library` | The principles library |
 | `POST /v1/projects/{id}/library/{entry}/preview`, `apply` | What one principle would change in a design, then apply it |
 | `GET /v1/chat/status` | Whether chat is available |
 | `GET, POST /v1/projects/{id}/chat` | History; one streamed architect turn |
+| `POST /v1/projects/{id}/requirements/extract` | Proposed requirements from a pasted brief, with quotes |
+| `POST /v1/projects/{id}/critique` | Independent critique of the current version |
+| `POST /v1/projects/{id}/deep-review` | Written in-depth review on request |
+| `GET /v1/ops/metrics` | Model cost, cache, errors, latency and alerts (operators only) |
 
 Every route that touches a design needs a signed-in session, and other people's projects answer
 "not found". Sign in at `/signin`. The first account also becomes owner of designs made before

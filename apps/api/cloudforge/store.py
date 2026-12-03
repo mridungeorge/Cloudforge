@@ -97,6 +97,8 @@ create table if not exists llm_calls (
   stop_reason text,
   tool_calls text not null default '[]',
   used_fallback integer not null default 0,
+  user_id text,
+  retry_count integer not null default 0,
   created_at text not null
 );
 """
@@ -119,8 +121,11 @@ _CALL_COLUMNS = frozenset(
         "stop_reason",
         "tool_calls",
         "used_fallback",
+        "retry_count",
     }
 )
+# Columns added after the first release, for databases made before them.
+_ADDED = {"llm_calls": {"user_id": "text", "retry_count": "integer not null default 0"}}
 
 
 class NotFound(Exception):
@@ -175,6 +180,11 @@ class Store:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             db.executescript(SCHEMA)
+            for table, columns in _ADDED.items():
+                have = {r["name"] for r in db.execute(f"pragma table_info({table})")}
+                for name, kind in columns.items():
+                    if name not in have:
+                        db.execute(f"alter table {table} add column {name} {kind}")
 
     @contextmanager
     def _db(self, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -443,7 +453,7 @@ class Store:
     def add_llm_call(self, project_id: str, call: dict[str, Any]) -> None:
         if unknown := set(call) - _CALL_COLUMNS:
             raise ValueError(f"unknown llm_calls columns: {sorted(unknown)}")
-        row = call | {"project_id": project_id, "created_at": _now()}
+        row = call | {"project_id": project_id, "user_id": actor.get(), "created_at": _now()}
         if "tool_calls" in row:
             row["tool_calls"] = json.dumps(row["tool_calls"])
         columns = ", ".join(row)
@@ -456,6 +466,12 @@ class Store:
             rows = db.execute(
                 "select * from llm_calls where project_id = ? order by id", (project_id,)
             )
+            return [dict(r) for r in rows]
+
+    def calls_since(self, since: str) -> list[dict[str, Any]]:
+        """Every project's model calls from ``since`` (ISO time), for the operations view."""
+        with self._db() as db:
+            rows = db.execute("select * from llm_calls where created_at >= ? order by id", (since,))
             return [dict(r) for r in rows]
 
     def month_spend(self, project_id: str) -> Decimal:

@@ -1,5 +1,6 @@
 """A stand-in for the anthropic client, for tests and the offline evals. It replays replies."""
 
+import json
 from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
@@ -55,13 +56,22 @@ class _Stream:
 class FakeAnthropic:
     """``replies`` are messages or exceptions, used in order."""
 
-    def __init__(self, *replies: Any) -> None:
+    def __init__(self, *replies: Any, route: str | None = None) -> None:
         self.replies = list(replies)
         self.requests: list[dict[str, Any]] = []
+        # With ``route`` set, intent_router calls are answered with that intent and kept apart
+        # in ``routed``, so a chat script lists only the architect's replies.
+        self.route = route
+        self.routed: list[dict[str, Any]] = []
         self.messages = SimpleNamespace(stream=self._stream, create=self._create)
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
 
     def _create(self, **request: Any) -> SimpleNamespace:
+        schema = request.get("output_config", {}).get("format", {}).get("schema", {})
+        if self.route and "intent" in schema.get("properties", {}):
+            self.routed.append(request)
+            body = json.dumps({"intent": self.route, "reason": "scripted"})
+            return reply(text(body), model="claude-haiku-5-5", input_tokens=20, output_tokens=5)
         self.requests.append({**request, "messages": list(request["messages"])})
         if not self.replies:
             raise AssertionError("the fake model has no more replies")

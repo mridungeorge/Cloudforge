@@ -16,7 +16,10 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from cloudforge import priorities, ratelimit
+from cloudforge.agent.api import NO_CREDENTIALS, LLMDep
+from cloudforge.assist import call_row, sections
 from cloudforge.auth import EDITOR, CurrentUser, check_role
+from cloudforge.blueprint.document import Section
 from cloudforge.deps import ROOT, CatalogDep
 from cloudforge.engines_api import outlook
 from cloudforge.generate.bundle import build
@@ -85,13 +88,36 @@ def start_export(
     user: CurrentUser,
     store: StoreDep,
     catalog: CatalogDep,
+    llm: LLMDep,
     cloud: Cloud = "aws",
+    narrate: bool = False,
 ) -> ExportStatus:
+    """``narrate`` adds a short written introduction to each blueprint section (one model call
+    per section). Without it the export makes no model call at all."""
     ratelimit.check("export", user.id)
     try:
         project = store.get(project_id)
     except NotFound as error:
         raise HTTPException(404, f"not found: {error}") from error
+    narrator = None
+    if narrate:
+        if llm is None:
+            raise HTTPException(503, NO_CREDENTIALS)
+        budget = llm.config.budgets.per_project_month_usd
+        if store.month_spend(project_id) >= budget:
+            raise HTTPException(429, f"This project used its USD {budget} model budget this month.")
+        trace = uuid.uuid4().hex
+
+        def narrator(built: list[Section]) -> dict[str, str]:
+            written = sections.narrate(llm, built)
+            for turn in written.turns:
+                store.add_llm_call(
+                    project_id,
+                    call_row(sections.TASK, turn, written.prompt_version, trace)
+                    | {"ir_version_before": project.version, "ir_version_after": project.version},
+                )
+            return written.prose
+
     if not project.ir.nodes:
         raise HTTPException(422, "there is nothing to export yet")
     ranking = list(project.ir.requirements.priorities)
@@ -101,7 +127,7 @@ def start_export(
             listed = "; ".join(f"{f.title}: {f.detail}" for f in stops[:10])
             raise HTTPException(409, f"Your ranked priorities block this export. {listed}")
     try:
-        files = build(cloud, project.ir, catalog)
+        files = build(cloud, project.ir, catalog, narrator)
     except GenerationError as error:
         raise HTTPException(422, str(error)) from error
     with _lock:

@@ -38,6 +38,7 @@ import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
+import { Assistant } from "./Assistant";
 import { Library } from "./Library";
 import { Priorities } from "./Priorities";
 import { Summary } from "./Summary";
@@ -65,6 +66,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [comparing, setComparing] = useState(false);
   const [ranking, setRanking] = useState(false);
   const [browsing, setBrowsing] = useState(false);
+  const [assisting, setAssisting] = useState(false);
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -359,6 +361,9 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={browsing} onClick={() => setBrowsing(!browsing)}>
             Library
           </button>
+          <button className="btn" aria-pressed={assisting} onClick={() => setAssisting(!assisting)}>
+            Assistant
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -422,6 +427,14 @@ function Canvas({ projectId }: { projectId: string }) {
             })
           }
           onClose={() => setBrowsing(false)}
+        />
+      )}
+      {assisting && (
+        <Assistant
+          projectId={projectId}
+          version={state.version}
+          onApply={(ops, base) => run(async () => show(await api.edit(projectId, base, ops)))}
+          onClose={() => setAssisting(false)}
         />
       )}
       {comparing && (

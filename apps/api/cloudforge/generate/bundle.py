@@ -10,7 +10,12 @@ TERRAFORM = {"aws": aws.generate, "azure": azure.generate, "gcp": gcp.generate}
 CLOUDS = tuple(TERRAFORM)
 
 
-def build(cloud: str, ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
+def build(
+    cloud: str,
+    ir: ArchitectureIR,
+    catalog: Catalog,
+    narrator: blueprint.Narrator | None = None,
+) -> dict[str, str]:
     files = TERRAFORM[cloud](ir, catalog) | ansible.generate(ir, catalog, cloud)
     files |= lab.generate(ir, catalog)
-    return files | blueprint.generate(ir, catalog, cloud, list(files))
+    return files | blueprint.generate(ir, catalog, cloud, list(files), narrator)

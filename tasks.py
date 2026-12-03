@@ -200,12 +200,14 @@ def snapshots() -> None:
 
 
 def evals() -> None:
-    """Golden interviews: live when credentials exist, otherwise the offline harness check."""
+    """Golden interviews and adversarial inputs: live when credentials exist, otherwise the
+    offline harness check."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.llm.client import credentials_available
 
     flags = ["--live"] if credentials_available() else []
     run(PY, "evals/run.py", *flags)
+    run(PY, "evals/adversarial.py", *flags)
 
 
 SUPABASE_CLI = "supabase@3.5.0"

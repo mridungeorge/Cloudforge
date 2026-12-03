@@ -17,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from cloudforge import ratelimit
 from cloudforge.agent.context import load_prompt
 from cloudforge.agent.graph import TASK, TurnResult, run_turn
+from cloudforge.assist import call_row
+from cloudforge.assist import router as intent
 from cloudforge.auth import EDITOR, VIEWER, CurrentUser
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
@@ -113,6 +115,34 @@ def _work(
     try:
         history = [(m["author"], m["text"]) for m in store.messages(start.id)]
         store.add_message(start.id, "user", message, trace, start.version, start.version)
+        # Guardrail 1: off-topic and policy requests never reach the architect.
+        routed = intent.route(llm, message)
+        if routed.turn is not None:
+            remaining -= routed.turn.cost_usd
+            store.add_llm_call(
+                start.id,
+                call_row(intent.TASK, routed.turn, routed.prompt_version, trace)
+                | {"ir_version_before": start.version, "ir_version_after": start.version},
+            )
+        if routed.refusal:
+            store.add_message(
+                start.id, "assistant", routed.refusal, trace, start.version, start.version
+            )
+            events.put({"type": "text", "delta": routed.refusal})
+            events.put(
+                {
+                    "type": "done",
+                    "version_before": start.version,
+                    "version_after": start.version,
+                    "changes": [],
+                    "cost_usd": str(routed.turn.cost_usd if routed.turn else 0),
+                    "stopped": None,
+                    "fallback": False,
+                    "model": routed.turn.model if routed.turn else None,
+                    "intent": routed.intent,
+                }
+            )
+            return
         result = run_turn(
             llm, catalog, start.ir, history, message, emit=events.put, spend_limit=remaining
         )

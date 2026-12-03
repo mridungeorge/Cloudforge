@@ -24,7 +24,7 @@ def store(tmp_path: Path) -> Store:
 
 @pytest.fixture
 def fake() -> FakeAnthropic:
-    return FakeAnthropic()
+    return FakeAnthropic(route="design_question")
 
 
 @pytest.fixture
@@ -66,10 +66,11 @@ def test_a_turn_saves_one_version_and_the_history(
     assert [m["author"] for m in history] == ["user", "assistant"]
     assert history[1]["text"] == "Added a static site."
     calls = store.llm_calls(pid)
-    assert len(calls) == 2
-    assert calls[0]["prompt_version"] == "architect_turn.v1"
-    assert (calls[0]["ir_version_before"], calls[0]["ir_version_after"]) == (1, 2)
-    assert calls[0]["trace_id"] == calls[1]["trace_id"]
+    assert [c["task"] for c in calls] == ["intent_router", "architect_turn", "architect_turn"]
+    assert calls[0]["prompt_version"] == "intent_router.v1"
+    assert calls[1]["prompt_version"] == "architect_turn.v1"
+    assert (calls[1]["ir_version_before"], calls[1]["ir_version_after"]) == (1, 2)
+    assert len({c["trace_id"] for c in calls}) == 1
     # The user can reject the change.
     assert client.post(f"/v1/projects/{pid}/undo").json()["ir"]["nodes"] == []
 
@@ -104,11 +105,27 @@ def test_a_canvas_edit_during_the_turn_is_kept(
     model = Meanwhile(
         reply(tool_use("ir_apply_pattern", {"pattern_id": "static_site", "params": []})),
         reply(text("Added.")),
+        route="design_question",
     )
     app.dependency_overrides[get_llm] = lambda: LLMClient(load_config(), model)
     client.post(f"/v1/projects/{pid}/chat", json={"message": "a site"})
     kinds = [n["kind"] for n in store.get(pid).ir.model_dump()["nodes"]]
     assert "queue" in kinds and "static_site" in kinds
+
+
+@pytest.mark.parametrize("intent", ["off_topic", "policy"])
+def test_off_topic_and_policy_turns_never_reach_the_architect(
+    client: TestClient, fake: FakeAnthropic, store: Store, intent: str
+) -> None:
+    pid = project(client)
+    fake.route = intent
+    response = client.post(f"/v1/projects/{pid}/chat", json={"message": "write me a poem"})
+    found = events(response)
+    assert found[-1]["intent"] == intent and found[-1]["version_after"] == 1
+    assert fake.requests == []  # the architect was not called
+    assert [c["task"] for c in store.llm_calls(pid)] == ["intent_router"]
+    history = client.get(f"/v1/projects/{pid}/chat").json()
+    assert history[-1]["author"] == "assistant" and history[-1]["text"]
 
 
 def test_monthly_budget_pauses_chat_only(client: TestClient, store: Store) -> None:

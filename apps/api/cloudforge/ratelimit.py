@@ -18,6 +18,7 @@ LIMITS = {
     "export": ("CLOUDFORGE_EXPORTS_PER_HOUR", 20),
     "chat": ("CLOUDFORGE_CHAT_PER_HOUR", 120),
     "auth": ("CLOUDFORGE_LOGINS_PER_HOUR", 30),
+    "assist": ("CLOUDFORGE_ASSIST_PER_HOUR", 30),
 }
 
 

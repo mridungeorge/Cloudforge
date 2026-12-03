@@ -158,6 +158,55 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
 
+export interface Extraction {
+  version: number;
+  patch: Record<string, unknown>;
+  evidence: Record<string, string>;
+  rejected: string[];
+  conflicts: string[];
+  unplaced: string[];
+  cost_usd: string;
+}
+
+export interface CriticFinding {
+  title: string;
+  detail: string;
+  lens: string;
+  severity: "high" | "medium" | "low";
+  node_ids: string[];
+}
+
+export interface Critique {
+  version: number;
+  findings: CriticFinding[];
+  dropped: number;
+}
+
+export interface DeepReview {
+  version: number;
+  text: string;
+  unsupported: string[];
+  stopped: string | null;
+  cost_usd: string;
+}
+
+export interface Metrics {
+  days: number;
+  calls: number;
+  cost_usd_by_day: Record<string, string>;
+  cost_usd_by_project: Record<string, string>;
+  cost_usd_by_task: Record<string, string>;
+  median_cost_usd_per_turn: string | null;
+  cache_hit_rate: string | null;
+  tool_error_rate: string | null;
+  refusal_rate: string | null;
+  fallback_rate: string | null;
+  p95_first_token_ms: number | null;
+  p95_turn_ms: number | null;
+  evals: { model: string; prompt_version: string; at: string; passed: number; total: number } | null;
+  alerts: string[];
+}
+
 export const api = {
   previewPriorities: (id: string, priorities: Priority[], cloud: Cloud) =>
     request<Preview>("POST", `${project(id)}/priorities/preview`, { priorities, cloud }),
@@ -166,6 +215,11 @@ export const api = {
       priorities,
       base_version: baseVersion,
     }),
+  extractRequirements: (id: string, text: string) =>
+    request<Extraction>("POST", `${project(id)}/requirements/extract`, { text }),
+  critique: (id: string) => request<Critique>("POST", `${project(id)}/critique`),
+  deepReview: (id: string) => request<DeepReview>("POST", `${project(id)}/deep-review`),
+  metrics: (days = 7) => request<Metrics>("GET", `/v1/ops/metrics?days=${days}`),
   library: () => request<LibraryEntry[]>("GET", "/v1/library"),
   previewEntry: (id: string, entry: string, cloud: Cloud) =>
     request<Preview>("POST", `${project(id)}/library/${encodeURIComponent(entry)}/preview`, {
