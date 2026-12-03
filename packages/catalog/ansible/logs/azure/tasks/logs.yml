@@ -1,0 +1,6 @@
+---
+- name: Say that log shipping is not configured
+  ansible.builtin.fail:
+    msg: >-
+      Log shipping to Azure Monitor is not configured here. The Azure agent is a VM extension,
+      which these machines do not allow.

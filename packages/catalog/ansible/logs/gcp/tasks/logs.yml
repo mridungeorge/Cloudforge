@@ -1,0 +1,32 @@
+---
+- name: Require a checksum for the log agent package
+  ansible.builtin.assert:
+    that: baseline_log_package_checksum is match('^sha256:[0-9a-f]{64}$')
+    fail_msg: Set baseline_log_package_checksum to the SHA-256 of the package you checked.
+    quiet: true
+
+- name: Download the log agent package
+  ansible.builtin.get_url:
+    url: "{{ baseline_log_package_url }}"
+    dest: /var/cache/apt/archives/cloudforge-log-agent.deb
+    checksum: "{{ baseline_log_package_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the system log writer
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+
+- name: Install the log agent
+  ansible.builtin.apt:
+    deb: /var/cache/apt/archives/cloudforge-log-agent.deb
+
+# These settings are for the google-cloud-ops-agent package. Its default settings already collect the system log.
+- name: Run the log agent
+  ansible.builtin.service:
+    name: google-cloud-ops-agent
+    enabled: true
+    state: started
+  when: baseline_manage_services

@@ -277,3 +277,19 @@ resource "aws_s3_bucket_policy" "logs" {
   bucket = aws_s3_bucket.logs.id
   policy = data.aws_iam_policy_document.logs.json
 }
+
+# Machines may write their own logs to the one group made for them.
+data "aws_iam_policy_document" "machine_logs" {
+  statement {
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+    resources = ["arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${local.account}:log-group:/${var.name}/machines:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "machine_logs" {
+  for_each = { for k, v in var.workload_roles : k => v if v.service == "ec2.amazonaws.com" }
+
+  name_prefix = "machine-logs-"
+  role        = aws_iam_role.this[each.key].id
+  policy      = data.aws_iam_policy_document.machine_logs.json
+}

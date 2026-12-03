@@ -76,3 +76,9 @@
     - chrony
     - auditd
   when: baseline_manage_services
+
+# Off until a package is named: vendor agents are not in Ubuntu's archive, so you choose the
+# version and give its checksum.
+- name: Ship logs to the cloud's logging service
+  ansible.builtin.include_tasks: logs.yml
+  when: baseline_log_package_url | length > 0

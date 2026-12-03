@@ -758,6 +758,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         obs_args["autoscaling_group_names"] = Expr("module.compute.autoscaling_group_names")
     if maps["sql_databases"].values:
         obs_args["database_identifiers"] = Expr("module.data.sql_identifiers")
+    if maps["vm_groups"].values or maps["vms"].values:
+        obs_args["machine_logs"] = True
     calls.append(module_call("observability", obs_args))
 
     main = "\n".join(calls)

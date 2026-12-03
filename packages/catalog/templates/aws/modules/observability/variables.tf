@@ -51,3 +51,9 @@ variable "database_identifiers" {
   description = "Databases to watch for free storage."
   default     = {}
 }
+
+variable "machine_logs" {
+  type        = bool
+  description = "Create the log group that virtual machines write to."
+  default     = false
+}

@@ -3,12 +3,13 @@
 Terraform provisions and Ansible configures; nothing here creates a cloud resource.
 """
 
+from pathlib import Path
 from typing import Any
 
 import yaml
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.generate.common import Design, GenerationError
+from cloudforge.generate.common import Design, GenerationError, slug
 from cloudforge.ir.models import ArchitectureIR, Node
 
 COLLECTIONS = {
@@ -103,6 +104,20 @@ ACCESS = {
 }
 
 
+_PACKAGE = (
+    "set `baseline_log_package_url` and `baseline_log_package_checksum` (`sha256:` and the\n"
+    "  digest of the file you checked) to the {} package for Ubuntu 24.04."
+)
+LOG_NOTES = {
+    "aws": "- Log shipping is off until you " + _PACKAGE.format("amazon-cloudwatch-agent"),
+    "gcp": "- Log shipping is off until you " + _PACKAGE.format("google-cloud-ops-agent"),
+    "azure": (
+        "- Log shipping to Azure Monitor is not configured: its agent is a VM extension, which\n"
+        "  these machines do not allow."
+    ),
+}
+
+
 def _app_values(d: Design, node: Node) -> dict[str, str]:
     incoming = d.into(node.id, "load_balancer_http")
     port, protocol, path = 80, "http", "/"
@@ -118,6 +133,19 @@ def _app_values(d: Design, node: Node) -> dict[str, str]:
         "__PROTOCOL__": protocol,
         "__HEALTH_PATH__": path,
     }
+
+
+def _log_shipping(templates: Path, cloud: str, files: dict[str, str]) -> None:
+    """Add the chosen cloud's log agent tasks to the baseline role."""
+    extra = templates / "logs" / cloud
+    role = "config/roles/baseline"
+    for source in sorted(extra.rglob("*")):
+        if source.is_file() and source.name != "handlers.yml":
+            files[f"{role}/{source.relative_to(extra).as_posix()}"] = source.read_text("utf-8")
+    handlers = extra / "handlers.yml"
+    if handlers.exists():
+        path = f"{role}/handlers/main.yml"
+        files[path] = files[path].rstrip("\n") + "\n\n" + handlers.read_text("utf-8")
 
 
 def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]:
@@ -143,6 +171,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]
         if source.is_file():
             relative = source.relative_to(templates).as_posix()
             files[f"config/{relative}"] = source.read_text("utf-8")
+    _log_shipping(templates, cloud, files)
 
     app_templates = sorted(p for p in (templates / "app").rglob("*") if p.is_file())
     for node in machines:
@@ -157,7 +186,12 @@ def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]
     inventory_name, inventory = _inventory(cloud, environment, region, bool(d.of("vm_single")))
     base = f"config/inventories/{environment}"
     files[f"{base}/{inventory_name}"] = _yaml(inventory)
-    files[f"{base}/group_vars/all.yml"] = _yaml(_group_vars(cloud, region, cidr))
+    shared = _group_vars(cloud, region, cidr)
+    if cloud == "aws":
+        # The log group Terraform creates, named after its `name` variable.
+        prefix = slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
+        shared["baseline_log_group"] = f"/{prefix}/machines"
+    files[f"{base}/group_vars/all.yml"] = _yaml(shared)
     for node in machines:
         files[f"{base}/group_vars/role_{node.id}.yml"] = (
             f"---\n# ir node: {node.id}\n# Override the {node.id} role's defaults here.\n{{}}\n"
@@ -251,7 +285,7 @@ Run after Terraform has created the machines. Hosts are found from their `role` 
 
 ## Not covered
 
-- Log shipping to the cloud's logging service is not configured.
+{LOG_NOTES[cloud]}
 - The application roles serve a placeholder health check only.
 - Molecule's test container has no service manager or kernel firewall, so those tasks are
   skipped there and have only been checked by lint and syntax check.

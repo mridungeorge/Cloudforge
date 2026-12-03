@@ -124,3 +124,11 @@ resource "aws_cloudtrail" "this" {
 
   depends_on = [aws_iam_role_policy.trail]
 }
+
+resource "aws_cloudwatch_log_group" "machines" {
+  count = var.machine_logs ? 1 : 0
+
+  name              = "/${var.name}/machines"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.kms_key_arn
+}

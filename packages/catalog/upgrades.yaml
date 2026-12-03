@@ -73,3 +73,8 @@
   notes:
     - Google Cloud Terraform for single VMs and GKE clusters.
   action: Plan before applying a Google Cloud bundle; the compute module gains resources.
+- version: 0.24.0
+  notes:
+    - The baseline Ansible role can ship machine logs on AWS and Google Cloud.
+    - AWS and Google Cloud machines get permission to write their own logs.
+  action: Plan before applying; the security and observability modules gain resources.

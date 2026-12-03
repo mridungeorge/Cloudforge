@@ -95,3 +95,20 @@ resource "google_kms_crypto_key" "this" {
     prevent_destroy = true
   }
 }
+
+# Machines may write logs and metrics, nothing else.
+resource "google_project_iam_member" "machine_logs" {
+  for_each = { for k, v in var.workloads : k => v if contains(["vm_group", "vm_single"], v.kind) }
+
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.this[each.key].email}"
+}
+
+resource "google_project_iam_member" "machine_metrics" {
+  for_each = { for k, v in var.workloads : k => v if contains(["vm_group", "vm_single"], v.kind) }
+
+  project = var.project_id
+  role    = "roles/monitoring.metricWriter"
+  member  = "serviceAccount:${google_service_account.this[each.key].email}"
+}
