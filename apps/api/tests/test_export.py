@@ -42,7 +42,7 @@ def finished(client: TestClient, job: str) -> dict[str, Any]:
 
 
 def pipeline(*steps: tuple[str, int]) -> Any:
-    return lambda files, root: [StepResult(name, code, "log") for name, code in steps]
+    return lambda files, root, out=None: [StepResult(name, code, "log") for name, code in steps]
 
 
 def test_a_validated_bundle_can_be_downloaded(
@@ -82,7 +82,7 @@ def test_an_empty_pipeline_result_is_not_a_pass(
 
 
 def test_sandbox_problems_are_reported(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    def broken(files: Any, root: Any) -> Any:
+    def broken(files: Any, root: Any, out: Any = None) -> Any:
         raise SandboxError("docker is not running")
 
     monkeypatch.setattr(export_api, "run_pipeline", broken)
@@ -104,7 +104,7 @@ def test_an_azure_bundle_is_generated_and_named_for_its_cloud(
 ) -> None:
     seen: dict[str, str] = {}
 
-    def run(files: dict[str, str], root: Any) -> list[StepResult]:
+    def run(files: dict[str, str], root: Any, out: Any = None) -> list[StepResult]:
         seen.update(files)
         return [StepResult("fmt", 0, "")]
 
@@ -123,7 +123,7 @@ def test_a_google_bundle_can_be_exported(
 ) -> None:
     seen: dict[str, str] = {}
 
-    def run(files: dict[str, str], root: Any) -> list[StepResult]:
+    def run(files: dict[str, str], root: Any, out: Any = None) -> list[StepResult]:
         seen.update(files)
         return [StepResult("fmt", 0, "")]
 
@@ -132,6 +132,27 @@ def test_a_google_bundle_can_be_exported(
     assert started.json()["cloud"] == "gcp"
     assert finished(client, started.json()["id"])["status"] == "passed"
     assert any('provider "google"' in text for text in seen.values())
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_rendered_diagrams_join_the_zip_only_when_every_step_passed(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, code: int
+) -> None:
+    def run(files: dict[str, str], root: Any, out: dict[str, str]) -> list[StepResult]:
+        out["blueprint/diagrams/architecture.html"] = "<html>rendered</html>"
+        out["elsewhere.txt"] = "not part of the blueprint"
+        return [StepResult("blueprint-diagrams", code, "")]
+
+    monkeypatch.setattr(export_api, "run_pipeline", run)
+    job = client.post(f"/v1/projects/{project(client)}/export").json()["id"]
+    assert finished(client, job)["status"] == ("passed" if code == 0 else "failed")
+    download = client.get(f"/v1/exports/{job}/download")
+    if code:
+        assert download.status_code != 200
+        return
+    names = zipfile.ZipFile(io.BytesIO(download.content)).namelist()
+    assert "blueprint/diagrams/architecture.html" in names
+    assert "blueprint/README.md" in names and "elsewhere.txt" not in names
 
 
 def test_an_unknown_cloud_is_refused(client: TestClient) -> None:

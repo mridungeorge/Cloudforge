@@ -102,9 +102,14 @@ def golden() -> None:
         label = snapshot_name(cloud, path)
         ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
         files = build(cloud, ir, catalog)
-        results = run_pipeline(files, ROOT)
+        rendered: dict[str, str] = {}
+        results = run_pipeline(files, ROOT, rendered)
         log = ROOT / ".data" / "golden" / f"{label}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
+        for name, text in rendered.items():  # the blueprint diagrams, to look at
+            page = ROOT / ".data" / "golden" / label / name
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(text, encoding="utf-8")
         log.write_text(
             "".join(f"@@{r.name} {r.exit_code}\n{r.output}\n" for r in results), encoding="utf-8"
         )

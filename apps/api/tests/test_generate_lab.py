@@ -1,4 +1,4 @@
-"""Local lab bundle (brief section 15). Covers FR-15."""
+"""Local lab bundle (brief section 15). Covers FR-16."""
 
 import json
 import re

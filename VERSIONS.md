@@ -57,6 +57,8 @@ Not yet confirmed against the Models API: no credentials here.
 | amazon.aws / azure.azcollection / google.cloud | 12.1.0 / 4.3.0 / 1.16.0 | pinned in exported `requirements.yml`; not installed or exercised here |
 | Docker Compose (standalone) / kubeconform | 2.39.2 / 0.7.0 | in the sandbox, checked against the release checksums |
 | Kubernetes JSON schemas | v1.35.0 standalone-strict | yannh/kubernetes-json-schema at commit e62c03bd, nine kinds baked into the sandbox |
+| Node.js | 26.14.0 (LTS) | in the sandbox for Archify, checked against the release's SHASUMS256.txt; needs libatomic1 |
+| Archify | 3.3.4 | tt-a1i/archify release archive, SHA-256 9ac25e8c0ba117020df18227cdece47050c71cc63e1af3a11eaba4ec0f47ca87 (commit 0bca221f); four schemas copied into `packages/catalog/archify` |
 
 ## Research worker
 

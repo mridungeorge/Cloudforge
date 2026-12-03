@@ -164,7 +164,7 @@ def test_another_persons_project_does_not_exist() -> None:
 
 
 def test_roles(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(export_api, "run_pipeline", lambda f, r: [StepResult("fmt", 0, "")])
+    monkeypatch.setattr(export_api, "run_pipeline", lambda f, r, o=None: [StepResult("fmt", 0, "")])
     owner, editor, viewer = (person(f"{n}@example.com") for n in ("own", "ed", "view"))
     pid = project(owner)
     assert add(owner, pid, "ed@example.com", "editor").status_code == 200
@@ -181,7 +181,7 @@ def test_roles(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_an_export_belongs_to_its_project(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(export_api, "run_pipeline", lambda f, r: [StepResult("fmt", 0, "")])
+    monkeypatch.setattr(export_api, "run_pipeline", lambda f, r, o=None: [StepResult("fmt", 0, "")])
     owner, stranger = person("a@example.com"), person("b@example.com")
     ir = json.loads((Path(__file__).parent / "golden" / "serverless_api.json").read_text("utf-8"))
     pid = owner.post("/v1/projects", json={"name": "p", "ir": ir}).json()["id"]

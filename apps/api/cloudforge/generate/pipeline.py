@@ -56,13 +56,21 @@ def parse_steps(log: str) -> list[StepResult]:
     return steps
 
 
-def run_pipeline(files: Mapping[str, str], root: Path) -> list[StepResult]:
-    """``root`` is the repository root, which holds the pipeline script and the policies."""
+def run_pipeline(
+    files: Mapping[str, str], root: Path, outputs: dict[str, str] | None = None
+) -> list[StepResult]:
+    """``root`` is the repository root, which holds the pipeline script and the policies.
+
+    With ``outputs``, the job also gets an empty writable /out folder of its own, and the text
+    files the steps leave there (the rendered blueprint diagrams) are put into ``outputs``.
+    """
     container = f"cloudforge-job-{uuid.uuid4().hex[:12]}"
     with tempfile.TemporaryDirectory(prefix="cloudforge-") as folder:
-        work = Path(folder)
+        work = Path(folder) / "work"
+        work.mkdir()
         write_files(files, work)
         work.chmod(0o755)  # the sandbox user must be able to read it
+        out = Path(folder) / "out"
         mounts = {
             work: "/work",
             root / "sandbox" / "pipeline.sh": "/pipeline.sh",
@@ -76,6 +84,10 @@ def run_pipeline(files: Mapping[str, str], root: Path) -> list[StepResult]:
         ]  # fmt: skip
         for source, destination in mounts.items():
             command += ["-v", f"{source}:{destination}:ro"]
+        if outputs is not None:
+            out.mkdir()
+            out.chmod(0o777)  # written by the sandbox user, read back here
+            command += ["-v", f"{out}:/out:rw"]
         command += [IMAGE, "bash", "/pipeline.sh"]
         try:
             done = subprocess.run(
@@ -90,6 +102,10 @@ def run_pipeline(files: Mapping[str, str], root: Path) -> list[StepResult]:
         except subprocess.TimeoutExpired as error:
             subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
             raise SandboxError(f"validation took longer than {TIMEOUT_SECONDS}s") from error
+        if outputs is not None:
+            for path in sorted(out.rglob("*")):
+                if path.is_file() and not path.is_symlink():
+                    outputs[path.relative_to(out).as_posix()] = path.read_text("utf-8")
     steps = parse_steps(done.stdout)
     if not steps:
         raise SandboxError(done.stderr.strip() or "the sandbox produced no results")

@@ -1,4 +1,4 @@
-"""Research worker (brief section 16). Covers FR-16 and the Phase 10 done-when check."""
+"""Research worker (brief section 16). Covers FR-18 and the Phase 10 done-when check."""
 
 import asyncio
 import hashlib

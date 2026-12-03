@@ -75,5 +75,29 @@ if [ -d /work/lab ]; then
     -kubernetes-version 1.35.0 k8s
   step lab-shell lab bash -n lab.sh
 fi
+# Blueprint diagrams: a diagram that fails Archify's checks fails the export. Rendered pages go to
+# /out when the caller mounts one, and only leave if every step passes.
+if [ -d /work/blueprint/diagrams ]; then
+  # Archify publishes through a journal and locks, which need a local filesystem: it delivers to
+  # tmpfs, and only the finished pages are copied out.
+  diagrams() {
+    local out=/tmp/blueprint failed=0 source mode page
+    rm -rf "$out" && mkdir -p "$out"
+    for source in /work/blueprint/diagrams/*.json; do
+      mode=$(basename "$source" .json); mode=${mode%%-*}
+      page="$out/$(basename "$source" .json).html"
+      if ! node /opt/archify/bin/archify.mjs validate "$mode" "$source" --json > /tmp/archify.log 2>&1 \
+        || ! node /opt/archify/bin/archify.mjs deliver "$mode" "$source" "$page" --json \
+             --no-update-notice > /tmp/archify.log 2>&1; then
+        echo "$(basename "$source"):"; tail -c 2000 /tmp/archify.log; failed=1
+      fi
+    done
+    if [ "$failed" = 0 ] && [ -d /out ] && [ -w /out ]; then
+      mkdir -p /out/blueprint/diagrams && cp "$out"/*.html /out/blueprint/diagrams/
+    fi
+    return $failed
+  }
+  step blueprint-diagrams diagrams
+fi
 step test tf_run terraform test
 step secrets gitleaks dir /work --no-banner --no-color --exit-code 1 --redact

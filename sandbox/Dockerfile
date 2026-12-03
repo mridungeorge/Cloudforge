@@ -115,12 +115,31 @@ RUN set -eu; mkdir -p /tmp/dl /opt/k8s-schemas /usr/local/lib/docker/cli-plugins
       curl -fsSL -o $d/$s.json $u/$s.json; done; \
     rm -rf /tmp/dl
 
+# Blueprint diagrams: Archify renders the JSON the converters write. It has no npm dependencies.
+# The Node checksum comes from the release's SHASUMS256.txt; Archify publishes no checksum file,
+# so its release archive is pinned by the SHA-256 recorded in VERSIONS.md.
+ARG NODE=26.14.0
+ARG NODE_SHA256=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1
+ARG ARCHIFY=3.3.4
+ARG ARCHIFY_SHA256=9ac25e8c0ba117020df18227cdece47050c71cc63e1af3a11eaba4ec0f47ca87
+RUN set -eu; apt-get update; apt-get install -y --no-install-recommends xz-utils libatomic1; \
+    rm -rf /var/lib/apt/lists/*; mkdir -p /tmp/dl /opt/node; cd /tmp/dl; \
+    f=node-v${NODE}-linux-x64.tar.xz; curl -fsSLO https://nodejs.org/dist/v${NODE}/$f; \
+    echo "${NODE_SHA256}  $f" | sha256sum -c -; \
+    tar -xJf $f -C /opt/node --strip-components=1; ln -s /opt/node/bin/node /usr/local/bin/node; \
+    curl -fsSL -o archify.tar.gz https://github.com/tt-a1i/archify/archive/refs/tags/v${ARCHIFY}.tar.gz; \
+    echo "${ARCHIFY_SHA256}  archify.tar.gz" | sha256sum -c -; \
+    mkdir -p /opt/archify-src; tar -xzf archify.tar.gz -C /opt/archify-src --strip-components=1; \
+    mv /opt/archify-src/archify /opt/archify; rm -rf /opt/archify-src /tmp/dl; \
+    ARCHIFY_UPDATE_CHECK_DISABLED=1 node /opt/archify/bin/archify.mjs examples > /dev/null
+
 RUN useradd --uid 10001 --no-create-home sandbox
 ENV TFLINT_PLUGIN_DIR=/opt/tflint \
     HOME=/tmp \
     CHECKPOINT_DISABLE=1 \
     CHECKOV_RUN_IN_DOCKER=1 \
     BC_SKIP_MAPPING=TRUE \
-    ANSIBLE_COLLECTIONS_PATH=/opt/ansible/collections
+    ANSIBLE_COLLECTIONS_PATH=/opt/ansible/collections \
+    ARCHIFY_UPDATE_CHECK_DISABLED=1
 USER sandbox
 WORKDIR /work

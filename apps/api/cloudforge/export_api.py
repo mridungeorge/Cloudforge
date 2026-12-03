@@ -62,12 +62,15 @@ _lock = threading.Lock()
 def _run(job: _Job) -> None:
     status = job.status
     try:
-        results = run_pipeline(job.files, ROOT)
+        rendered: dict[str, str] = {}
+        results = run_pipeline(job.files, ROOT, rendered)
         status.steps = [
             Step(name=r.name, passed=r.passed, output="" if r.passed else r.output[-4000:])
             for r in results
         ]
         passed = bool(results) and all(r.passed for r in results)
+        if passed:  # the rendered blueprint diagrams join the files that passed
+            job.files |= {k: v for k, v in rendered.items() if k.startswith("blueprint/")}
         status.status = "passed" if passed else "failed"
     except SandboxError as error:
         status.status, status.message = "failed", str(error)

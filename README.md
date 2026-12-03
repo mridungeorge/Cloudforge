@@ -50,6 +50,15 @@ money), otherwise an offline replay that tests the harness and says nothing abou
 | `supabase-start`, `supabase-stop`, `supabase-test`, `dev-supabase` | Local Supabase (see Database and sign-in) |
 | `lab-test` | Run each golden design's lab on kind: probe, zone drain, probe (see Local lab) |
 
+## Blueprint
+
+Every exported bundle has a `blueprint/` folder: `README.md` and `index.html` with ten sections
+(context, diagrams, components, decisions, review, cost, availability, security, runbook, bundle),
+built from the design and the engines. The diagrams are Archify JSON in `blueprint/diagrams/`;
+the sandbox validates and renders each one, and a diagram that fails blocks the export like a
+failed Terraform check. The rendered pages are added to the zip only after every step passed.
+For a PDF, open `index.html` and print it.
+
 ## Local lab
 
 Every exported bundle has a `lab/` folder that runs the design on the user's machine with

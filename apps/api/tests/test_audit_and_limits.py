@@ -51,7 +51,7 @@ def export(client: TestClient, project_id: str) -> str:
     raise AssertionError("the job did not finish")
 
 
-def passing(files: dict[str, str], root: Any) -> list[StepResult]:
+def passing(files: dict[str, str], root: Any, out: Any = None) -> list[StepResult]:
     return [StepResult("fmt", 0, "")]
 
 

@@ -1,6 +1,7 @@
-"""The whole project for one cloud: Terraform, Ansible when there are virtual machines, and the
-local lab."""
+"""The whole project for one cloud: Terraform, Ansible when there are virtual machines, the local
+lab, and the blueprint that documents them."""
 
+from cloudforge.blueprint import bundle as blueprint
 from cloudforge.catalog.loader import Catalog
 from cloudforge.generate import ansible, aws, azure, gcp, lab
 from cloudforge.ir.models import ArchitectureIR
@@ -11,4 +12,5 @@ CLOUDS = tuple(TERRAFORM)
 
 def build(cloud: str, ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files = TERRAFORM[cloud](ir, catalog) | ansible.generate(ir, catalog, cloud)
-    return files | lab.generate(ir, catalog)
+    files |= lab.generate(ir, catalog)
+    return files | blueprint.generate(ir, catalog, cloud, list(files))
