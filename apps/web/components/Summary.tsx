@@ -24,8 +24,19 @@ export interface Finding {
   controls?: { framework: string; control: string; title: string }[];
 }
 
+export interface Converted {
+  currency: string;
+  rate: string;
+  rate_date: string;
+  source: string;
+  source_url: string;
+  stale: boolean;
+  totals: { on_demand: string; reserved_1y: string; reserved_3y: string };
+}
+
 export interface Evaluation {
   cost: {
+    fx?: Converted | null;
     currency: string;
     label: string;
     complete: boolean;
@@ -130,6 +141,7 @@ export function Summary({
             ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`
             : "No prices for this region"}
         </button>
+        {cost?.fx && <Rate fx={cost.fx} />}
         {cost && (
           <span
             className={cost.prices_stale ? "font-medium text-red-700" : "text-slate-500"}
@@ -200,5 +212,18 @@ export function Summary({
         </ul>
       )}
     </div>
+  );
+}
+
+/** The total in a display currency, never without the date and source of its rate. */
+export function Rate({ fx }: { fx: Converted }) {
+  return (
+    <span className={fx.stale ? "text-red-700" : "text-slate-500"} data-testid="converted">
+      about {fx.currency} {fx.totals.on_demand} at {fx.rate},{" "}
+      <a className="underline" href={fx.source_url} rel="noreferrer" title={fx.source}>
+        rate of {fx.rate_date}
+      </a>
+      {fx.stale && " · out of date"}
+    </span>
   );
 }

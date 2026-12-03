@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -16,6 +16,8 @@ from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 from cloudforge.pricing.derive import context
 from cloudforge.pricing.formula import evaluate
 from cloudforge.pricing.freshness import is_stale, oldest
+from cloudforge.pricing.fx import convert, load_fx
+from cloudforge.pricing.fx import is_stale as is_stale_rate
 from cloudforge.pricing.models import PriceBook, PriceSku
 
 LABEL = "list-price estimate, excluding tax, support plans and negotiated discounts"
@@ -50,6 +52,20 @@ class Totals(BaseModel):
     reserved_3y: Decimal
 
 
+class Converted(BaseModel):
+    """The same totals in a display currency, with the rate that made them."""
+
+    currency: str
+    rate: Decimal
+    rate_date: date
+    source: str
+    source_url: str
+    stale: bool
+    totals: Totals
+    low: Totals | None = None
+    high: Totals | None = None
+
+
 class Estimate(BaseModel):
     cloud: str
     region: str
@@ -67,7 +83,7 @@ class Estimate(BaseModel):
     low: Totals | None = None
     high: Totals | None = None
     # A display currency is only shown with a dated rate from a named source.
-    fx: dict[str, str] | None = None
+    fx: Converted | None = None
 
 
 @dataclass
@@ -292,6 +308,28 @@ def _totals(lines: list[Line]) -> Totals:
     )
 
 
+def _converted(result: Estimate, catalog: Catalog) -> Converted | None:
+    rates = load_fx(catalog.root)
+    if rates is None or "AUD" not in rates.rates:
+        return None
+    rate = rates.rates["AUD"]
+
+    def totals(found: Totals) -> Totals:
+        return Totals(**{key: convert(value, rate) for key, value in found})
+
+    return Converted(
+        currency="AUD",
+        rate=rate,
+        rate_date=rates.rate_date,
+        source=rates.source,
+        source_url=rates.source_url,
+        stale=is_stale_rate(rates),
+        totals=totals(result.totals),
+        low=totals(result.low) if result.low else None,
+        high=totals(result.high) if result.high else None,
+    )
+
+
 def estimate(
     ir: ArchitectureIR, catalog: Catalog, book: PriceBook, with_range: bool = True
 ) -> Estimate:
@@ -312,4 +350,5 @@ def estimate(
     if with_range:
         result.low = _totals(_price(_collect(ir, catalog, book, Decimal("0.5"))))
         result.high = _totals(_price(_collect(ir, catalog, book, Decimal(2))))
+        result.fx = _converted(result, catalog)
     return result

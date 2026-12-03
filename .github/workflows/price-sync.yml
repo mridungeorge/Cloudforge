@@ -34,9 +34,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: python apps/workers/price_sync.py
+      - run: python apps/workers/price_sync.py --fx
       - run: make test
       # Review and commit the new files; a price change is a catalog change.
       - uses: actions/upload-artifact@v4
         with:
           name: prices
-          path: packages/catalog/prices
+          path: |
+            packages/catalog/prices
+            packages/catalog/fx

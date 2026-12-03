@@ -245,6 +245,11 @@ python apps/workers/research_worker.py apply   # write approved SLA changes, the
 `--check` reports newer files and recipes that no longer match. Totals are list-price estimates in
 USD, excluding tax, support plans and negotiated discounts.
 
+`python apps/workers/price_sync.py --fx` fetches the European Central Bank's daily reference rates
+and writes `packages/catalog/fx/usd.json`. With that file present, totals are also shown in AUD with
+the rate, its date and its source; without it, only USD is shown. Use `--fx-file` for a downloaded
+copy of the rate file.
+
 ## Layout
 
 ```

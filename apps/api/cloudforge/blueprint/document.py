@@ -196,6 +196,12 @@ def _cost(cost: Estimate | None, cloud: str) -> Section:
         section.p(
             f"Range on demand: {_money(cost.low.on_demand)} to {_money(cost.high.on_demand)}."
         )
+    if fx := cost.fx:
+        section.p(f"In {fx.currency}: on demand {_money(fx.totals.on_demand)}, 1-year commitment "
+                  f"{_money(fx.totals.reserved_1y)}, 3-year commitment "
+                  f"{_money(fx.totals.reserved_3y)}. Rate {fx.rate} {fx.currency} per "
+                  f"{cost.currency}, dated {fx.rate_date}, {fx.source}: {fx.source_url}."
+                  + (" This rate is out of date." if fx.stale else ""))  # fmt: skip
     section.table(
         ["Item", "Service", "On demand", "Source"],
         [[line.label, line.service, _money(line.on_demand),

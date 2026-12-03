@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { CLOUD_NAMES, type Cloud, type Kind } from "@/lib/api";
 import type { CloudForgeIR } from "@/lib/ir";
-import type { Evaluation } from "./Summary";
+import { Rate, type Evaluation } from "./Summary";
 
 interface Comparison {
   clouds: Partial<Record<Cloud, Evaluation>>;
@@ -25,6 +25,11 @@ function Column({ result }: { result: Evaluation }) {
             {money(cost.totals.on_demand)}
             {!cost.complete && <span className="text-sm text-red-700"> (incomplete)</span>}
           </dd>
+          {cost.fx && (
+            <dd className="text-xs">
+              <Rate fx={cost.fx} />
+            </dd>
+          )}
           <dd className="text-xs">
             1 year reserved {money(cost.totals.reserved_1y)}, 3 years{" "}
             {money(cost.totals.reserved_3y)}
