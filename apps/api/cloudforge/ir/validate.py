@@ -7,6 +7,9 @@ from pydantic import BaseModel, ValidationError
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 
+# Administration ports that no public edge may reach (brief section 5 hard rules).
+ADMIN_PORTS = {22: "SSH", 3389: "RDP", 5985: "WinRM", 5986: "WinRM over TLS"}
+
 
 class Issue(BaseModel):
     code: str
@@ -122,6 +125,13 @@ def _edges(ir: ArchitectureIR, nodes: dict[str, Node], catalog: Catalog) -> list
         public = from_internet or edge.exposure == "public"
         if target_entry and public and not target_entry.accepts_public:
             add("public_edge_to_private_kind", f"{target.kind} is private only", edge.to)
+        if public and edge.port in ADMIN_PORTS:
+            add(
+                "public_admin_port",
+                f"port {edge.port} ({ADMIN_PORTS[edge.port]}) is never open to the internet; "
+                "use the cloud's session service (SSM Session Manager, Azure Bastion, IAP)",
+                edge.to,
+            )
         if source is None:
             continue
         source_entry = catalog.kinds.get(source.kind)

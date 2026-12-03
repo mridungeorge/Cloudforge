@@ -155,6 +155,15 @@ export class ApiError extends Error {
   }
 }
 
+export type LabRow = {
+  at: string;
+  version: number;
+  drill: string;
+  target: string;
+  result: "PASSED" | "FAILED";
+  measured: string;
+};
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
@@ -281,6 +290,16 @@ export const api = {
       branch,
       pull_request: pullRequest,
     }),
+  labEvidence: (projectId: string) =>
+    request<LabRow[]>("GET", `/v1/projects/${encodeURIComponent(projectId)}/lab-evidence`),
+  addLabEvidence: (projectId: string, text: string) =>
+    request<{ added: number; skipped: number; version: number }>(
+      "POST",
+      `/v1/projects/${encodeURIComponent(projectId)}/lab-evidence`,
+      { text },
+    ),
+  clearLabEvidence: (projectId: string) =>
+    request<void>("DELETE", `/v1/projects/${encodeURIComponent(projectId)}/lab-evidence`),
   mfaStatus: () => request<{ enabled: boolean }>("GET", "/v1/auth/mfa"),
   mfaEnroll: () => request<Enrolment>("POST", "/v1/auth/mfa/enroll"),
   mfaConfirm: (factorId: string, code: string) =>

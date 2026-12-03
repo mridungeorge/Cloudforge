@@ -401,6 +401,29 @@ class SupabaseStore:
         }
         self._send("POST", "/chat_messages", row, service=True)
 
+    # -- lab results pasted back as blueprint evidence
+
+    def add_lab_results(self, project_id: str, version: int, results: list[dict[str, Any]]) -> None:
+        self._require_project(project_id)
+        row = {"project_id": project_id, "version": version, "results": results}
+        self._send("POST", "/lab_evidence", row, service=True)
+
+    def lab_results(self, project_id: str) -> list[dict[str, Any]]:
+        self._require_project(project_id)
+        return list(
+            self._select(
+                "lab_evidence",
+                select="version,results,created_at",
+                project_id=f"eq.{project_id}",
+                order="seq",
+            )
+        )
+
+    def clear_lab_results(self, project_id: str) -> None:
+        self._require_project(project_id)
+        query = urllib.parse.urlencode({"project_id": f"eq.{project_id}"})
+        self._send("DELETE", f"/lab_evidence?{query}", None, service=True)
+
     def messages(self, project_id: str) -> list[dict[str, Any]]:
         self._require_project(project_id)
         rows = self._select(

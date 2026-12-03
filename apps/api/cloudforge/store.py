@@ -89,6 +89,13 @@ create table if not exists chat_messages (
   version_after integer,
   created_at text not null
 );
+create table if not exists lab_evidence (
+  id integer primary key autoincrement,
+  project_id text not null references projects (id) on delete cascade,
+  version integer not null,
+  results text not null,
+  created_at text not null
+);
 create table if not exists llm_calls (
   id integer primary key autoincrement,
   project_id text not null references projects (id) on delete cascade,
@@ -538,6 +545,32 @@ class Store:
                 (project_id,),
             )
             return [dict(r) for r in rows]
+
+    # -- lab results pasted back as blueprint evidence
+
+    def add_lab_results(self, project_id: str, version: int, results: list[dict[str, Any]]) -> None:
+        with self._db(write=True) as db:
+            self._project(db, project_id)
+            db.execute(
+                "insert into lab_evidence (project_id, version, results, created_at) "
+                "values (?, ?, ?, ?)",
+                (project_id, version, json.dumps(results), _now()),
+            )
+
+    def lab_results(self, project_id: str) -> list[dict[str, Any]]:
+        with self._db() as db:
+            self._project(db, project_id)
+            rows = db.execute(
+                "select version, results, created_at from lab_evidence "
+                "where project_id = ? order by id",
+                (project_id,),
+            )
+            return [dict(r) | {"results": json.loads(r["results"])} for r in rows]
+
+    def clear_lab_results(self, project_id: str) -> None:
+        with self._db(write=True) as db:
+            self._project(db, project_id)
+            db.execute("delete from lab_evidence where project_id = ?", (project_id,))
 
     def add_llm_call(self, project_id: str, call: dict[str, Any]) -> None:
         if unknown := set(call) - _CALL_COLUMNS:

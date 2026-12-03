@@ -905,6 +905,21 @@ export default function () {{
   const response = http.get(`${{__ENV.TARGET}}/`);
   check(response, {{ "status is 200": (r) => r.status === 200 }});
 }}
+
+// One line lab.sh records as evidence: p95 latency, error rate and whether the thresholds held.
+export function handleSummary(data) {{
+  const p95 = Math.round(data.metrics.http_req_duration.values["p(95)"]);
+  const errors = Math.round(data.metrics.http_req_failed.values.rate * 100);
+  const held = Object.values(data.metrics).every(
+    (m) => !m.thresholds || Object.values(m.thresholds).every((t) => t.ok),
+  );
+  const result = held ? "PASSED" : "FAILED";
+  return {{
+    stdout:
+      `p95 ${{p95}} ms, ${{errors}}% errors: ${{result}}\n` +
+      `cloudforge-load p95_ms=${{p95}} error_pct=${{errors}} result=${{result}}\n`,
+  }};
+}}
 """
 
 
@@ -977,11 +992,17 @@ The request path answers on http://127.0.0.1:{ENTRY_PORT}/probe. Ports listen on
 | `./lab.sh drill block-edge FROM TO` | Removes the network rule for one connection |
 | `./lab.sh backup-drill ID` | Backs up, loses and restores a table, timed against RPO and RTO |
 | `./lab.sh load` | k6 at {rate} requests a second for a minute |
+| `./lab.sh results` | Prints the results to paste into CloudForge |
 
 Each drill prints whether the request path survived and how long it took to recover. A drill
 passes when the path recovers within {_limits(lab)[0]} seconds (the design's RTO, at most five
 minutes).
 Component ids in commands use dashes in place of underscores.
+
+Every probe, drill and load test also adds one line to `lab-results.txt`. Run `./lab.sh results`
+and paste the lines into the project's Lab evidence panel in CloudForge: the next export adds them
+to the blueprint as lab evidence. The lines hold only the drill, its target, the result and the
+measured seconds; nothing else in the paste is kept.
 
 ## What stands in for what
 

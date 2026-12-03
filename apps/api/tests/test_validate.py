@@ -66,6 +66,8 @@ CASES: list[tuple[str, Callable[[Doc], object]]] = [
         lambda d: d["edges"].append(edge("internet", "db", "public")),
     ),
     ("internet_edge_not_public", lambda d: d["edges"][0].update(exposure="private")),
+    ("public_admin_port", lambda d: d["edges"][0].update(port=22)),
+    ("public_admin_port", lambda d: d["edges"][0].update(port=3389)),
     ("invalid_prop", lambda d: node(d, "web")["props"].update(colour="red")),
     ("invalid_prop", lambda d: node(d, "web")["props"].update(vcpu=0)),
     ("invalid_prop", lambda d: node(d, "web")["props"].update(vcpu="2")),

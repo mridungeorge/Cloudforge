@@ -49,3 +49,8 @@
     - Every blueprint has a PDF copy, blueprint/blueprint.pdf.
     - On Azure, Cosmos DB and storage accounts reached only from inside the network get a private endpoint, and their public endpoint is closed.
   action: Plan before applying an Azure bundle; private endpoints add a subnet and private DNS zones.
+- version: 0.19.0
+  notes:
+    - The lab records every probe, drill and load test in lab-results.txt; ./lab.sh results prints them.
+    - Pasted back into CloudForge, the results appear in the blueprint as lab evidence.
+  action: Run ./lab.sh results after your drills and paste the output into the project's Lab evidence panel.

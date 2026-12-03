@@ -15,6 +15,7 @@ from cloudforge.blueprint.archify import Diagram
 from cloudforge.catalog.loader import Catalog
 from cloudforge.engines_api import CLOUDS, price_book
 from cloudforge.ir.models import INTERNET, ArchitectureIR
+from cloudforge.lab_evidence import Evidence, describe
 from cloudforge.pricing.engine import Estimate
 from cloudforge.priorities import load_profiles
 from cloudforge.review.engine import Review, evaluate_design
@@ -299,8 +300,33 @@ def _bundle(files: list[str]) -> Section:
     return section
 
 
+def _evidence(evidence: Evidence) -> Section:
+    section = Section("11. Lab evidence")
+    section.p("Results from the local lab in this bundle, run on the owner's own machine and "
+              "pasted back into CloudForge. The lab shows wiring and failure behaviour; it says "
+              "nothing about cloud SLAs, IAM or cost. Each figure is the lab's own measurement, "
+              "identified by the time it was recorded.")  # fmt: skip
+    rows = [
+        [r.at, str(paste.version), r.drill, r.target, r.result, describe(r)]
+        for paste in evidence.pastes
+        for r in paste.results
+    ]
+    section.table(
+        ["Recorded (UTC)", "Design version", "Check", "Target", "Result", "Measured"], rows
+    )
+    if any(paste.version != evidence.version for paste in evidence.pastes):
+        section.p(f"Some results were recorded against an earlier design version than this one "
+                  f"(version {evidence.version}); run the lab again to confirm them.")  # fmt: skip
+    return section
+
+
 def build(
-    ir: ArchitectureIR, catalog: Catalog, cloud: str, diagrams: list[Diagram], files: list[str]
+    ir: ArchitectureIR,
+    catalog: Catalog,
+    cloud: str,
+    diagrams: list[Diagram],
+    files: list[str],
+    evidence: Evidence | None = None,
 ) -> list[Section]:
     if cloud in CLOUDS:
         book = price_book(ir, catalog, cloud)
@@ -322,7 +348,7 @@ def build(
         _security(ir, catalog),
         _runbook(ir, catalog),
         _bundle(files),
-    ]
+    ] + ([_evidence(evidence)] if evidence and evidence.pastes else [])
 
 
 def _cell(text: str) -> str:

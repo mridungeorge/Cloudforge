@@ -28,6 +28,7 @@ from cloudforge.generate.bundle import build
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
 from cloudforge.generate.stamp import STAMP, compare, load_upgrades, upgrade_notes
+from cloudforge.lab_evidence import Attached, Evidence
 from cloudforge.projects import StoreDep
 from cloudforge.store import NotFound
 
@@ -135,8 +136,10 @@ def start_export(
         if stops := priorities.blockers(found, catalog, ranking):
             listed = "; ".join(f"{f.title}: {f.detail}" for f in stops[:10])
             raise HTTPException(409, f"Your ranked priorities block this export. {listed}")
+    pastes = [Attached.model_validate(p) for p in store.lab_results(project_id)]
+    evidence = Evidence(version=project.version, pastes=pastes) if pastes else None
     try:
-        files = build(cloud, project.ir, catalog, narrator)
+        files = build(cloud, project.ir, catalog, narrator, evidence)
     except GenerationError as error:
         raise HTTPException(422, str(error)) from error
     with _lock:

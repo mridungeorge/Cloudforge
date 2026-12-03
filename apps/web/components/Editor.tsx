@@ -36,6 +36,7 @@ import {
 import { ChatPanel } from "./ChatPanel";
 import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
+import { LabEvidence } from "./LabEvidence";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
@@ -69,6 +70,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const [browsing, setBrowsing] = useState(false);
   const [assisting, setAssisting] = useState(false);
   const [simulating, setSimulating] = useState(false);
+  const [labbing, setLabbing] = useState(false);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
@@ -386,6 +388,9 @@ function Canvas({ projectId }: { projectId: string }) {
           >
             Simulate
           </button>
+          <button className="btn" aria-pressed={labbing} onClick={() => setLabbing(!labbing)}>
+            Lab evidence
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -451,6 +456,7 @@ function Canvas({ projectId }: { projectId: string }) {
           onClose={() => setBrowsing(false)}
         />
       )}
+      {labbing && <LabEvidence projectId={projectId} onClose={() => setLabbing(false)} />}
       {simulating && (
         <Simulate
           ir={state.ir}

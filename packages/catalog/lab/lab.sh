@@ -12,6 +12,7 @@
 #   ./lab.sh load                    k6 at the design's peak request rate for a minute
 #   ./lab.sh dashboard               Grafana on http://127.0.0.1:3000 (full profile)
 #   ./lab.sh down [kind|compose]     delete everything
+#   ./lab.sh results                 print the results to paste into CloudForge
 #
 # LAB_PROFILE=small leaves out Prometheus and Grafana.
 set -euo pipefail
@@ -24,6 +25,9 @@ ENTRY="http://127.0.0.1:${LAB_ENTRY_PORTS%% *}"
 K=(kubectl --context "kind-$LAB_NAME" -n "$LAB_NS")
 
 say() { printf '%s\n' "$*" >&2; }
+# One line per check in lab-results.txt, to paste into CloudForge as blueprint evidence.
+record() { printf 'cloudforge-lab 1 %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> lab-results.txt; }
+CHECK=""  # drill=NAME target=ID for the drill being measured
 need() { command -v "$1" >/dev/null || { say "needs $1 on the PATH"; exit 2; }; }
 password() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24; }
 
@@ -112,12 +116,15 @@ measure() {
   if [ "$failures" = 0 ]; then
     say "request path survived: no failed probes"
     say "drill: PASSED"
+    record "$CHECK result=PASSED outage_s=0 limit_s=$limit"
   elif [ "$streak" -ge 5 ]; then
     say "request path failed for $((last - first + 1))s ($failures failed probes), then recovered"
     say "drill: PASSED (recovered within ${limit}s)"
+    record "$CHECK result=PASSED outage_s=$((last - first + 1)) limit_s=$limit"
   else
     say "request path did not recover within ${limit}s"
     say "drill: FAILED"
+    record "$CHECK result=FAILED outage_s=$((now - first + 1)) limit_s=$limit"
     return 1
   fi
 }
@@ -146,6 +153,7 @@ drill() {
     drain-zone)
       [ -n "${2:-}" ] || { say "which zone? one of: $LAB_ZONES"; exit 2; }
       say "draining zone $2"
+      CHECK="drill=drain-zone target=$2"
       local result=0 nodes
       measure drain_zone "$2" || result=1
       nodes=$(kubectl --context "kind-$LAB_NAME" get nodes -l "topology.kubernetes.io/zone=$2" -o name)
@@ -156,17 +164,25 @@ drill() {
       local pod
       pod=$("${K[@]}" get pods -l "cloudforge.dev/node=$2" -o name | head -n 1)
       say "deleting $pod"
+      CHECK="drill=kill-instance target=$2"
       measure "${K[@]}" delete "$pod" --grace-period=0 --force --wait=false ;;
     stop-db)
       local pod
       pod=$(primary_of "$2") || { say "no primary found for $2"; return 1; }
       say "deleting the primary $pod"
+      CHECK="drill=stop-db target=$2"
       measure "${K[@]}" delete "$pod" --grace-period=0 --force --wait=false ;;
     block-edge)
       say "removing the network rule for $2 -> $3; the path is expected to fail"
       "${K[@]}" delete networkpolicy "edge-$2-$3" >/dev/null
       sleep 3
-      probe_all kind || true
+      if probe_all kind; then
+        say "block-edge: FAILED (the path still answered)"
+        record "drill=block-edge target=$2.$3 result=FAILED"
+      else
+        say "block-edge: PASSED (the rule is what allows the path)"
+        record "drill=block-edge target=$2.$3 result=PASSED"
+      fi
       say "restoring the rule"
       "${K[@]}" apply -f k8s/lab.yaml >/dev/null ;;
     *) say "drills: drain-zone ZONE | kill-instance ID | stop-db ID | block-edge FROM TO"; exit 2 ;;
@@ -174,7 +190,7 @@ drill() {
 }
 
 backup_drill() {
-  local pod backup failed restored lost
+  local pod backup failed restored lost result
   pod=$(primary_of "$1") || { say "no primary found for $1"; return 1; }
   sql() { "${K[@]}" exec "$pod" -- sh -c "PGPASSWORD=\$POSTGRES_PASSWORD psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -qtAc \"$1\""; }
   sql "create table if not exists drill (n serial, at timestamptz default now())"
@@ -191,16 +207,26 @@ backup_drill() {
   say "the backup was $((failed - backup))s old at the failure ($lost rows lost) against an RPO of ${LAB_RPO_SECONDS}s"
   if [ $((restored - failed)) -le "$LAB_RTO_SECONDS" ] && [ $((failed - backup)) -le "$LAB_RPO_SECONDS" ]; then
     say "backup drill: PASSED"
+    result=PASSED
   else
     say "backup drill: FAILED"
-    return 1
+    result=FAILED
   fi
+  record "drill=backup target=$1 result=$result restore_s=$((restored - failed))" \
+    "backup_age_s=$((failed - backup)) rto_s=$LAB_RTO_SECONDS rpo_s=$LAB_RPO_SECONDS"
+  [ "$result" = PASSED ]
 }
 
 load() {
   say "k6 at ${LAB_PEAK_RPS} requests a second for one minute"
-  docker run --rm -i --network kind -e TARGET="http://$LAB_NAME-control-plane:${LAB_NODE_PORT}" \
-    "$LAB_K6_IMAGE" run - < load.js
+  local out summary
+  out=$(docker run --rm -i --network kind -e TARGET="http://$LAB_NAME-control-plane:${LAB_NODE_PORT}" \
+    "$LAB_K6_IMAGE" run - < load.js) || true
+  printf '%s\n' "$out"
+  summary=$(printf '%s\n' "$out" | sed -n 's/^cloudforge-load //p')
+  [ -n "$summary" ] || { say "k6 gave no summary"; return 1; }
+  record "drill=load target=all $summary"
+  case "$summary" in *result=PASSED*) ;; *) return 1 ;; esac
 }
 
 case "${1:-}" in
@@ -210,7 +236,12 @@ case "${1:-}" in
     # Network rules for new pods take a few seconds to apply after the pods report ready.
     for _ in $(seq 30); do [ "$(probe_entry)" = 200 ] && break; sleep 3; done
     probe_all "${2:-kind}" ;;
-  probe) probe_all "${2:-kind}" ;;
+  probe)
+    if probe_all "${2:-kind}"; then record "drill=probe target=all result=PASSED"
+    else record "drill=probe target=all result=FAILED"; exit 1; fi ;;
+  results)
+    [ -f lab-results.txt ] || { say "no results yet: run a probe or a drill"; exit 1; }
+    cat lab-results.txt ;;
   drill) shift; drill "$@" ;;
   backup-drill) backup_drill "${2:?which database}" ;;
   load) load ;;

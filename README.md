@@ -118,6 +118,9 @@ CloudForge's servers never run it. In short:
 - `lab.sh` runs the drills: `drain-zone`, `kill-instance`, `stop-db`, `block-edge`,
   `backup-drill`, and `load` (k6 at the design's peak rate).
 - Passwords are made at `lab.sh up` and kept in the bundle's `.env`; none are in the bundle.
+- Every probe, drill and load test adds a line to `lab-results.txt`. `./lab.sh results` prints
+  them; paste them into the editor's Lab evidence panel and the next export adds a Lab evidence
+  section to the blueprint. Only well-formed lines about the design are kept.
 
 `make lab-test` needs Docker, [kind](https://kind.sigs.k8s.io/), kubectl and bash (Git Bash on
 Windows). It runs one design at a time with `LAB_PROFILE=small` and takes about ten minutes.
@@ -143,6 +146,7 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image); `narrate=true` adds written section introductions |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
+| `GET, POST, DELETE /v1/projects/{id}/lab-evidence` | Lab results pasted back for the blueprint |
 | `POST /v1/projects/{id}/bundle/diff` | Upgrade notes and changed files since an earlier bundle's `cloudforge.json` |
 | `POST /v1/projects/{id}/priorities/preview`, `apply` | What a priority ranking would change, then accept it |
 | `GET /v1/library` | The principles library |

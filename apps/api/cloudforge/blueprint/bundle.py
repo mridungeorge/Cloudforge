@@ -10,6 +10,7 @@ from collections.abc import Callable
 from cloudforge.blueprint import archify, document, pdf
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR
+from cloudforge.lab_evidence import Evidence
 
 FOLDER = "blueprint"
 AI_NOTE = "Overview written by the assistant from the facts in this section:"
@@ -23,9 +24,10 @@ def generate(
     cloud: str,
     files: list[str],
     narrator: Narrator | None = None,
+    evidence: Evidence | None = None,
 ) -> dict[str, str]:
     diagrams = archify.diagrams(ir, catalog, cloud)
-    sections = document.build(ir, catalog, cloud, diagrams, sorted(files))
+    sections = document.build(ir, catalog, cloud, diagrams, sorted(files), evidence)
     if narrator:
         prose = narrator(sections)
         for section in sections:

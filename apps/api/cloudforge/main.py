@@ -16,6 +16,7 @@ from cloudforge import (
     engines_api,
     export_api,
     github_api,
+    lab_api,
     library_api,
     priorities_api,
     privacy_api,
@@ -86,6 +87,7 @@ app.include_router(assist_api.router)
 app.include_router(privacy_api.router)
 app.include_router(account_api.router)
 app.include_router(github_api.router)
+app.include_router(lab_api.router)
 __all__ = ["app", "get_store"]
 
 
