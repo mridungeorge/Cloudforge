@@ -1,5 +1,6 @@
 """The only code that calls a model. Settings come from config/llm.yaml, never from callers."""
 
+import json
 import os
 import time
 from collections.abc import Callable
@@ -181,6 +182,65 @@ class LLMClient:
             first_token_ms=first,
             total_ms=int((time.monotonic() - started) * 1000),
         )
+
+    def structured(
+        self,
+        task: TaskName,
+        *,
+        system: list[dict[str, Any]],
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any],
+    ) -> tuple[dict[str, Any], Turn]:
+        """One call whose reply must match ``schema``. For tasks with a schema and no tools."""
+        settings = self.config.tasks[task]
+        if settings.output_schema is None or settings.tool_set not in (None, "none"):
+            raise ValueError(f"{task} is not a structured task with no tools")
+        request: dict[str, Any] = {
+            "model": settings.model,
+            "max_tokens": settings.max_tokens,
+            "system": system,
+            "messages": messages,
+            "output_config": {"format": {"type": "json_schema", "schema": schema}},
+        }
+        if settings.effort:
+            request["output_config"]["effort"] = settings.effort
+        started = time.monotonic()
+        try:
+            message = self.client.messages.create(**request)
+        except anthropic.APIError as error:
+            raise _translate(error) from error
+        except TypeError as error:
+            if "authentication" not in str(error):
+                raise
+            raise LLMError("auth", "no Anthropic credentials are configured") from error
+        usage = message.usage
+        cost = self.cost(message.model, usage)
+        if message.stop_reason == "refusal":
+            raise LLMError("refusal", "the model declined this request", cost)
+        if message.stop_reason == "max_tokens":
+            raise LLMError("max_tokens", "the reply was cut off at the token limit", cost)
+        body = next((b.text for b in message.content if getattr(b, "type", "") == "text"), "")
+        try:
+            data = json.loads(body)
+        except json.JSONDecodeError as error:
+            raise LLMError("bad_request", "the reply was not valid JSON", cost) from error
+        if not isinstance(data, dict):
+            raise LLMError("bad_request", "the reply was not a JSON object", cost)
+        total = int((time.monotonic() - started) * 1000)
+        turn = Turn(
+            content=list(message.content),
+            stop_reason=message.stop_reason,
+            model=message.model,
+            used_fallback=False,
+            input_tokens=usage.input_tokens or 0,
+            output_tokens=usage.output_tokens or 0,
+            cache_read_tokens=usage.cache_read_input_tokens or 0,
+            cache_write_tokens=usage.cache_creation_input_tokens or 0,
+            cost_usd=cost,
+            first_token_ms=None,
+            total_ms=total,
+        )
+        return data, turn
 
 
 def _overloaded(error: anthropic.APIError) -> bool:

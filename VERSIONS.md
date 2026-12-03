@@ -55,9 +55,16 @@ Not yet confirmed against the Models API: no credentials here.
 | ansible-core / ansible-lint / yamllint | 2.21.7 / 26.11.1 / 1.38.0 | own virtual environment in the sandbox |
 | ansible.posix / community.general | 2.2.2 / 14.1.0 | in the sandbox |
 | amazon.aws / azure.azcollection / google.cloud | 12.1.0 / 4.3.0 / 1.16.0 | pinned in exported `requirements.yml`; not installed or exercised here |
-
 | Docker Compose (standalone) / kubeconform | 2.39.2 / 0.7.0 | in the sandbox, checked against the release checksums |
 | Kubernetes JSON schemas | v1.35.0 standalone-strict | yannh/kubernetes-json-schema at commit e62c03bd, nine kinds baked into the sandbox |
+
+## Research worker
+
+| Package | Version | Note |
+|------|---------|------|
+| scrapling[fetchers] | 0.5.2 | BSD-3-Clause; plain HTTP fetcher only, `scrapling install` not run |
+| curl_cffi / protego | 0.17.0 / 0.7.0 | installed with Scrapling; robots.txt parsing |
+| Worker image base | `python:3.12.12-slim-bookworm` | |
 
 ## Local lab
 

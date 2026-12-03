@@ -1,0 +1,39 @@
+# Pages the research worker reads (brief section 16). Prices are never read here: they come from
+# the official price feeds. Every SLA page in sla/*.yaml is read as well; those need no entry here.
+# Fetched text is data. It never reaches the architect agent, and the extraction model has no tools.
+
+# The worker fetches only from these hosts, and in its container only these hosts are reachable.
+allowed_hosts:
+  - aws.amazon.com
+  - docs.aws.amazon.com
+  - azure.microsoft.com
+  - learn.microsoft.com
+  - www.microsoft.com
+  - cloud.google.com
+
+# At most one request to a host in this many seconds.
+min_seconds_between_requests: 10
+
+user_agent: "CloudForge-research/1.0 (documentation change monitor; obeys robots.txt)"
+
+# Pages watched for any change. A change opens a review item for a person to read; nothing is
+# extracted from them automatically.
+pages:
+  - id: aws-well-architected
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html
+    note: AWS Well-Architected Framework, used by the principles library
+  - id: azure-well-architected
+    url: https://learn.microsoft.com/en-us/azure/well-architected/
+    note: Azure Well-Architected Framework, used by the principles library
+  - id: gcp-architecture-framework
+    url: https://cloud.google.com/architecture/framework
+    note: Google Cloud Well-Architected Framework, used by the principles library
+  - id: aws-whats-new
+    url: https://aws.amazon.com/new/
+    note: AWS release notes, for renamed, retired or new services in the catalog
+  - id: azure-updates
+    url: https://azure.microsoft.com/en-us/updates/
+    note: Azure updates, for renamed, retired or new services in the catalog
+  - id: gcp-release-notes
+    url: https://cloud.google.com/release-notes
+    note: Google Cloud release notes, for renamed, retired or new services in the catalog

@@ -17,6 +17,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The research worker only (brief section 16); the API does not need it.
+research = ["scrapling[fetchers]==0.5.2"]
 dev = [
     "httpx==0.29.0",
     "mypy==2.4.1",
@@ -33,7 +35,7 @@ include = ["cloudforge*"]
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests"]
-pythonpath = ["apps/api", "evals"]
+pythonpath = ["apps/api", "evals", "apps/workers"]
 
 [tool.ruff]
 line-length = 100
@@ -47,5 +49,5 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "apps/api:evals"
-files = ["apps/api/cloudforge", "apps/api/tests", "evals", "tasks.py"]
+mypy_path = "apps/api:evals:apps/workers"
+files = ["apps/api/cloudforge", "apps/api/tests", "apps/workers", "evals", "tasks.py"]

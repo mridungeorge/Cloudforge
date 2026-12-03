@@ -10,7 +10,7 @@ The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[dev,research]"   # research: the worker's fetch library
 pre-commit install
 ```
 
@@ -129,6 +129,30 @@ a network you do not trust.
 3. Run the **Database deploy** workflow with *apply* unticked, read the list of migrations, then
    run it again ticked. It copies the schema only, not local data or accounts.
 4. Give the deployed API the project's URL, anon key and service role key.
+
+## Research worker
+
+Reads provider pages and proposes changes; it never writes a price or SLA figure by itself.
+
+```bash
+python apps/workers/research_worker.py run     # fetch, compare, open review items
+python apps/workers/research_worker.py list    # what is waiting
+python apps/workers/research_worker.py apply   # write approved SLA changes, then bump the catalog
+```
+
+- It reads every SLA page cited in `packages/catalog/sla/`, plus the pages in
+  `packages/catalog/research/sources.yaml`. Prices are never scraped.
+- It fetches with Scrapling's plain HTTP fetcher from the allowed hosts only, obeys robots.txt,
+  waits 10 s between requests to a host, says who it is, and never uses the browser or stealth
+  fetchers. A page that blocks it becomes an "unreachable" item for a person to check.
+- A changed SLA page goes to the `research_extract` model, which only picks the line that states
+  each figure. The code reads the figure from that line, and the line must be on the page. The
+  page text is data in the user message; the model has no tools.
+- Reviewers named in `CLOUDFORGE_REVIEWERS` (emails, comma-separated) approve or reject items at
+  `/v1/research/reviews`, or with `research_worker.py decide`. The queue is
+  `CLOUDFORGE_RESEARCH_DB` (default `.data/research.db`).
+- `docker compose -f apps/workers/research.compose.yaml up --build` runs it in a container with no
+  route out except a proxy that only opens HTTPS tunnels to the allowed hosts.
 
 ## Prices
 

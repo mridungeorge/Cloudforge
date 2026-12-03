@@ -58,8 +58,18 @@ class FakeAnthropic:
     def __init__(self, *replies: Any) -> None:
         self.replies = list(replies)
         self.requests: list[dict[str, Any]] = []
-        self.messages = SimpleNamespace(stream=self._stream)
+        self.messages = SimpleNamespace(stream=self._stream, create=self._create)
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
+
+    def _create(self, **request: Any) -> SimpleNamespace:
+        self.requests.append({**request, "messages": list(request["messages"])})
+        if not self.replies:
+            raise AssertionError("the fake model has no more replies")
+        item = self.replies.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        message: SimpleNamespace = item
+        return message
 
     def _stream(self, **request: Any) -> _Stream:
         # Copy the history: the caller keeps appending to the same list.

@@ -1,0 +1,16 @@
+# Research worker and its egress proxy (brief section 16). Build from the repository root:
+#   docker build -f apps/workers/Dockerfile.research -t cloudforge-research .
+# Only Scrapling's plain HTTP fetcher is used. `scrapling install` is not run, so no browsers.
+FROM python:3.12.12-slim-bookworm
+WORKDIR /app
+COPY pyproject.toml ./
+COPY apps/api apps/api
+RUN pip install --no-cache-dir ".[research]"
+COPY apps/workers apps/workers
+COPY packages/catalog packages/catalog
+COPY config config
+COPY prompts prompts
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN useradd --uid 10001 --no-create-home worker
+USER 10001
+CMD ["python", "apps/workers/research_worker.py", "run"]

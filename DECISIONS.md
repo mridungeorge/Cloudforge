@@ -113,6 +113,14 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 99 | The sandbox runs kubeconform with strict offline schemas instead of `kubectl apply --dry-run=client` | Departs from brief section 15: client dry-run still asks a cluster for resource types, and the sandbox has no network or cluster. kubeconform checks the same schemas. |
 | 100 | kind loads only the locally built stub image; nodes pull the pinned public images | kind cannot load multi-platform images from Docker's containerd image store. |
 | 101 | The optional cloud emulators (LocalStack, Azurite, Google's emulators) and pasting lab results back as blueprint evidence are not built yet | Evidence needs the blueprint export (Phase 8, not built). Emulator coverage and licence terms have to be checked when they are added. |
+| 102 | Research: the model only chooses the quote; code reads the figure from it (one percentage for stated figures, the "less than" value for credit tables) and the quote must be on the page | CLAUDE.md: the model never produces SLA figures. A wrong pick becomes a review item a person rejects. |
+| 103 | Research: Scrapling's `fetchers` extra is installed because its plain `Fetcher` imports Patchright, but `scrapling install` is never run and the code never imports the browser or stealth fetchers; a test checks that | Brief section 16. No browsers are downloaded. Impersonation and generated browser headers are turned off. |
+| 104 | Research: robots.txt is read with Protego per host; a host whose robots.txt cannot be read counts as blocked | The worker fetches a fixed list of pages, not a crawl, so Scrapling's spider is not used. Failing closed keeps it polite. |
+| 105 | Research: the review queue is a SQLite file shared by the worker and the API, separate from project data | Reviews are global, not per project, and the worker runs outside the API. Move it to Supabase when the worker runs on a server. |
+| 106 | Research: approval records a decision; `research_worker.py apply` writes approved SLA figures, each line keeping the review id, and refuses if the file changed since the item opened | The catalog is versioned with golden tests, so a person commits the change and bumps the version. |
+| 107 | Research: watched documentation pages (frameworks, release notes, recovery figures) only open a "page changed" item after the first fetch sets a baseline | Nothing is extracted from them automatically. |
+| 108 | Research: the container's egress allowlist is a small CONNECT-only proxy on the only network with a route out | Brief section 16 asks for an allowlist of provider documentation domains. Only port 443 to listed hosts is tunnelled. |
+| 109 | `research(question)` for chat is not built yet; it belongs with the agent's tools in Phase 11 | |
 
 ## Open questions
 
