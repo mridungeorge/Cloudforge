@@ -91,7 +91,7 @@ def evaluate(ir: ArchitectureIR, catalog: CatalogDep, cloud: Cloud = "aws") -> E
 
 @router.post("/compare", response_model=Comparison)
 def compare(ir: ArchitectureIR, catalog: CatalogDep) -> Comparison:
-    """The same design on every cloud that has data, for the side-by-side view (FR-11)."""
+    """The same design on every cloud that has data, for the side-by-side view (FR-07)."""
     _check(ir, catalog)
     return Comparison(
         clouds={cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS},

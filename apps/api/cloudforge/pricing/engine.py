@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -14,6 +15,7 @@ from cloudforge.catalog.sizes import SizeError
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 from cloudforge.pricing.derive import context
 from cloudforge.pricing.formula import evaluate
+from cloudforge.pricing.freshness import is_stale, oldest
 from cloudforge.pricing.models import PriceBook, PriceSku
 
 LABEL = "list-price estimate, excluding tax, support plans and negotiated discounts"
@@ -59,6 +61,9 @@ class Estimate(BaseModel):
     complete: bool
     unavailable: list[str]
     assumptions: list[str]
+    # When the oldest SKU in the price book was fetched, and whether that is past 8 days (NFR-09).
+    prices_fetched_at: datetime
+    prices_stale: bool
     low: Totals | None = None
     high: Totals | None = None
     # A display currency is only shown with a dated rate from a named source.
@@ -297,6 +302,8 @@ def estimate(
         complete=not unavailable,
         unavailable=unavailable,
         assumptions=list(load_recipes(catalog.root, book.cloud)["assumptions"]),
+        prices_fetched_at=oldest(book),
+        prices_stale=is_stale(book),
     )
     if with_range:
         result.low = _totals(_price(_collect(ir, catalog, book, Decimal("0.5"))))

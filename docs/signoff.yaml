@@ -1,0 +1,90 @@
+# Records for requirements that a CI test cannot settle on its own (brief section 19).
+# `signed_by` and `date` stay empty until a person with the accounts checks the evidence;
+# docs/TRACEABILITY.md shows each record as signed or awaiting sign-off.
+# Regenerate the matrix with: python tasks.py trace
+
+- id: NFR-01
+  requirement: Availability of web and API, 99.5% monthly
+  evidence: Needs a deployed service and an uptime check on /health for the web app and the API.
+  needs: A hosting account, then an uptime monitor with alerts.
+  signed_by:
+  date:
+
+- id: NFR-02
+  requirement: Restore rehearsed quarterly; RPO 15 minutes, RTO 4 hours
+  evidence: >
+    python tasks.py db-rehearsal restores a backup into a fresh Postgres and checks the data.
+    It passed on 2026-12-03 (restore in under a second) and runs in CI with db-test. The 15-minute
+    RPO comes from Supabase point-in-time recovery, which needs a paid plan on the server project.
+  needs: Turn on point-in-time recovery on the server project and run one restore there.
+  signed_by:
+  date:
+
+- id: NFR-08
+  requirement: Every golden design applies and destroys cleanly on each cloud, weekly
+  evidence: .github/workflows/deploy-proof.yml runs weekly once DEPLOY_PROOF_ENABLED is set.
+  needs: Sandbox accounts on AWS, Azure and Google Cloud with OpenID Connect roles for the workflow.
+  signed_by:
+  date:
+
+- id: NFR-12
+  requirement: Service key rotated every 90 days
+  evidence: docs/COMPLIANCE.md describes the rotation. Holding and logging are tested in test_nfr.py.
+  needs: A rotation date on the server project.
+  signed_by:
+  date:
+
+- id: NFR-13
+  requirement: Project data stored in an Australian region; model-call region and retention documented
+  evidence: docs/COMPLIANCE.md lists where each kind of data lives.
+  needs: >
+    The server Supabase project created in ap-southeast-2, and the model provider's retention
+    and inference-region terms confirmed in writing.
+  signed_by:
+  date:
+
+- id: NFR-14
+  requirement: WCAG 2.2 AA for chat, inspector and reports; keyboard path for canvas actions
+  evidence: >
+    Labelled controls, live regions, a keyboard path for adding and connecting nodes (draw.spec.ts)
+    and visible focus. No automated audit has run.
+  needs: An axe audit in the browser tests (a new dependency) and a manual screen-reader pass.
+  signed_by:
+  date:
+
+- id: NFR-16
+  requirement: Privacy Act and Notifiable Data Breaches obligations mapped
+  evidence: docs/COMPLIANCE.md maps the principles. Export and deletion are tested in test_privacy.py.
+  needs: A published privacy policy and a named person for breaches.
+  signed_by:
+  date:
+
+- id: NFR-18
+  requirement: Rehearsed rollback
+  evidence: >
+    python tasks.py db-rehearsal applies the newest migration, then restores the pre-release
+    backup into a fresh database and checks it. It passed on 2026-12-03 and runs in CI.
+  needs: One rollback rehearsed on the server project.
+  signed_by:
+  date:
+
+- id: FR-17
+  requirement: GitHub push of validated bundles
+  evidence: The zip half is tested in test_export.py.
+  needs: A GitHub App with per-repository permission (brief section 12).
+  signed_by:
+  date:
+
+- id: NFR-15
+  requirement: AI quality targets in section 18
+  evidence: Offline evals pass with scripted replies (python tasks.py evals).
+  needs: A live run with ANTHROPIC_API_KEY, which costs money.
+  signed_by:
+  date:
+
+- id: NFR-07
+  requirement: Cost within 10% of Infracost on golden designs
+  evidence: The 1% hand-calculation half is tested in test_pricing_azure.py and test_pricing.py.
+  needs: An Infracost API key for the cross-check (brief section 10).
+  signed_by:
+  date:

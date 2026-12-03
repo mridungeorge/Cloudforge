@@ -1,4 +1,4 @@
-"""The architect's tools (brief section 5). Covers FR-02."""
+"""The architect's tools (brief section 5). Covers FR-02 and FR-04."""
 
 import json
 from typing import Any

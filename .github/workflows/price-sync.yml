@@ -21,6 +21,8 @@ jobs:
       - run: pip install -e .
       # Fails the run, which notifies, when AWS publishes a newer file or a recipe stops matching.
       - run: python apps/workers/price_sync.py --check
+      # NFR-09: fails, which notifies, when a committed book has a SKU over 8 days old.
+      - run: python apps/workers/price_sync.py --freshness
 
   refresh:
     if: github.event.schedule != '0 18 * * *'

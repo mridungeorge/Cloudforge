@@ -10,7 +10,8 @@ const CONTAINER_SIZE: Record<string, { width: number; height: number }> = {
   subnet_tier: { width: 250, height: 340 },
 };
 
-export type NodeData = { title: string; name: string; kind: string };
+// trace: set by the simulate panel for nodes on the traced path, or failed in a drill.
+export type NodeData = { title: string; name: string; kind: string; trace?: "on" | "failed" };
 export type CanvasNode = FlowNode<NodeData>;
 
 export const isContainer = (kind: string, kinds: Map<string, Kind>) =>

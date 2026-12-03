@@ -57,6 +57,8 @@ can open it. `CLOUDFORGE_ASSIST_PER_HOUR` limits assistant calls per person (def
 | `snapshots` | Rewrite the generated-file snapshots |
 | `evals` | Golden interviews (see Chat) |
 | `db-test` | Apply migrations and RLS checks in a throwaway Postgres (needs Docker) |
+| `db-rehearsal` | Back up, migrate, then restore and roll back in a throwaway Postgres (needs Docker) |
+| `trace` | Write docs/TRACEABILITY.md from the tests and docs/signoff.yaml |
 | `supabase-start`, `supabase-stop`, `supabase-test`, `dev-supabase` | Local Supabase (see Database and sign-in) |
 | `lab-test` | Run each golden design's lab on kind: probe, zone drain, probe (see Local lab) |
 
@@ -79,6 +81,26 @@ added, removed or changed. Notes per version are in `packages/catalog/upgrades.y
 `python tasks.py render <design> <aws|azure|gcp> <folder>` writes a golden design's bundle to disk.
 `.github/workflows/deploy-proof.yml` applies and destroys each golden design weekly once
 `DEPLOY_PROOF_ENABLED` is set and capped sandbox accounts are connected (NFR-08; costs money).
+
+## MCP server
+
+Lets an MCP client such as Claude Code read projects and start generation. It signs in to a
+running CloudForge API as you:
+
+```
+CLOUDFORGE_URL=http://127.0.0.1:8000 CLOUDFORGE_EMAIL=you@example.com CLOUDFORGE_PASSWORD=... \
+  python -m cloudforge.mcp_server
+```
+
+Tools: `list_projects`, `get_design`, `get_cost`, `get_availability`, `get_findings` (read only),
+`start_generation` and `generation_status`. Add it to a client as a stdio server with that command
+and those variables. Plain http is refused except to localhost.
+
+## Requirements and compliance
+
+- docs/TRACEABILITY.md: each requirement in section 19 with the tests that cover it.
+- docs/signoff.yaml: what a person still has to confirm, and what each item needs.
+- docs/COMPLIANCE.md: where data is stored, the service key, and the Privacy Act mapping.
 
 ## Local lab
 
@@ -111,7 +133,9 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/ir/validate` | Graph and catalog rules, with the node behind each issue |
 | `GET /v1/catalog` | Kinds, regions and catalog version |
 | `POST /v1/engines/evaluate` | Cost estimate, availability and design review for an IR |
+| `POST /v1/engines/simulate` | Path trace, failure drill and load scaling for the simulate panel |
 | `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
+| `GET /v1/auth/me/export`, `DELETE /v1/auth/me` | Download all your data; delete your account |
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image); `narrate=true` adds written section introductions |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |

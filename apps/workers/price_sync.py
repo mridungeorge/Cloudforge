@@ -3,7 +3,9 @@
     python apps/workers/price_sync.py            refresh every supported cloud and region
     python apps/workers/price_sync.py --check    report newer files and recipes with no SKU
 
---check exits 2 when there is something to act on.
+    python apps/workers/price_sync.py --freshness    list price books with a SKU over 8 days old
+
+--check and --freshness exit 2 when there is something to act on.
 """
 
 import argparse
@@ -16,6 +18,7 @@ sys.path.insert(0, str(ROOT / "apps" / "api"))
 from cloudforge.catalog.loader import load_catalog  # noqa: E402
 from cloudforge.pricing import sync_azure  # noqa: E402
 from cloudforge.pricing.check import check, check_azure  # noqa: E402
+from cloudforge.pricing.freshness import stale_books  # noqa: E402
 from cloudforge.pricing.models import book_path  # noqa: E402
 from cloudforge.pricing.sync_aws import sync, write_book  # noqa: E402
 
@@ -25,6 +28,7 @@ def main() -> int:
     parser.add_argument("--region", help="catalog region id; default is all")
     parser.add_argument("--from-dir", type=Path, help="read downloaded files instead of fetching")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--freshness", action="store_true", help="NFR-09 monitor")
     parser.add_argument("--cloud", choices=["aws", "azure"], help="default is both")
     args = parser.parse_args()
     catalog = load_catalog(ROOT / "packages" / "catalog")
@@ -32,6 +36,10 @@ def main() -> int:
     clouds = [args.cloud] if args.cloud else ["aws", "azure"]
     if args.from_dir and len(clouds) > 1:
         parser.error("--from-dir needs --cloud, because each cloud's files differ")
+    if args.freshness:
+        stale = stale_books(catalog.root)
+        print("\n".join(f"older than 8 days: {s}" for s in stale) or "every price book is fresh")
+        return 2 if stale else 0
     if args.check:
         checks = {"aws": check, "azure": check_azure}
         problems = [p for cloud in clouds for p in checks[cloud](catalog, names)]

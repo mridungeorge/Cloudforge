@@ -1,4 +1,4 @@
-"""Azure Terraform for the serverless design. Covers FR-12 and FR-13 (Azure, in part)."""
+"""Azure Terraform for the serverless design. Covers FR-13 (Azure)."""
 
 import json
 from pathlib import Path

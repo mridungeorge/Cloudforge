@@ -39,6 +39,7 @@ import { ExportButton } from "./ExportButton";
 import { Inspector } from "./Inspector";
 import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
+import { Simulate } from "./Simulate";
 import { Library } from "./Library";
 import { Priorities } from "./Priorities";
 import { Summary } from "./Summary";
@@ -67,6 +68,8 @@ function Canvas({ projectId }: { projectId: string }) {
   const [ranking, setRanking] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const [assisting, setAssisting] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -122,8 +125,17 @@ function Canvas({ projectId }: { projectId: string }) {
   }, [projectId, show]);
 
   useEffect(() => {
-    setNodes(graph.nodes.map((n) => ({ ...n, selected: n.id === selectedNode })));
-  }, [graph, selectedNode]);
+    setNodes(
+      graph.nodes.map((n) => {
+        const trace = traced.failed.includes(n.id)
+          ? ("failed" as const)
+          : traced.on.includes(n.id)
+            ? ("on" as const)
+            : undefined;
+        return { ...n, selected: n.id === selectedNode, data: { ...n.data, trace } };
+      }),
+    );
+  }, [graph, selectedNode, traced]);
 
   const saveLayout = useCallback(
     async (patch: Layout) => {
@@ -364,6 +376,16 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={assisting} onClick={() => setAssisting(!assisting)}>
             Assistant
           </button>
+          <button
+            className="btn"
+            aria-pressed={simulating}
+            onClick={() => {
+              setSimulating(!simulating);
+              setTraced({ on: [], failed: [] });
+            }}
+          >
+            Simulate
+          </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
             Members
           </a>
@@ -427,6 +449,17 @@ function Canvas({ projectId }: { projectId: string }) {
             })
           }
           onClose={() => setBrowsing(false)}
+        />
+      )}
+      {simulating && (
+        <Simulate
+          ir={state.ir}
+          cloud={cloud}
+          onTrace={setTraced}
+          onClose={() => {
+            setSimulating(false);
+            setTraced({ on: [], failed: [] });
+          }}
         />
       )}
       {assisting && (

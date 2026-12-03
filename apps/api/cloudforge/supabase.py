@@ -7,6 +7,7 @@ alone writes: assistant messages, model calls and export audit entries.
 
 import contextlib
 import json
+import logging
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -153,6 +154,14 @@ def _translate(error: _Refused) -> Exception:
     return SupabaseError(str(error))
 
 
+# NFR-12: every use of the service key is logged, without values, for the audit log review.
+service_log = logging.getLogger("cloudforge.service_key")
+
+
+def _log_service_use(method: str, path: str) -> None:
+    service_log.info("service key used: %s %s", method, path.split("?", 1)[0])
+
+
 class SupabaseStore:
     def __init__(self, url: str, anon_key: str, service_key: str) -> None:
         self._http = _Http(url)
@@ -172,6 +181,7 @@ class SupabaseStore:
     ) -> Any:
         if service:
             key, token = self._service, None
+            _log_service_use(method, f"/rest/v1{path}")
         else:
             session = signed_in.get()
             if session is None:
@@ -261,6 +271,19 @@ class SupabaseStore:
 
     def members(self, project_id: str) -> list[dict[str, Any]]:
         return list(self._rpc("member_list", p_project=project_id))
+
+    def delete_project(self, project_id: str) -> None:
+        # Row level security lets only an owner delete; the cascade removes its history.
+        self._send("DELETE", f"/projects?id=eq.{urllib.parse.quote(project_id)}")
+
+    def delete_user(self, user_id: str) -> None:
+        """Remove the account through the Auth admin API; memberships cascade in the database."""
+        path = f"/auth/v1/admin/users/{urllib.parse.quote(user_id)}"
+        _log_service_use("DELETE", path)
+        try:
+            self._http.send("DELETE", path, self._service)
+        except _Refused as error:
+            raise _translate(error) from error
 
     def set_member(self, project_id: str, user_id: str, role: str | None) -> None:
         self._rpc("set_member", p_project=project_id, p_user=user_id, p_role=role)

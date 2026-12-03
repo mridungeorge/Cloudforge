@@ -42,3 +42,5 @@
     - Every bundle carries cloudforge.json with the catalog and template versions and a hash of each file.
     - These upgrade notes.
   action: Keep cloudforge.json with the bundle so a later one can be compared with it.
+- version: 0.17.1
+  notes: [Every scanner exception in the AWS edge module now records its reason.]

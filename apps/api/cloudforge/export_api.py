@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import threading
+import time
 import uuid
 import zipfile
 from collections import OrderedDict
@@ -51,6 +52,8 @@ class ExportStatus(BaseModel):
     status: Literal["running", "passed", "failed"]
     steps: list[Step] = []
     message: str | None = None
+    # How long generation and validation took (NFR-05: p95 under 4 minutes).
+    seconds: float | None = None
 
 
 @dataclass
@@ -66,6 +69,7 @@ _lock = threading.Lock()
 
 def _run(job: _Job) -> None:
     status = job.status
+    started = time.monotonic()
     try:
         rendered: dict[str, str] = {}
         results = run_pipeline(job.files, ROOT, rendered)
@@ -82,6 +86,9 @@ def _run(job: _Job) -> None:
     except Exception:
         log.exception("export %s failed", status.id)
         status.status, status.message = "failed", "validation could not run; see the API log"
+    finally:
+        status.seconds = round(time.monotonic() - started, 1)
+        log.info("export %s %s in %.1f s", status.id, status.status, status.seconds)
 
 
 @router.post("/projects/{project_id}/export", status_code=202, dependencies=EDITOR)

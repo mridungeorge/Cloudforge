@@ -81,6 +81,69 @@ def db_test() -> None:
         subprocess.run(remove, capture_output=True, check=False)
 
 
+def db_rehearsal() -> None:
+    """Restore and rollback rehearsal on a throwaway Postgres (NFR-02, NFR-18; needs Docker).
+
+    Builds the previous release's schema with data, backs it up, applies the newest migration,
+    then restores the backup into a fresh database (rollback) and restores a backup of the
+    upgraded database (disaster recovery), checking the data each time and timing the restores.
+    """
+    name = "cloudforge-db-rehearsal"
+    remove = ["docker", "rm", "-f", name]
+    subprocess.run(remove, capture_output=True, check=False)
+    run(
+        *("docker", "run", "-d", "--name", name, "--network", "none"),
+        *("-e", "POSTGRES_HOST_AUTH_METHOD=trust", POSTGRES_IMAGE),
+    )
+    tests = ROOT / "supabase" / "tests"
+    migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
+
+    def psql(database: str, path: Path) -> None:
+        run(
+            *("docker", "exec", "-i", name, "psql", "-h", "127.0.0.1", "-U", "postgres"),
+            *("-d", database, "-v", "ON_ERROR_STOP=1", "-q"),
+            stdin=path.read_text(encoding="utf-8"),
+        )
+
+    def sh(command: str) -> None:
+        run("docker", "exec", name, "sh", "-ec", command)
+
+    try:
+        ready = ["docker", "exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+        for _ in range(60):
+            if subprocess.run(ready, capture_output=True, check=False).returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise SystemExit("postgres did not start")
+        connect = "-h 127.0.0.1 -U postgres"
+        print(f"previous release: {len(migrations) - 1} migrations, then data", flush=True)
+        for path in [tests / "auth_shim.sql", *migrations[:-1], tests / "rehearsal_seed.sql"]:
+            psql("postgres", path)
+        sh(f"pg_dump {connect} -Fc -f /tmp/before.dump postgres")
+        print(f"release: {migrations[-1].name}", flush=True)
+        psql("postgres", migrations[-1])
+        psql("postgres", tests / "rehearsal_check.sql")
+
+        print("rollback: restore the pre-release backup into a fresh database", flush=True)
+        started = time.monotonic()
+        sh(f"createdb {connect} rollback && pg_restore {connect} -d rollback --exit-on-error "
+           "/tmp/before.dump")  # fmt: skip
+        psql("rollback", tests / "rehearsal_check.sql")
+        print(f"rollback restored in {time.monotonic() - started:.1f} s", flush=True)
+
+        print("recovery: back up the release and restore it elsewhere", flush=True)
+        sh(f"pg_dump {connect} -Fc -f /tmp/after.dump postgres")
+        started = time.monotonic()
+        sh(f"createdb {connect} recovered && pg_restore {connect} -d recovered --exit-on-error "
+           "/tmp/after.dump")  # fmt: skip
+        psql("recovered", tests / "rehearsal_check.sql")
+        print(f"recovery restored in {time.monotonic() - started:.1f} s", flush=True)
+        print("rehearsal passed")
+    finally:
+        subprocess.run(remove, capture_output=True, check=False)
+
+
 def sandbox_build() -> None:
     """Build the toolchain image used to validate generated code (needs Docker and network)."""
     run("docker", "build", "-t", "cloudforge-sandbox:dev", "sandbox")
@@ -96,14 +159,22 @@ def golden() -> None:
     from cloudforge.ir.models import ArchitectureIR
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
+    import time
+
     failed = []
+    limit = 240  # NFR-05: generation and validation under 4 minutes
     # The golden designs plus one that exercises the kinds they do not use, per cloud.
     for cloud, path in CASES:
         label = snapshot_name(cloud, path)
         ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
+        started = time.monotonic()
         files = build(cloud, ir, catalog)
         rendered: dict[str, str] = {}
         results = run_pipeline(files, ROOT, rendered)
+        seconds = time.monotonic() - started
+        print(f"{label:24} {'took':20} {seconds:.0f} s")
+        if seconds > limit:
+            failed.append(f"{label}: took {seconds:.0f} s, over {limit} s")
         log = ROOT / ".data" / "golden" / f"{label}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         for name, text in rendered.items():  # the blueprint diagrams, to look at
@@ -284,12 +355,23 @@ def dev_supabase() -> None:
     subprocess.run(command, cwd=ROOT, check=True, env=_supabase_env())
 
 
+def trace() -> None:
+    """Write docs/TRACEABILITY.md: each requirement with the tests and records that cover it."""
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.traceability import render
+
+    out = ROOT / "docs" / "TRACEABILITY.md"
+    out.write_text(render(ROOT), encoding="utf-8", newline="\n")
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
 TASKS: dict[str, Callable[[], None]] = {
     "dev": dev,
     "test": test,
     "lint": lint,
     "schemas": schemas,
     "db-test": db_test,
+    "db-rehearsal": db_rehearsal,
     "sandbox-build": sandbox_build,
     "golden": golden,
     "lab-test": lab_test,
@@ -300,6 +382,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "dev-supabase": dev_supabase,
     "snapshots": snapshots,
     "evals": evals,
+    "trace": trace,
 }
 
 if __name__ == "__main__":

@@ -31,6 +31,8 @@ export interface Evaluation {
     totals: { on_demand: string; reserved_1y: string; reserved_3y: string };
     lines: Line[];
     assumptions: string[];
+    prices_fetched_at: string;
+    prices_stale: boolean;
   } | null;
   availability: {
     composite_pct: string | null;
@@ -103,6 +105,15 @@ export function Summary({
             ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`
             : "No prices for this region"}
         </button>
+        {cost && (
+          <span
+            className={cost.prices_stale ? "font-medium text-red-700" : "text-slate-500"}
+            data-testid="prices-date"
+          >
+            prices fetched {cost.prices_fetched_at.slice(0, 10)}
+            {cost.prices_stale && " · older than 8 days"}
+          </span>
+        )}
         <span title={availability.caveat}>
           Availability{" "}
           {availability.composite_pct === null ? "unknown" : `${availability.composite_pct}%`}

@@ -1,4 +1,4 @@
-"""The agent loop with a scripted model. Covers FR-02 and the guardrails in section 18."""
+"""The agent loop with a scripted model. Covers FR-02, FR-04 and the guardrails in section 18."""
 
 from decimal import Decimal
 from typing import Any

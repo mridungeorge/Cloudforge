@@ -19,6 +19,9 @@ export default function Home() {
     <main className="mx-auto max-w-xl p-8">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">CloudForge</h1>
+        <Link className="ml-auto mr-3 text-sm underline" href="/account">
+          Account
+        </Link>
         <button
           className="text-sm underline"
           onClick={() => api.logOut().then(() => router.push("/signin"))}

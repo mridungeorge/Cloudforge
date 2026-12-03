@@ -1,4 +1,4 @@
-"""Zip export of validated bundles only. Covers FR-17 (the zip half)."""
+"""Zip export of validated bundles only. Covers FR-17 (the zip half) and the NFR-05 job metric."""
 
 import io
 import json
@@ -53,7 +53,9 @@ def test_a_validated_bundle_can_be_downloaded(
     started = client.post(f"/v1/projects/{pid}/export")
     assert started.status_code == 202
     job = started.json()["id"]
-    assert finished(client, job)["status"] == "passed"
+    done = finished(client, job)
+    assert done["status"] == "passed"
+    assert done["seconds"] is not None and done["seconds"] < 240  # NFR-05 metric is recorded
     download = client.get(f"/v1/exports/{job}/download")
     assert download.headers["content-type"] == "application/zip"
     names = zipfile.ZipFile(io.BytesIO(download.content)).namelist()

@@ -16,7 +16,9 @@ from cloudforge import (
     export_api,
     library_api,
     priorities_api,
+    privacy_api,
     research_api,
+    simulate_api,
 )
 from cloudforge.agent import api as chat_api
 from cloudforge.catalog.models import KindEntry, Region
@@ -73,11 +75,13 @@ app.include_router(auth.router)
 app.include_router(router)
 app.include_router(priorities_api.router)
 app.include_router(engines_api.router, dependencies=[Depends(auth.current_user)])
+app.include_router(simulate_api.router, dependencies=[Depends(auth.current_user)])
 app.include_router(chat_api.router)
 app.include_router(export_api.router)
 app.include_router(research_api.router)
 app.include_router(library_api.router)
 app.include_router(assist_api.router)
+app.include_router(privacy_api.router)
 __all__ = ["app", "get_store"]
 
 

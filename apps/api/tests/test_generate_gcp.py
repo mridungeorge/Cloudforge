@@ -1,4 +1,4 @@
-"""Google Cloud Terraform for the serverless design. Covers FR-12 and FR-13 (Google, in part)."""
+"""Google Cloud Terraform for the serverless design. Covers FR-13 (Google Cloud)."""
 
 import json
 import re

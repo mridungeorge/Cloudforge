@@ -1,0 +1,66 @@
+name: Release
+
+# NFR-17: an SBOM per release and a signed sandbox image. Runs when a version tag is pushed.
+# The image is signed keyless with Sigstore through GitHub's OpenID Connect token, so no signing
+# key is stored. Not run yet: it needs the repository on GitHub and its container registry.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/sandbox
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: SBOM for the source tree
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: cloudforge-${{ github.ref_name }}.spdx.json
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the sandbox image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: sandbox
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
+
+      - name: SBOM for the sandbox image
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sandbox-${{ github.ref_name }}.spdx.json
+
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign and verify the sandbox image
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign verify "$REF" \
+            --certificate-identity-regexp "^https://github.com/${{ github.repository }}/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+      - name: Attach the SBOMs to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" --generate-notes \
+            cloudforge-${{ github.ref_name }}.spdx.json sandbox-${{ github.ref_name }}.spdx.json

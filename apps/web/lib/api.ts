@@ -247,6 +247,9 @@ export const api = {
   logIn: (email: string, password: string) =>
     request<User>("POST", "/v1/auth/login", { email, password }),
   logOut: () => request<void>("POST", "/v1/auth/logout"),
+  me: () => request<User>("GET", "/v1/auth/me"),
+  deleteAccount: (confirmEmail: string) =>
+    request<void>("DELETE", "/v1/auth/me", { confirm_email: confirmEmail }),
   members: (id: string) => request<Member[]>("GET", `${project(id)}/members`),
   setMember: (id: string, email: string, role: Role) =>
     request<Member[]>("PUT", `${project(id)}/members`, { email, role }),

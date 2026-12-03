@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: make db-test
+      - run: make db-test db-rehearsal
 
   supabase:
     runs-on: ubuntu-latest

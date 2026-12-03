@@ -21,10 +21,16 @@ function Label({ data }: { data: CanvasNode["data"] }) {
   );
 }
 
+const TRACE = {
+  on: "ring-4 ring-emerald-400",
+  failed: "ring-4 ring-red-500 opacity-70",
+};
+
 function Resource({ data, selected }: NodeProps<CanvasNode>) {
   return (
     <div
-      className={`h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${selected ? "border-blue-600" : "border-slate-400"}`}
+      className={`h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${selected ? "border-blue-600" : "border-slate-400"} ${data.trace ? TRACE[data.trace] : ""}`}
+      data-trace={data.trace}
     >
       <Label data={data} />
       <Handles />

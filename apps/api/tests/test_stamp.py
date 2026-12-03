@@ -51,7 +51,12 @@ def test_a_regenerated_bundle_shows_its_version_diff(catalog: Catalog) -> None:
     new = json.loads(build("aws", ir, catalog)[STAMP])
     diff = compare(old, new, load_upgrades(catalog.root))
     assert (diff.from_version, diff.to_version) == ("0.14.0", catalog.version)
-    assert [n.version for n in diff.notes] == ["0.15.0", "0.16.0", "0.17.0"]
+
+    def key(v: str) -> tuple[int, ...]:
+        return tuple(int(part) for part in v.split("."))
+
+    later = [n.version for n in load_upgrades(catalog.root) if key(n.version) > (0, 14, 0)]
+    assert [n.version for n in diff.notes] == later and later[0] == "0.15.0"
     assert diff.changed == [first] and diff.removed == ["infra/gone.tf"]
     assert len(diff.added) == 1 and not diff.design_changed
     text = upgrade_notes(diff)

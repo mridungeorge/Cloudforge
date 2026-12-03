@@ -385,6 +385,18 @@ class Store:
             )
             return [dict(r) for r in rows]
 
+    def delete_project(self, project_id: str) -> None:
+        """Remove a project and everything that cascades from it. The audit log keeps its rows."""
+        with self._db(write=True) as db:
+            self._project(db, project_id)
+            _audit(db, project_id, "project.deleted")
+            db.execute("delete from projects where id = ?", (project_id,))
+
+    def delete_user(self, user_id: str) -> None:
+        """Remove an account, its sessions and its memberships."""
+        with self._db(write=True) as db:
+            db.execute("delete from users where id = ?", (user_id,))
+
     def set_member(self, project_id: str, user_id: str, role: str | None) -> None:
         """Add, change or, with no role, remove a member. A project keeps an owner."""
         with self._db(write=True) as db:

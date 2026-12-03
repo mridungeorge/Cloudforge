@@ -1,4 +1,4 @@
-"""Availability maths and review rules (brief sections 11 and 12). Covers FR-09 and FR-11."""
+"""Availability maths and review rules (brief sections 11 and 12). Covers FR-09 and FR-10."""
 
 import json
 from decimal import Decimal

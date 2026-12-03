@@ -147,6 +147,14 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 133 | Upgrade notes live in `packages/catalog/upgrades.yaml`, one entry per catalog version with an optional action; a test requires an entry for the current version | One place, versioned with the catalog. Notes for 0.1.0 to 0.16.0 were written from the commits that bumped each version. |
 | 134 | Version diff: `POST /v1/projects/{id}/bundle/diff` takes the `cloudforge.json` of a bundle the user already has and compares it with what the design would build now; the export panel reads the file in the browser | Exports are not kept on the server, so the user's own copy is the record of what they applied. |
 | 135 | Deploy proof is a weekly workflow that renders each golden design, applies, checks a second plan is empty, and destroys, one cloud and design at a time. It signs in with OpenID Connect only and does nothing until `DEPLOY_PROOF_ENABLED` is true | NFR-08 needs capped throwaway accounts with a nuke job, which cost money; the owner sets them up. The action versions are unchecked until its first run. |
+| 136 | The MCP server is a small stdio JSON-RPC program (`python -m cloudforge.mcp_server`) that calls the HTTP API as a signed-in person, with no MCP SDK | Seven tools need only `initialize`, `tools/list` and `tools/call`; going through the API keeps row level security, rate limits and the audit log in force. Plain http is refused except to localhost. |
+| 137 | Simulate panel runs on the engines (`POST /v1/engines/simulate`): paths and SLAs from the availability engine, a zone failure takes down zonal kinds in a one-zone design or the engine's single points of failure otherwise, and the load slider scales the same usage the low and high estimates scale | Nothing new to keep in step with; every figure has its existing source. The lab runs real drills. |
+| 138 | Account deletion deletes projects the person alone owns, removes their other memberships and then the account; it needs the email typed back. Export is one JSON file | The Privacy Act asks for access and deletion; a project with another owner belongs to them too. |
+| 139 | Price freshness is measured on the oldest SKU in a book; the estimate carries `prices_fetched_at` and `prices_stale`, the header strip shows the date, and `price_sync.py --freshness` fails the daily job when a book passes 8 days | NFR-09 says no SKU older than 8 days. |
+| 140 | Every service-key request writes a line to the `cloudforge.service_key` logger with method and path only | NFR-12 asks for every use to be logged; values could hold personal data. |
+| 141 | NFR-03 and NFR-04 are measured in-process in CI; NFR-06 by panning a 200-node design in the browser test; NFR-05 by `seconds` on each export job and a 240-second limit per golden case | These run on every change. Production telemetry is still needed once deployed. |
+| 142 | Requirements a CI test cannot settle have a record in `docs/signoff.yaml`; `python tasks.py trace` writes `docs/TRACEABILITY.md` and a test keeps it current | The Phase 13 check accepts a passing test or a signed-off record; the records stay unsigned until a person checks them. |
+| 143 | Releases get an SBOM (Syft through `anchore/sbom-action`) and a keyless Cosign signature on the sandbox image | No signing key to store. Not run until the repository is on GitHub. |
 
 ## Open questions
 
@@ -160,5 +168,8 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 - Before the first external user, confirm the provider's data retention terms and inference region
   (brief section 17).
 
-- `audit_log` rows keep project, user and record ids after a project is deleted. Set the retention
-  period when the Privacy Act mapping is done (NFR-16).
+- `audit_log` rows keep project, user and record ids after a project or account is deleted. Set
+  their retention period in the privacy policy (docs/COMPLIANCE.md).
+
+- Requirements awaiting sign-off are listed at the end of docs/TRACEABILITY.md, each with what it
+  needs in docs/signoff.yaml.

@@ -21,7 +21,7 @@ resource "aws_lb" "this" {
 
   name               = substr(replace("${var.name}-${each.key}", "_", "-"), 0, 32)
   load_balancer_type = "application"
-  #trivy:ignore:AWS-0053
+  #trivy:ignore:AWS-0053 Public only when the design draws internet traffic to this node.
   internal        = each.value.internal
   subnets         = each.value.subnet_ids
   security_groups = [each.value.security_group_id]
