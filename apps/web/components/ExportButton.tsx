@@ -1,8 +1,9 @@
 "use client";
 
 // Starts validation and offers the zip only if every step passed.
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { api, CLOUD_NAMES, type BundleDiff, type Cloud } from "@/lib/api";
+import { GitHubPush, RESUME_KEY } from "./GitHubPush";
 
 interface ExportStatus {
   id: string;
@@ -18,6 +19,21 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
   const [narrate, setNarrate] = useState(false);
   const [diff, setDiff] = useState<BundleDiff | null>(null);
   const running = job?.status === "running";
+
+  // After connecting GitHub the page reloads; bring back the bundle that was about to be pushed.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(RESUME_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(RESUME_KEY);
+    const { projectId: savedProject, jobId } = JSON.parse(saved) as {
+      projectId: string;
+      jobId: string;
+    };
+    if (savedProject !== projectId) return;
+    fetch(`/api/v1/exports/${encodeURIComponent(jobId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: ExportStatus | null) => body && setJob(body));
+  }, [projectId]);
 
   const start = async () => {
     setError("");
@@ -92,6 +108,9 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
           </span>
         )}
       </span>
+      {job?.status === "passed" && (
+        <GitHubPush projectId={projectId} jobId={job.id} version={job.version} cloud={cloud} />
+      )}
       {diff && (
         <details open className="w-full rounded border bg-white p-2 text-sm">
           <summary>

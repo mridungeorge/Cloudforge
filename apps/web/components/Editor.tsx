@@ -338,7 +338,7 @@ function Canvas({ projectId }: { projectId: string }) {
         <Link href="/" className="font-semibold">
           CloudForge
         </Link>
-        <span className="text-slate-500">{state.name}</span>
+        <h1 className="text-base font-normal text-slate-500">{state.name}</h1>
         <span className="text-xs text-slate-500" data-testid="version">
           v{state.version}
         </span>

@@ -5,6 +5,7 @@ the database decides what they may touch. The service key is used only for rows 
 alone writes: assistant messages, model calls and export audit entries.
 """
 
+import base64
 import contextlib
 import json
 import logging
@@ -132,16 +133,87 @@ class SupabaseAuth:
                 raise SupabaseError("too many sign-in attempts; wait a few minutes") from error
             return None
 
-    def user(self, access_token: str) -> dict[str, str] | None:
+    def user(self, access_token: str) -> dict[str, Any] | None:
+        """Who the token belongs to, its assurance level and their verified TOTP factor."""
         try:
             found = self._call("GET", "/user", token=access_token)
         except _Refused:
             return None
-        return {"id": found["id"], "email": found["email"]}
+        factors = [f for f in found.get("factors") or [] if f.get("factor_type") == "totp"]
+        verified = [f["id"] for f in factors if f.get("status") == "verified"]
+        return {
+            "id": found["id"],
+            "email": found["email"],
+            "aal": claims(access_token).get("aal", "aal1"),
+            "mfa": bool(verified),
+            "factor": verified[0] if verified else None,
+            "unverified": [f["id"] for f in factors if f.get("status") != "verified"],
+        }
 
-    def sign_out(self, access_token: str) -> None:
+    def sign_out(self, access_token: str, scope: str = "local") -> None:
         with contextlib.suppress(_Refused):  # already signed out or expired
-            self._call("POST", "/logout?scope=local", token=access_token)
+            self._call("POST", f"/logout?scope={scope}", token=access_token)
+
+    def recover(self, email: str, redirect_to: str) -> None:
+        """Ask Auth to mail a reset link. Refusals are not reported, so nobody learns whether
+        an account exists."""
+        query = urllib.parse.urlencode({"redirect_to": redirect_to})
+        try:
+            self._call("POST", f"/recover?{query}", {"email": email})
+        except _Refused as error:
+            if error.status == 429:
+                raise SupabaseError("too many reset requests; wait a few minutes") from error
+
+    def update_password(self, access_token: str, password: str) -> None:
+        try:
+            self._call("PUT", "/user", {"password": password}, token=access_token)
+        except _Refused as error:
+            if error.status == 401:
+                raise PermissionError("this reset link has expired") from error
+            raise ValueError(error.message) from error
+
+    def enroll(self, access_token: str) -> dict[str, str]:
+        found = self._call(
+            "POST", "/factors", {"factor_type": "totp", "friendly_name": "CloudForge"}, access_token
+        )
+        return {
+            "factor_id": found["id"],
+            "secret": found["totp"]["secret"],
+            "uri": found["totp"]["uri"],
+        }
+
+    def unenroll(self, access_token: str, factor_id: str) -> None:
+        try:
+            self._call("DELETE", f"/factors/{urllib.parse.quote(factor_id)}", token=access_token)
+        except _Refused as error:
+            raise PermissionError(error.message) from error
+
+    def verify(self, access_token: str, factor_id: str, code: str) -> Session | None:
+        """Challenge and verify a factor; the new session is at aal2. None for a wrong code."""
+        factor = urllib.parse.quote(factor_id)
+        try:
+            challenge = self._call("POST", f"/factors/{factor}/challenge", {}, access_token)
+            answer = self._call(
+                "POST",
+                f"/factors/{factor}/verify",
+                {"challenge_id": challenge["id"], "code": code},
+                access_token,
+            )
+        except _Refused as error:
+            if error.status == 429:
+                raise SupabaseError("too many attempts; wait a few minutes") from error
+            return None
+        return self._session(answer)
+
+
+def claims(token: str) -> dict[str, Any]:
+    """A JWT's payload, unverified: call only with a token Auth has just accepted."""
+    try:
+        payload = token.split(".")[1]
+        decoded = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (IndexError, ValueError):
+        return {}
+    return decoded if isinstance(decoded, dict) else {}
 
 
 def _translate(error: _Refused) -> Exception:

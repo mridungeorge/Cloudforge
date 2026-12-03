@@ -46,9 +46,12 @@
 - id: NFR-14
   requirement: WCAG 2.2 AA for chat, inspector and reports; keyboard path for canvas actions
   evidence: >
-    Labelled controls, live regions, a keyboard path for adding and connecting nodes (draw.spec.ts)
-    and visible focus. No automated audit has run.
-  needs: An axe audit in the browser tests (a new dependency) and a manual screen-reader pass.
+    a11y.spec.ts checks named controls, alt text, page language, unique ids, one h1 and the
+    keyboard path on the sign-in, account, home and editor pages; draw.spec.ts covers keyboard
+    drawing. Contrast, focus order and the blueprint report are not checked automatically.
+  needs: >
+    An axe audit in the browser tests (installing @axe-core/playwright needs approval) and a
+    manual screen-reader pass.
   signed_by:
   date:
 
@@ -70,8 +73,10 @@
 
 - id: FR-17
   requirement: GitHub push of validated bundles
-  evidence: The zip half is tested in test_export.py.
-  needs: A GitHub App with per-repository permission (brief section 12).
+  evidence: >
+    The zip is tested in test_export.py; the push, OAuth state check and validated-only rule are
+    tested against a fake GitHub in test_github.py.
+  needs: A GitHub App created as the README describes, and one push to a real repository.
   signed_by:
   date:
 

@@ -11,6 +11,7 @@ confirmed what, and when.
 | Projects, versions, layouts, chat, members, audit log, model-call log | Supabase Postgres | Create the server project in **ap-southeast-2 (Sydney)**. **Owner:** confirm the region in the Supabase dashboard. |
 | Accounts and sessions | Supabase Auth, same project | Same region as the database. |
 | Local development | SQLite file `.data/cloudforge.db`, or the local Supabase in Docker | Stays on the developer's machine. |
+| GitHub sign-in | A user token in the person's HTTP-only cookie, for at most eight hours | Never stored on the server. |
 | Generated bundles | Kept in API memory for the last 20 jobs, then dropped | Not written to disk outside the sandbox job folder, which is deleted after each job. |
 | Price books, catalog | The repository | Public price data only. |
 | Model calls | Anthropic API | The design, chat text and engine results for the turn are sent. Secrets, account ids and credentials are never sent (guard in `cloudforge/assist`). **Owner:** before the first external user, confirm in writing the retention terms, whether zero data retention applies to the plan, and where inference runs (brief section 17). If Australian inference is required, check whether the same models are offered through a cloud platform in an Australian region. |
@@ -39,7 +40,7 @@ and a recovery region is only chosen within the same country (DECISIONS.md #84).
 | APP 5 Notification | The sign-up page should link the privacy policy. **Owner:** add the link once the policy exists. |
 | APP 6 Use and disclosure | Project content goes to the model provider only to answer that person's request. Nothing is sold or shared. |
 | APP 8 Cross-border disclosure | Model calls may leave Australia (see above). The privacy policy must say so. |
-| APP 11 Security | Row level security per project, an append-only audit log, rate limits, a sandbox with no network for generated code, no stored cloud credentials, TLS. |
+| APP 11 Security | Optional two-step sign-in (TOTP), single-use one-hour reset links, row level security per project, an append-only audit log, rate limits, a sandbox with no network for generated code, no stored cloud credentials, TLS. |
 | APP 12 Access | **Account → Download my data** (`GET /v1/auth/me/export`) returns every project the person can open, with versions, members and chat history. |
 | APP 13 Correction | People edit their own projects. Email changes go through Supabase Auth. |
 | Deletion | **Account → Delete my account** (`DELETE /v1/auth/me`, confirmed by typing the email). It deletes every project the person alone owns, removes their memberships and then the account. Audit log rows keep ids only, with no content; set their retention period with the privacy policy. |

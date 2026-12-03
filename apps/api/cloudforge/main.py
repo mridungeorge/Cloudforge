@@ -10,10 +10,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from cloudforge import (
+    account_api,
     assist_api,
     auth,
     engines_api,
     export_api,
+    github_api,
     library_api,
     priorities_api,
     privacy_api,
@@ -82,6 +84,8 @@ app.include_router(research_api.router)
 app.include_router(library_api.router)
 app.include_router(assist_api.router)
 app.include_router(privacy_api.router)
+app.include_router(account_api.router)
+app.include_router(github_api.router)
 __all__ = ["app", "get_store"]
 
 

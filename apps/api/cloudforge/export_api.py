@@ -157,6 +157,17 @@ def start_export(
     return response
 
 
+def bundle_files(job: _Job) -> dict[str, str]:
+    """What a person receives, by zip or GitHub: the files plus the validation report."""
+    report = [
+        f"Design version {job.status.version}. Static checks and mocked plans only;",
+        "this bundle has not been applied to a cloud account.",
+        "",
+        *(f"{s.name}: passed" for s in job.status.steps),
+    ]
+    return job.files | {"VALIDATION.txt": "\n".join(report) + "\n"}
+
+
 def _job(job_id: str) -> _Job:
     with _lock:
         if job_id not in _jobs:
@@ -177,17 +188,10 @@ def download(job_id: str, user: CurrentUser, store: StoreDep) -> Response:
     check_role(store, job.project_id, user, "editor")
     if job.status.status != "passed":
         raise HTTPException(409, "only a bundle that passed validation can be downloaded")
-    report = [
-        f"Design version {job.status.version}. Static checks and mocked plans only;",
-        "this bundle has not been applied to a cloud account.",
-        "",
-        *(f"{s.name}: passed" for s in job.status.steps),
-    ]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name, text in sorted(job.files.items()):
+        for name, text in sorted(bundle_files(job).items()):
             archive.writestr(name, text)
-        archive.writestr("VALIDATION.txt", "\n".join(report) + "\n")
     store.record(job.project_id, "export.downloaded", id=job.status.id)
     return Response(
         buffer.getvalue(),

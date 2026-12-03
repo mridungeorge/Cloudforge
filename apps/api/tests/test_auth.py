@@ -29,6 +29,9 @@ OPEN = {
     ("POST", "/v1/auth/signup"),
     ("POST", "/v1/auth/login"),
     ("POST", "/v1/auth/logout"),
+    ("POST", "/v1/auth/recover"),  # a forgotten password means no session
+    ("POST", "/v1/auth/reset"),
+    ("GET", "/v1/github/callback"),  # checked by its state cookie instead
 }
 
 

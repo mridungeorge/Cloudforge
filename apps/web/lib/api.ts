@@ -79,6 +79,29 @@ export interface User {
   email: string;
 }
 
+export interface LoginResult extends User {
+  mfa_required: boolean;
+}
+
+export interface GitHubStatus {
+  configured: boolean;
+  connected: boolean;
+  install_url: string | null;
+}
+
+export interface PushResult {
+  repo: string;
+  branch: string;
+  commit_url: string;
+  pull_request_url: string | null;
+}
+
+export interface Enrolment {
+  factor_id: string;
+  secret: string;
+  uri: string;
+}
+
 export const PRIORITIES = {
   availability_first: "Availability first",
   recovery_first: "Recovery first",
@@ -153,7 +176,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         : `request failed (${response.status})`;
     throw new ApiError(response.status, message, issues);
   }
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  const text = response.status === 204 ? "" : await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
@@ -245,7 +269,24 @@ export const api = {
   signUp: (email: string, password: string) =>
     request<User>("POST", "/v1/auth/signup", { email, password }),
   logIn: (email: string, password: string) =>
-    request<User>("POST", "/v1/auth/login", { email, password }),
+    request<LoginResult>("POST", "/v1/auth/login", { email, password }),
+  recover: (email: string) => request<void>("POST", "/v1/auth/recover", { email }),
+  resetPassword: (token: string, password: string) =>
+    request<void>("POST", "/v1/auth/reset", { token, password }),
+  githubStatus: () => request<GitHubStatus>("GET", "/v1/github/status"),
+  githubRepos: () => request<string[]>("GET", "/v1/github/repos"),
+  githubPush: (jobId: string, repo: string, branch: string, pullRequest: boolean) =>
+    request<PushResult>("POST", `/v1/exports/${encodeURIComponent(jobId)}/github`, {
+      repo,
+      branch,
+      pull_request: pullRequest,
+    }),
+  mfaStatus: () => request<{ enabled: boolean }>("GET", "/v1/auth/mfa"),
+  mfaEnroll: () => request<Enrolment>("POST", "/v1/auth/mfa/enroll"),
+  mfaConfirm: (factorId: string, code: string) =>
+    request<void>("POST", "/v1/auth/mfa/confirm", { factor_id: factorId, code }),
+  mfaVerify: (code: string) => request<User>("POST", "/v1/auth/mfa/verify", { code }),
+  mfaOff: (code: string) => request<void>("DELETE", "/v1/auth/mfa", { code }),
   logOut: () => request<void>("POST", "/v1/auth/logout"),
   me: () => request<User>("GET", "/v1/auth/me"),
   deleteAccount: (confirmEmail: string) =>

@@ -27,6 +27,7 @@ class Repeating(FakeAnthropic):
         return super()._stream(**request)
 
 
-model = LLMClient(load_config(), Repeating())
+# The intent router runs before each turn; answer it so the script holds only architect replies.
+model = LLMClient(load_config(), Repeating(route="design_question"))
 app.dependency_overrides[get_llm] = lambda: model
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))

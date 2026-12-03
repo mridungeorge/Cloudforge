@@ -19,6 +19,8 @@ def run(*command: str, stdin: str | None = None) -> None:
 
 
 def dev() -> None:
+    # Local accounts have no mail server, so reset links go to this console (cloudforge.mail).
+    os.environ.setdefault("CLOUDFORGE_MAIL", "log")
     run(PY, "-m", "uvicorn", "cloudforge.main:app", "--app-dir", "apps/api", "--reload")
 
 

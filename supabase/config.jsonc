@@ -30,12 +30,17 @@
     "minimum_password_length": 12,
     // The API makes every sign-in call from one address, so the per-address limit is shared.
     "rate_limit": { "sign_in_sign_ups": 300 },
-    "email": { "enabled": true, "enable_confirmations": false }
+    "email": { "enabled": true, "enable_confirmations": false },
+    // Password reset links land on the web app's /reset page.
+    "additional_redirect_urls": ["http://127.0.0.1:3000/reset"],
+    // TOTP factors for two-step sign-in (brief section 12).
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } }
   },
   "realtime": { "enabled": false },
   "storage": { "enabled": false },
   "studio": { "enabled": false, "port": 57323 },
-  "local_smtp": { "enabled": false, "port": 57324 },
+  // Catches reset emails locally; read them at http://127.0.0.1:57324.
+  "local_smtp": { "enabled": true, "port": 57324 },
   "edge_runtime": { "enabled": false },
   "analytics": { "enabled": false }
 }

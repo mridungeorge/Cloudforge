@@ -40,6 +40,27 @@ class User(BaseModel):
     email: str
 
 
+class LoginResult(User):
+    # True when the account has MFA: the session works only after POST /v1/auth/mfa/verify.
+    mfa_required: bool = False
+
+
+class Identity(BaseModel):
+    """Who a session belongs to, before the second-factor check."""
+
+    id: str
+    email: str
+    aal: str = "aal1"
+    mfa: bool = False
+    factor: str | None = None  # Supabase's verified factor id
+    unverified: list[str] = []
+    token: str = ""  # Supabase access token, or the local session token
+
+    @property
+    def complete(self) -> bool:
+        return not self.mfa or self.aal == "aal2"
+
+
 class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(max_length=254)
@@ -73,8 +94,12 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def secure_cookies(request: Request) -> bool:
+    return request.url.scheme == "https" or os.environ.get("CLOUDFORGE_SECURE_COOKIES") == "1"
+
+
 def _set_cookie(response: Response, request: Request, name: str, value: str) -> None:
-    secure = request.url.scheme == "https" or os.environ.get("CLOUDFORGE_SECURE_COOKIES") == "1"
+    secure = secure_cookies(request)
     response.set_cookie(
         name,
         value,
@@ -86,10 +111,12 @@ def _set_cookie(response: Response, request: Request, name: str, value: str) -> 
     )
 
 
-def _start_session(response: Response, request: Request, store: Store, user_id: str) -> None:
+def _start_session(
+    response: Response, request: Request, store: Store, user_id: str, aal: str = "aal1"
+) -> None:
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(days=SESSION_DAYS)
-    store.add_session(_token_hash(token), user_id, expires.isoformat())
+    store.add_session(_token_hash(token), user_id, expires.isoformat(), aal)
     _set_cookie(response, request, COOKIE, token)
 
 
@@ -98,34 +125,60 @@ def set_session_cookies(response: Response, request: Request, session: Session) 
     _set_cookie(response, request, REFRESH_COOKIE, session.refresh_token)
 
 
-def _supabase_user(request: Request, store: SupabaseStore) -> tuple[str, dict[str, str]] | None:
-    """The token to act with and who it belongs to, renewing an expired one."""
+def _supabase_user(request: Request, store: SupabaseStore) -> Identity | None:
+    """Who the session belongs to, renewing an expired access token."""
     if (token := request.cookies.get(COOKIE)) and (found := store.auth.user(token)):
-        return token, found
+        return Identity(**found, token=token)
     if (refresh := request.cookies.get(REFRESH_COOKIE)) and (
         session := store.auth.refresh(refresh)
     ):
         request.state.renewed = session  # main.py sends the new cookies
-        return session.access_token, {"id": session.user_id, "email": session.email}
+        if found := store.auth.user(session.access_token):
+            return Identity(**found, token=session.access_token)
     return None
+
+
+async def _identify(request: Request, store: StoreDep) -> Identity:
+    found: Identity | None = None
+    if isinstance(store, SupabaseStore):
+        found = await run_in_threadpool(_supabase_user, request, store)
+        if found:
+            signed_in.set((found.token, found.id))
+    elif (cookie := request.cookies.get(COOKIE)) and (
+        row := store.session_user(_token_hash(cookie))
+    ):
+        found = Identity(**row, token=cookie)
+    if found is None:
+        raise HTTPException(401, "sign in to continue")
+    actor.set(found.email)
+    return found
+
+
+async def pending_user(request: Request, store: StoreDep) -> Identity:
+    """A signed-in session that may still owe its second factor: only for MFA verify."""
+    return await _identify(request, store)
+
+
+async def current_identity(request: Request, store: StoreDep) -> Identity:
+    found = await _identify(request, store)
+    if not found.complete:
+        raise HTTPException(
+            401,
+            "enter the code from your authenticator app",
+            headers={"x-cloudforge-mfa": "required"},
+        )
+    return found
 
 
 async def current_user(request: Request, store: StoreDep) -> User:
     # Async so the actor set here is seen by the request handler that follows.
-    found: dict[str, str] | None = None
-    if isinstance(store, SupabaseStore):
-        if session := await run_in_threadpool(_supabase_user, request, store):
-            token, found = session
-            signed_in.set((token, found["id"]))
-    elif cookie := request.cookies.get(COOKIE):
-        found = store.session_user(_token_hash(cookie))
-    if found is None:
-        raise HTTPException(401, "sign in to continue")
-    actor.set(found["email"])
-    return User(**found)
+    found = await current_identity(request, store)
+    return User(id=found.id, email=found.email)
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+CurrentIdentity = Annotated[Identity, Depends(current_identity)]
+PendingUser = Annotated[Identity, Depends(pending_user)]
 
 
 def check_role(store: StoreDep, project_id: str, user: User, needed: Role) -> None:
@@ -170,7 +223,7 @@ def sign_up(body: Credentials, request: Request, response: Response, store: Stor
 
 
 @router.post("/login")
-def log_in(body: Credentials, request: Request, response: Response, store: StoreDep) -> User:
+def log_in(body: Credentials, request: Request, response: Response, store: StoreDep) -> LoginResult:
     ratelimit.check("auth", f"login:{ratelimit.address(request)}:{body.email}")
     refused = HTTPException(401, "that email and password do not match")
     if isinstance(store, SupabaseStore):
@@ -178,13 +231,18 @@ def log_in(body: Credentials, request: Request, response: Response, store: Store
         if session is None:
             raise refused
         set_session_cookies(response, request, session)
-        return User(id=session.user_id, email=session.email)
-    found = store.user_by_email(body.email)
-    stored = found["password_hash"] if found else _NOBODY
-    if not password_matches(body.password, stored) or found is None:
+        found = store.auth.user(session.access_token) or {}
+        needs = bool(found.get("mfa")) and found.get("aal") != "aal2"
+        return LoginResult(id=session.user_id, email=session.email, mfa_required=needs)
+    user = store.user_by_email(body.email)
+    stored = user["password_hash"] if user else _NOBODY
+    if not password_matches(body.password, stored) or user is None:
         raise refused
-    _start_session(response, request, store, found["id"])
-    return User(id=found["id"], email=body.email)
+    factor = store.mfa_factor(user["id"])
+    _start_session(response, request, store, user["id"])
+    return LoginResult(
+        id=user["id"], email=body.email, mfa_required=bool(factor and factor["verified"])
+    )
 
 
 @router.post("/logout", status_code=204)

@@ -136,6 +136,10 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/engines/simulate` | Path trace, failure drill and load scaling for the simulate panel |
 | `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
 | `GET /v1/auth/me/export`, `DELETE /v1/auth/me` | Download all your data; delete your account |
+| `POST /v1/auth/recover`, `reset` | Mail a reset link; set a new password from it |
+| `/v1/auth/mfa`, `mfa/enroll`, `mfa/confirm`, `mfa/verify` | Two-step sign-in: status, set up, confirm, sign-in code; `DELETE` switches it off |
+| `/v1/github/status`, `login`, `callback`, `repos` | Connect GitHub and list repositories the app can write to |
+| `POST /v1/exports/{job}/github` | Push a validated bundle to a new branch, with a pull request |
 | `/v1/projects/...` | Create, edit by operations, undo, redo, layouts, members, audit log |
 | `POST /v1/projects/{id}/export` | Start validating a bundle (needs Docker and the sandbox image); `narrate=true` adds written section introductions |
 | `GET /v1/exports/{job}`, `.../download` | Result, and the zip if every step passed |
@@ -154,9 +158,24 @@ Every route that touches a design needs a signed-in session, and other people's 
 "not found". Sign in at `/signin`. The first account also becomes owner of designs made before
 sign-in existed.
 
-There is no password reset, email verification screen or MFA yet. Before putting it anywhere
-others can reach, serve it over HTTPS, set `CLOUDFORGE_SECURE_COOKIES=1` and decide who may create
-accounts: anyone who can reach the app can sign up.
+Password reset is on the sign-in page and two-step sign-in (TOTP) on the Account page. With
+Supabase, Supabase Auth sends the reset mail and runs the factors. With local accounts, set
+`CLOUDFORGE_SMTP_HOST` (and `_PORT`, `_USER`, `_PASSWORD`, `CLOUDFORGE_MAIL_FROM`) to send reset
+mail; `make dev` prints reset links to its console instead. `CLOUDFORGE_WEB_URL` is the address in
+the links (default http://127.0.0.1:3000).
+
+There is no email verification screen. Before putting it anywhere others can reach, serve it over
+HTTPS, set `CLOUDFORGE_SECURE_COOKIES=1` and decide who may create accounts: anyone who can reach
+the app can sign up.
+
+### GitHub push
+
+A bundle that passed validation can be pushed to a new branch with a pull request. Create a GitHub
+App with Contents and Pull requests set to read and write, a callback URL of
+`<CLOUDFORGE_WEB_URL>/api/v1/github/callback`, and "Expire user authorization tokens" on. Then set
+`GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` for the API. Install the
+app on the repositories it may write to. People connect GitHub from the export panel; their token
+stays in an HTTP-only cookie and is not stored.
 
 ## Database and sign-in
 

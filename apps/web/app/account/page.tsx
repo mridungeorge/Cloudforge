@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { MfaSettings } from "@/components/MfaSettings";
 
 /** Your own data: download all of it, or delete the account (NFR-16). */
 export default function Account() {
@@ -33,7 +34,9 @@ export default function Account() {
       <h1 className="mt-2 text-2xl font-semibold">Your account</h1>
       <p className="mt-1 text-sm">Signed in as {email || "…"}</p>
 
-      <h2 className="mt-6 font-semibold">Download your data</h2>
+      <MfaSettings />
+
+      <h2 className="mt-8 font-semibold">Download your data</h2>
       <p className="text-sm">
         One JSON file with every project you can open: your role, the current design, its version
         list, members and chat history.

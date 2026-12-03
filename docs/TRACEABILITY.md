@@ -21,9 +21,9 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | FR-14 | Ansible project generated when the design has VMs | `apps/api/tests/test_generate_ansible.py` | tested |
 | FR-15 | Blueprint export in HTML, PDF and Markdown with Archify diagrams | `apps/api/tests/test_archify.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_blueprint.py` | tested |
 | FR-16 | Local lab bundle for Docker Compose and Kubernetes with drills | `apps/api/tests/test_generate_lab.py` | tested |
-| FR-17 | Zip download and GitHub push of validated bundles only | `apps/api/tests/test_export.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| FR-17 | Zip download and GitHub push of validated bundles only | `apps/api/tests/test_export.py`, `apps/api/tests/test_github.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | FR-18 | Research worker proposes SLA, catalog and library updates for human approval | `apps/api/tests/test_research.py` | tested |
-| FR-19 | Projects, members, roles (owner, editor, viewer) and an audit log | `apps/api/tests/test_audit_and_limits.py`, `apps/api/tests/test_auth.py` | tested |
+| FR-19 | Projects, members, roles (owner, editor, viewer) and an audit log | `apps/api/tests/test_account_security.py`, `apps/api/tests/test_audit_and_limits.py`, `apps/api/tests/test_auth.py`, `apps/api/tests/test_supabase_auth.py` | tested |
 | FR-20 | Every bundle is stamped with catalog and template versions, with upgrade notes between versions | `apps/api/tests/test_export.py`, `apps/api/tests/test_stamp.py` | tested |
 | FR-21 | Deep review on request by the strongest model, read only | `apps/api/tests/test_assist_api.py` | tested |
 | FR-22 | MCP server exposing project read tools and generation | `apps/api/tests/test_mcp_server.py` | tested |
@@ -40,10 +40,10 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-11 | Tenant isolation | `apps/api/tests/test_auth.py` | tested |
 | NFR-12 | Privileged access | `apps/api/tests/test_nfr.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-13 | Data residency | `docs/signoff.yaml` | record awaiting sign-off |
-| NFR-14 | Accessibility | `docs/signoff.yaml` | record awaiting sign-off |
+| NFR-14 | Accessibility | `apps/web/e2e/a11y.spec.ts`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-15 | AI quality | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_guard.py`, `apps/api/tests/test_llm_client.py`, `apps/api/tests/test_metrics.py`, `apps/api/tests/test_retrieval.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-16 | Privacy | `apps/api/tests/test_privacy.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-17 | Supply chain | `apps/api/tests/test_supply_chain.py` | tested |
 | NFR-18 | Rollback | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 
-36 of 40 have a test. Awaiting sign-off: FR-17, NFR-01, NFR-02, NFR-07, NFR-08, NFR-12, NFR-13, NFR-14, NFR-15, NFR-16, NFR-18.
+37 of 40 have a test. Awaiting sign-off: FR-17, NFR-01, NFR-02, NFR-07, NFR-08, NFR-12, NFR-13, NFR-14, NFR-15, NFR-16, NFR-18.

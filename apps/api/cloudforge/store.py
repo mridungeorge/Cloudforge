@@ -37,6 +37,17 @@ create table if not exists sessions (
   user_id text not null references users (id) on delete cascade,
   expires_at text not null
 );
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id text not null references users (id) on delete cascade,
+  expires_at text not null
+);
+create table if not exists mfa_factors (
+  user_id text primary key references users (id) on delete cascade,
+  secret text not null,
+  verified integer not null default 0,
+  last_step integer not null default 0
+);
 create table if not exists project_members (
   project_id text not null references projects (id) on delete cascade,
   user_id text not null references users (id) on delete cascade,
@@ -125,7 +136,11 @@ _CALL_COLUMNS = frozenset(
     }
 )
 # Columns added after the first release, for databases made before them.
-_ADDED = {"llm_calls": {"user_id": "text", "retry_count": "integer not null default 0"}}
+_ADDED = {
+    "llm_calls": {"user_id": "text", "retry_count": "integer not null default 0"},
+    # aal2 once the session has passed the second factor, as Supabase names it.
+    "sessions": {"aal": "text not null default 'aal1'"},
+}
 
 
 class NotFound(Exception):
@@ -346,23 +361,85 @@ class Store:
             row = db.execute("select * from users where email = ?", (email,)).fetchone()
             return dict(row) if row else None
 
-    def add_session(self, token_hash: str, user_id: str, expires_at: str) -> None:
+    def add_session(
+        self, token_hash: str, user_id: str, expires_at: str, aal: str = "aal1"
+    ) -> None:
         with self._db(write=True) as db:
             db.execute("delete from sessions where expires_at <= ?", (_now(),))
-            db.execute("insert into sessions values (?, ?, ?)", (token_hash, user_id, expires_at))
+            db.execute(
+                "insert into sessions (token_hash, user_id, expires_at, aal) values (?, ?, ?, ?)",
+                (token_hash, user_id, expires_at, aal),
+            )
 
     def session_user(self, token_hash: str) -> dict[str, Any] | None:
         with self._db() as db:
             row = db.execute(
-                "select u.id, u.email from sessions s join users u on u.id = s.user_id "
+                "select u.id, u.email, s.aal, coalesce(f.verified, 0) as mfa "
+                "from sessions s join users u on u.id = s.user_id "
+                "left join mfa_factors f on f.user_id = u.id "
                 "where s.token_hash = ? and s.expires_at > ?",
                 (token_hash, _now()),
             ).fetchone()
-            return dict(row) if row else None
+            return dict(row) | {"mfa": bool(row["mfa"])} if row else None
+
+    def set_session_aal(self, token_hash: str, aal: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("update sessions set aal = ? where token_hash = ?", (aal, token_hash))
 
     def end_session(self, token_hash: str) -> None:
         with self._db(write=True) as db:
             db.execute("delete from sessions where token_hash = ?", (token_hash,))
+
+    def end_sessions(self, user_id: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("delete from sessions where user_id = ?", (user_id,))
+
+    def set_password(self, user_id: str, password_hash: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("update users set password_hash = ? where id = ?", (password_hash, user_id))
+
+    def add_reset(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("delete from password_resets where user_id = ?", (user_id,))
+            db.execute(
+                "insert into password_resets values (?, ?, ?)", (token_hash, user_id, expires_at)
+            )
+
+    def take_reset(self, token_hash: str) -> str | None:
+        """The account a reset link belongs to, if it is still good; a link works once."""
+        with self._db(write=True) as db:
+            row = db.execute(
+                "delete from password_resets where token_hash = ? returning user_id, expires_at",
+                (token_hash,),
+            ).fetchone()
+        return str(row["user_id"]) if row and row["expires_at"] > _now() else None
+
+    def mfa_factor(self, user_id: str) -> dict[str, Any] | None:
+        with self._db() as db:
+            row = db.execute("select * from mfa_factors where user_id = ?", (user_id,)).fetchone()
+            return dict(row) if row else None
+
+    def set_mfa(self, user_id: str, secret: str) -> None:
+        """Start enrolment; the factor counts only once a code confirms it."""
+        with self._db(write=True) as db:
+            db.execute(
+                "insert or replace into mfa_factors (user_id, secret) values (?, ?)",
+                (user_id, secret),
+            )
+
+    def use_mfa_step(self, user_id: str, step: int) -> bool:
+        """Record a code's time step; False if that step or a later one was already used."""
+        with self._db(write=True) as db:
+            done = db.execute(
+                "update mfa_factors set verified = 1, last_step = ? "
+                "where user_id = ? and last_step < ?",
+                (step, user_id, step),
+            )
+            return done.rowcount == 1
+
+    def delete_mfa(self, user_id: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("delete from mfa_factors where user_id = ?", (user_id,))
 
     def find_user(self, project_id: str, email: str) -> str | None:
         found = self.user_by_email(email)
