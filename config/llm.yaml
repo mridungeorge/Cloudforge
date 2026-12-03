@@ -1,5 +1,7 @@
 # config/llm.yaml -- the only place model settings live
-provider: anthropic
+# auto: Anthropic when its credentials exist, else NVIDIA when NVIDIA_API_KEY is set.
+# CLOUDFORGE_LLM_PROVIDER (anthropic or nvidia) overrides this.
+provider: auto
 defaults:
   retries: {max: 4, backoff: exponential_jitter, on_status: [429, 500, 529]}
   timeouts: {connect_s: 10, total_s: 120}
@@ -31,6 +33,26 @@ tasks:
   blueprint_section:    {model: claude-sonnet-5-5, max_tokens: 3000, concurrency: 6}
   research_extract:     {model: claude-haiku-5-5,  max_tokens: 2000, schema: FactList, tool_set: none}
   eval_judge:           {model: claude-sonnet-5-5, max_tokens: 1500, schema: Verdict}
+# OpenAI-compatible providers reuse each task's settings above with their own models.
+# NVIDIA's hosted API (build.nvidia.com) is licensed for trials, not production: for production
+# point NVIDIA_BASE_URL at a licensed endpoint (self-hosted NIM or a partner) with the same models.
+# Model ids checked against https://integrate.api.nvidia.com/v1/models on 2026-12-04; tool calling
+# and JSON-schema output per model are confirmed by `python evals/run.py --live`.
+providers:
+  nvidia:
+    base_url: https://integrate.api.nvidia.com/v1
+    base_url_env: NVIDIA_BASE_URL
+    api_key_env: NVIDIA_API_KEY
+    tasks:
+      architect_turn:       {model: nvidia/nemotron-3-ultra-550b-a55b, fallback_model: mistralai/mistral-large-4-1t-a52b}
+      deep_review:          {model: nvidia/nemotron-3-ultra-550b-a55b, fallback_model: mistralai/mistral-large-4-1t-a52b}
+      intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      requirements_extract: {model: nvidia/nemotron-3-ultra-550b-a55b}
+      design_critic:        {model: nvidia/nemotron-3-ultra-550b-a55b}
+      blueprint_section:    {model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      research_extract:     {model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      # Another model family from the architect, so the judge does not grade its own style.
+      eval_judge:           {model: mistralai/mistral-large-4-1t-a52b}
 budgets:
   per_turn_usd: 0.50
   per_review_usd: 2.00          # one deep_review on Fable, on request
@@ -43,3 +65,8 @@ prices:
   claude-sonnet-5-5: {input: "2.00", output: "10.00", cache_write: "2.50",  cache_read: "0.10"}
   # Haiku's cache-read rate was not confirmed, so it is costed at the full input rate.
   claude-haiku-5-5:  {input: "0.10", output: "0.50",  cache_write: "0.125", cache_read: "0.10"}
+  # NVIDIA's trial API spends free credits, not money. Put your contract's rates here before
+  # production, or budgets cannot stop a costly turn.
+  nvidia/nemotron-3-ultra-550b-a55b:     {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
+  nvidia/nemotron-3.5-lightning-30b-a3b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
+  mistralai/mistral-large-4-1t-a52b:     {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}

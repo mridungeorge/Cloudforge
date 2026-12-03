@@ -20,7 +20,8 @@ make dev | make test | make lint | make evals | make golden | make sandbox-build
 - One phase at a time. Do not start the next phase until its done-when check passes.
 - Tests first for engines, generators and validators.
 - The model never produces prices, SLA figures, HCL or YAML. Engines and templates do.
-- No model call outside the tasks in config/llm.yaml. Use the anthropic SDK through LLMClient.
+- No model call outside the tasks in config/llm.yaml. Every call goes through LLMClient (the
+  anthropic SDK, or llm/compat.py for NVIDIA and other OpenAI-compatible endpoints).
 - Use Decimal for money. Every figure needs a source id.
 - No secrets in code, tests, fixtures or prompts.
 - Any change under prompts/, tool schemas or config/llm.yaml must run make evals.

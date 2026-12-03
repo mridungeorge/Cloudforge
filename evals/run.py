@@ -144,7 +144,9 @@ def main() -> int:
     parser.add_argument("--only", help="run one case id")
     args = parser.parse_args()
     if args.live and not credentials_available():
-        print("No Anthropic credentials: set ANTHROPIC_API_KEY to run the live evals.")
+        print(
+            "No model credentials: set ANTHROPIC_API_KEY or NVIDIA_API_KEY to run the live evals."
+        )
         return 2
     report = evaluate(args.live, args.only)
     print(f"\n{report['passed']}/{report['total']} passed ({report['mode']})")

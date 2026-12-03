@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cloudforge.deps import ROOT
 
@@ -71,12 +71,55 @@ class Price(_Model):
     cache_read: Decimal
 
 
+class ProviderTask(_Model):
+    model: str
+    fallback_model: str | None = None
+
+
+class Provider(_Model):
+    """An OpenAI-compatible chat endpoint. Task settings other than the models are shared."""
+
+    base_url: str
+    base_url_env: str | None = None  # names a variable that points at a self-hosted endpoint
+    api_key_env: str
+    tasks: dict[TaskName, ProviderTask]
+
+
+ProviderName = Literal["anthropic", "nvidia"]
+
+
 class LLMConfig(_Model):
-    provider: Literal["anthropic"]
+    provider: Literal["auto"] | ProviderName
     defaults: Defaults
     tasks: dict[TaskName, Task]
+    providers: dict[Literal["nvidia"], Provider] = {}
     budgets: Budgets
     prices: dict[str, Price]
+
+    @model_validator(mode="after")
+    def _every_task_has_a_model(self) -> "LLMConfig":
+        for name, provider in self.providers.items():
+            missing = set(self.tasks) - set(provider.tasks)
+            if missing:
+                raise ValueError(f"provider {name} has no model for {sorted(missing)}")
+        return self
+
+    def for_provider(self, name: ProviderName) -> "LLMConfig":
+        """The same tasks with this provider's models. Refusal fallbacks are Anthropic's own."""
+        if name == "anthropic":
+            return self
+        provider = self.providers[name]
+        tasks = {
+            task: settings.model_copy(
+                update={
+                    "model": provider.tasks[task].model,
+                    "fallback_model": provider.tasks[task].fallback_model,
+                    "refusal_fallbacks": None,
+                }
+            )
+            for task, settings in self.tasks.items()
+        }
+        return self.model_copy(update={"tasks": tasks})
 
 
 @lru_cache

@@ -25,9 +25,20 @@ Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.
 
 ## Chat
 
-Set `ANTHROPIC_API_KEY` in the shell that runs the API. Without it the chat panel says it is
-unavailable and everything else works. Model settings and budgets are in `config/llm.yaml`;
-prompts are in `prompts/`.
+Set `ANTHROPIC_API_KEY` or `NVIDIA_API_KEY` in the shell that runs the API. Without either the chat
+panel says it is unavailable and everything else works. With both, Anthropic is used; set
+`CLOUDFORGE_LLM_PROVIDER=nvidia` (or `anthropic`) to choose. Model settings and budgets are in
+`config/llm.yaml`; prompts are in `prompts/`.
+
+NVIDIA's hosted API at build.nvidia.com is licensed for trials only. For production, run the same
+models on a licensed endpoint (a self-hosted NIM or a partner) and set `NVIDIA_BASE_URL` to its
+OpenAI-compatible address, for example `http://nim:8000/v1`, and enter that contract's token rates
+under `prices` in `config/llm.yaml` so budgets work.
+
+```powershell
+# Set the key for your user once; open a new terminal afterwards. Never put it in a file here.
+[Environment]::SetEnvironmentVariable("NVIDIA_API_KEY", "<your key>", "User")
+```
 
 `python tasks.py evals` runs the golden interviews and the fifty adversarial inputs: live when
 credentials are set (this costs money), otherwise an offline replay that tests the harness and says

@@ -185,6 +185,7 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 171 | Fargate, Lambda duration and Container Apps commitment columns use savings plan rates (AWS Compute Savings Plans, No Upfront; Azure savings plan for compute). Azure Functions stays on demand: its feed gives a zero unit price beside a non-zero retail price. Replaces the last sentence of decision 34 | Without these, containers and functions showed no saving for committing. |
 | 172 | A daily workflow proposes price and currency-rate changes as one pull request on `bot/prices` (force-updated, that branch only), after the tests and golden checks, with a patch version bump; it proposes when a price changed or the committed ones are over 4 days old, and flags removed prices and moves of 20% or more. It replaces the separate weekly refresh and daily change check | Prices stay under 8 days old (NFR-09) and the rate under 5 when merged promptly, and a person approves every figure that reaches users. |
 | 173 | Google Cloud `static_site` is a private bucket (public access prevention enforced) behind a global load balancer and Cloud CDN, readable only by the load balancer's service account, in its own `site` module. Replaces the refusal in decision 166 | Documented private bucket access meets the no-public-bucket policy; it has only been planned with mocks. |
+| 174 | A second model provider: NVIDIA, through `llm/compat.py`, which speaks the chat-completions API over the SDK's own `httpx2` and presents replies as Anthropic-shaped blocks, so callers and prompts are unchanged. `provider: auto` uses Anthropic credentials first, then `NVIDIA_API_KEY`; `CLOUDFORGE_LLM_PROVIDER` overrides. Models: Nemotron 3 Ultra for the architect, review, requirements and critic; Nemotron 3.5 Lightning for the router, blueprint prose and research extraction; Mistral Large 4 as the architect's fallback and as judge. Prompt caching, effort and refusal fallbacks are dropped there; reasoning text is never shown. Prices are 0 because the trial spends credits | The owner chose NVIDIA (2026-12-04) and asked for decisions to be taken without asking. No new dependency. The hosted API is trial-only, so production needs `NVIDIA_BASE_URL` pointed at a licensed endpoint. |
 
 ## Open questions
 
@@ -205,8 +206,11 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 
 - Phase 3 cross-check against Infracost needs an Infracost API key, which only the owner can create.
 
-- Phase 4's done-when check (18 of 20 golden interviews) needs `ANTHROPIC_API_KEY` and has not run.
-  Run `python evals/run.py --live`. It calls the model, so it costs money.
+- Phase 4's done-when check (18 of 20 golden interviews) needs `ANTHROPIC_API_KEY` or
+  `NVIDIA_API_KEY` and has not run. Run `python evals/run.py --live`. With Anthropic it costs
+  money; with NVIDIA's trial it spends credits.
+- Production on NVIDIA needs an NVIDIA AI Enterprise licence or a partner endpoint; the hosted
+  API's trial terms exclude production use.
 
 - Before the first external user, confirm the provider's data retention terms and inference region
   (brief section 17).

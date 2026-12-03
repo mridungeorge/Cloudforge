@@ -31,7 +31,7 @@ from cloudforge.store import Conflict, NotFound, ProjectState, Store
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1")
 NO_CREDENTIALS = (
-    "Chat is unavailable: set ANTHROPIC_API_KEY for the API process. "
+    "Chat is unavailable: set ANTHROPIC_API_KEY or NVIDIA_API_KEY for the API process. "
     "The canvas and the engines work without it."
 )
 _busy: set[str] = set()

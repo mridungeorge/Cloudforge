@@ -82,7 +82,7 @@ def main() -> int:
     parser.add_argument("--live", action="store_true", help="ask the real model (costs money)")
     args = parser.parse_args()
     if args.live and not credentials_available():
-        print("no model credentials: set ANTHROPIC_API_KEY", file=sys.stderr)
+        print("no model credentials: set ANTHROPIC_API_KEY or NVIDIA_API_KEY", file=sys.stderr)
         return 2
     report = run(args.live)
     print(json.dumps(report, indent=2))

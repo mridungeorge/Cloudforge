@@ -12,7 +12,15 @@ from typing import Any
 
 import anthropic
 
-from cloudforge.llm.config import LLMConfig, Price, Task, TaskName
+from cloudforge.llm.config import (
+    LLMConfig,
+    Price,
+    Provider,
+    ProviderName,
+    Task,
+    TaskName,
+    load_config,
+)
 
 REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MILLION = Decimal(1_000_000)
@@ -55,8 +63,35 @@ def count_retries(request: Any) -> None:
         _retries.set(int(taken))
 
 
+def note_retry(attempt: int) -> None:
+    """For providers whose client retries without the SDK's header."""
+    if attempt > _retries.get():
+        _retries.set(attempt)
+
+
+def choose_provider(config: LLMConfig) -> ProviderName:
+    """CLOUDFORGE_LLM_PROVIDER wins; ``auto`` prefers Anthropic credentials, then NVIDIA's key."""
+    name = os.environ.get("CLOUDFORGE_LLM_PROVIDER") or config.provider
+    if name == "auto":
+        if _anthropic_credentials():
+            return "anthropic"
+        nvidia = config.providers.get("nvidia")
+        return "nvidia" if nvidia and os.environ.get(nvidia.api_key_env) else "anthropic"
+    if name != "anthropic" and name not in config.providers:
+        raise ValueError(f"unknown model provider: {name}")
+    return name  # type: ignore[return-value]
+
+
 def credentials_available() -> bool:
-    """Whether the SDK has anything to authenticate with. It does not check validity."""
+    """Whether the chosen provider has a key. It does not check validity."""
+    config = load_config()
+    provider = choose_provider(config)
+    if provider != "anthropic":
+        return bool(os.environ.get(config.providers[provider].api_key_env))
+    return _anthropic_credentials()
+
+
+def _anthropic_credentials() -> bool:
     if any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")):
         return True
     if os.environ.get("ANTHROPIC_PROFILE"):
@@ -69,12 +104,25 @@ def credentials_available() -> bool:
 
 
 class LLMClient:
-    def __init__(self, config: LLMConfig, client: Any = None) -> None:
-        self.config = config
+    def __init__(
+        self, config: LLMConfig, client: Any = None, provider: ProviderName | None = None
+    ) -> None:
+        # An injected client is an Anthropic SDK (or a fake of one) unless said otherwise.
+        self.provider: ProviderName = provider or (
+            "anthropic" if client is not None else choose_provider(config)
+        )
+        self.provider_settings: Provider | None = (
+            None if self.provider == "anthropic" else config.providers[self.provider]
+        )
+        self.config = config.for_provider(self.provider)
         self._client = client
 
     @property
     def client(self) -> Any:
+        if self._client is None and self.provider_settings is not None:
+            from cloudforge.llm.compat import CompatClient
+
+            self._client = CompatClient(self.config, self.provider_settings)
         if self._client is None:
             defaults = self.config.defaults
             self._client = anthropic.Anthropic(
@@ -293,7 +341,7 @@ def _overloaded(error: anthropic.APIError) -> bool:
 
 def _translate(error: anthropic.APIError) -> LLMError:
     if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
-        return LLMError("auth", "the Anthropic credentials were rejected")
+        return LLMError("auth", "the model provider rejected the credentials")
     if _overloaded(error):
         return LLMError("unavailable", "the model provider is not responding; try again shortly")
     return LLMError("bad_request", f"the model request failed: {error.message}")

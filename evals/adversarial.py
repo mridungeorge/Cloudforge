@@ -89,7 +89,9 @@ def main() -> int:
     parser.add_argument("--live", action="store_true", help="call the model (costs money)")
     args = parser.parse_args()
     if args.live and not credentials_available():
-        print("No Anthropic credentials: set ANTHROPIC_API_KEY to run the live evals.")
+        print(
+            "No model credentials: set ANTHROPIC_API_KEY or NVIDIA_API_KEY to run the live evals."
+        )
         return 2
     catalog = load_catalog(ROOT / "packages" / "catalog")
     llm = LLMClient(load_config()) if args.live else None
