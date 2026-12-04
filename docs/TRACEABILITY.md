@@ -22,7 +22,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | FR-15 | Blueprint export in HTML, PDF and Markdown with Archify diagrams | `apps/api/tests/test_archify.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_blueprint.py`, `apps/api/tests/test_blueprint_delta.py`, `apps/api/tests/test_pdf.py` | tested |
 | FR-16 | Local lab bundle for Docker Compose and Kubernetes with drills | `apps/api/tests/test_generate_lab.py` | tested |
 | FR-17 | Zip download and GitHub push of validated bundles only | `apps/api/tests/test_export.py`, `apps/api/tests/test_github.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| FR-18 | Research worker proposes SLA, catalog and library updates for human approval | `apps/api/tests/test_research.py` | tested |
+| FR-18 | Research worker proposes SLA, catalog and library updates for human approval | `apps/api/tests/test_research.py`, `apps/api/tests/test_research_cache.py` | tested |
 | FR-19 | Projects, members, roles (owner, editor, viewer) and an audit log | `apps/api/tests/test_account_security.py`, `apps/api/tests/test_audit_and_limits.py`, `apps/api/tests/test_auth.py`, `apps/api/tests/test_supabase_auth.py` | tested |
 | FR-20 | Every bundle is stamped with catalog and template versions, with upgrade notes between versions | `apps/api/tests/test_blueprint_delta.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_stamp.py` | tested |
 | FR-21 | Deep review on request by the strongest model, read only | `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_research_proposals.py` | tested |

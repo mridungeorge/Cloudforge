@@ -33,11 +33,13 @@ def service_names(catalog_root: Path, cloud: str) -> dict[str, str]:
     return names
 
 
-def retirement_lines(body: bytes, url: str, names: dict[str, str]) -> list[tuple[str, str, str]]:
+def retirement_lines(
+    body: bytes, url: str, names: dict[str, str], store: Path | None = None
+) -> list[tuple[str, str, str]]:
     """(kind, service name, sentence) for each line that names a service and a change to it."""
     found: list[tuple[str, str, str]] = []
     patterns = [(n, re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.IGNORECASE)) for n in names]
-    for line in candidate_elements(body, url):
+    for line in candidate_elements(body, url, store):
         if not _CHANGE.search(line):
             continue
         for name, pattern in patterns:

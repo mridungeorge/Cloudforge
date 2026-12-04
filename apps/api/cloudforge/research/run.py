@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+from pathlib import Path
 
 from cloudforge.llm.client import LLMClient, LLMError
 from cloudforge.research.extract import extract
@@ -29,7 +30,7 @@ def check_source(
     report.checked += 1
     processed = False
     try:
-        processed = _handle(source, page, previous, queue, client, report)
+        processed = _handle(source, page, previous, queue, client, report, fetcher.selectors)
     finally:
         queue.record_page(
             source.url, page.fetched_at, page.status, page.sha256, page.note, processed
@@ -48,6 +49,7 @@ def _handle(
     queue: Queue,
     client: LLMClient | None,
     report: Report,
+    store: Path | None = None,
 ) -> bool:
     """Act on one fetched page. Returns whether it was fully read."""
     if not page.ok:
@@ -61,7 +63,8 @@ def _handle(
         report.unchanged += 1
         return True
     if source.scan:
-        for kind, _, line in retirement_lines(page.body, source.url, dict(source.names)):
+        found = retirement_lines(page.body, source.url, dict(source.names), store)
+        for kind, _, line in found:
             _open(report, queue.propose(
                 kind="catalog_note", source_id=source.id, url=source.url, cloud=source.cloud,
                 service=kind, new=line, quote=line, sha256=page.sha256, once=True,
@@ -85,7 +88,7 @@ def _handle(
         report.errors.append(f"{source.url}: changed, but no model is configured to read it")
         return False
     try:
-        result = extract(client, source, page.body)
+        result = extract(client, source, page.body, store)
     except LLMError as error:
         report.errors.append(f"{source.url}: {error}")
         return False

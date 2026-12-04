@@ -1,6 +1,8 @@
 """Research worker (brief section 16).
 
     python apps/workers/research_worker.py run      read every source, open review items
+    python apps/workers/research_worker.py run --every 24
+                                                    the same, then again every 24 hours
     python apps/workers/research_worker.py list     show items waiting for review
     python apps/workers/research_worker.py apply    write approved SLA changes into the catalog
 
@@ -11,6 +13,7 @@ The queue is CLOUDFORGE_RESEARCH_DB (default .data/research.db).
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,11 +31,29 @@ from cloudforge.research_api import queue_path  # noqa: E402
 CATALOG = ROOT / "packages" / "catalog"
 
 
+def one_pass(queue: Queue, only: str | None) -> int:
+    settings = load_settings(CATALOG)
+    sources = tuple(s for s in settings.sources if not only or s.id == only)
+    client = LLMClient(load_config()) if credentials_available() else None
+    fetcher = Fetcher(settings, queue_path().parent / "research-raw")
+    report = run(sources, fetcher, queue, client)
+    print(f"checked {report.checked}, unchanged {report.unchanged}", flush=True)
+    for line in report.unreachable + report.errors + report.rejected:
+        print(f"  {line}")
+    for review in report.opened:
+        change = f"{review.service} {review.old} -> {review.new}"
+        print(f"  review {review.id[:8]}: {review.kind} {change}", flush=True)
+    return 2 if report.opened else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     go = commands.add_parser("run")
     go.add_argument("--source", help="only this source id")
+    go.add_argument(
+        "--every", type=float, metavar="HOURS", help="keep running, one pass every HOURS hours"
+    )
     commands.add_parser("list")
     commands.add_parser("apply")
     decide = commands.add_parser("decide", help="approve or reject from the command line")
@@ -43,18 +64,13 @@ def main() -> int:
     queue = Queue(queue_path())
 
     if args.command == "run":
-        settings = load_settings(CATALOG)
-        sources = tuple(s for s in settings.sources if not args.source or s.id == args.source)
-        client = LLMClient(load_config()) if credentials_available() else None
-        fetcher = Fetcher(settings, queue_path().parent / "research-raw")
-        report = run(sources, fetcher, queue, client)
-        print(f"checked {report.checked}, unchanged {report.unchanged}")
-        for line in report.unreachable + report.errors + report.rejected:
-            print(f"  {line}")
-        for review in report.opened:
-            change = f"{review.service} {review.old} -> {review.new}"
-            print(f"  review {review.id[:8]}: {review.kind} {change}")
-        return 2 if report.opened else 0
+        if args.every is None:
+            return one_pass(queue, args.source)
+        if args.every < 1:
+            parser.error("--every must be at least 1 hour")
+        while True:  # the schedule lives in the worker's own container (research.compose.yaml)
+            one_pass(queue, args.source)
+            time.sleep(args.every * 3600)
     if args.command == "list":
         for review in queue.list("pending"):
             change = f"{review.service:22} {review.old} -> {review.new}"

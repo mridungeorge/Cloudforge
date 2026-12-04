@@ -9,6 +9,7 @@ in the user message as data, never in the instructions, and the model has no too
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 
 from cloudforge.agent.context import load_prompt
@@ -22,8 +23,8 @@ _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
 _LESS_THAN = re.compile(r"less\s+than\s+(\d{1,3}(?:\.\d+)?)\s*%", re.IGNORECASE)
 
 
-def candidate_lines(body: bytes, url: str) -> list[str]:
-    lines = [line for line in candidate_elements(body, url) if "%" in line]
+def candidate_lines(body: bytes, url: str, store: Path | None = None) -> list[str]:
+    lines = [line for line in candidate_elements(body, url, store) if "%" in line]
     kept: list[str] = []
     size = 0
     for line in lines[:MAX_LINES]:
@@ -85,9 +86,11 @@ class Extraction:
     prompt_version: str
 
 
-def extract(client: LLMClient, source: Source, body: bytes) -> Extraction:
+def extract(
+    client: LLMClient, source: Source, body: bytes, store: Path | None = None
+) -> Extraction:
     prompt, version = load_prompt("research_extract")
-    lines = candidate_lines(body, source.url)
+    lines = candidate_lines(body, source.url, store)
     if not lines:
         return Extraction([], ["no line on the page mentions a percentage"], None, version)
     kinds = {

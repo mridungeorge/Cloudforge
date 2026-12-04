@@ -7,9 +7,12 @@
   stealth and browser fetchers are never used; a page that blocks the worker is recorded as
   unreachable for a person to check by hand.
 - The raw page is stored with its URL, time and content hash.
+- Responses are cached: the next fetch of a page sends its ETag and Last-Modified back, and a
+  304 answer reuses the stored copy, so an unchanged page is not downloaded again.
 """
 
 import hashlib
+import json
 import os
 import time
 from collections.abc import Callable
@@ -56,8 +59,24 @@ class Fetcher:
         self._last: dict[str, float] = {}
         self._robots: dict[str, Protego | None] = {}
         self._session: Any = None
+        self.cache_file = raw_dir / "cache.json"
+        # Scrapling's adaptive selector store (research/text.py).
+        self.selectors: Path | None = raw_dir / "selectors.db"
 
-    def _get(self, url: str) -> Any:
+    def _cache(self) -> dict[str, dict[str, str]]:
+        try:
+            found: dict[str, dict[str, str]] = json.loads(self.cache_file.read_text("utf-8"))
+            return found
+        except (OSError, ValueError):
+            return {}
+
+    def _remember(self, url: str, entry: dict[str, str]) -> None:
+        cache = self._cache()
+        cache[url] = entry
+        self.raw_dir.mkdir(parents=True, exist_ok=True)
+        self.cache_file.write_text(json.dumps(cache, indent=1, sort_keys=True), "utf-8")
+
+    def _get(self, url: str, extra: dict[str, str] | None = None) -> Any:
         if self._session is None:
             from scrapling.fetchers import FetcherSession  # plain HTTP only
 
@@ -79,6 +98,8 @@ class Fetcher:
         if wait > 0:
             self.sleep(wait)
         self._last[host] = self.clock()
+        if extra:
+            return self._session.get(url, headers={"User-Agent": self.settings.user_agent} | extra)
         return self._session.get(url)
 
     def close(self) -> None:
@@ -111,13 +132,23 @@ class Fetcher:
             return Page(url, now, 0, "", b"", "robots.txt could not be read; check by hand")
         if not robots.can_fetch(url, self.settings.user_agent):
             return Page(url, now, 0, "", b"", "robots.txt disallows this page; check by hand")
+        cached = self._cache().get(url, {})
+        stored = self.raw_dir / f"{cached.get('sha256', '')}.html"
+        conditional = {}
+        if cached.get("sha256") and stored.is_file():
+            if cached.get("etag"):
+                conditional["If-None-Match"] = cached["etag"]
+            if cached.get("last_modified"):
+                conditional["If-Modified-Since"] = cached["last_modified"]
         try:
-            response = self._get(url)
+            response = self._get(url, conditional)
         except Exception as error:
             return Page(url, now, 0, "", b"", f"unreachable: {type(error).__name__}")
         final = str(getattr(response, "url", url) or url)
         if not host_allowed(final, self.settings.allowed_hosts):
             return Page(url, now, response.status, "", b"", f"redirected off the list to {final}")
+        if response.status == 304 and conditional:  # unchanged since the stored copy
+            return Page(url, now, 200, cached["sha256"], stored.read_bytes())
         body: bytes = response.body or b""
         if len(body) > MAX_BYTES:
             return Page(url, now, response.status, "", b"", "page is larger than 5 MB")
@@ -129,4 +160,13 @@ class Fetcher:
         raw = self.raw_dir / f"{digest}.html"
         if not raw.exists():
             raw.write_bytes(body)
+        headers = {
+            k.lower(): str(v) for k, v in dict(getattr(response, "headers", {}) or {}).items()
+        }
+        entry = {"sha256": digest, "fetched_at": now}
+        if headers.get("etag"):
+            entry["etag"] = headers["etag"]
+        if headers.get("last-modified"):
+            entry["last_modified"] = headers["last-modified"]
+        self._remember(url, entry)
         return Page(url, now, 200, digest, body)

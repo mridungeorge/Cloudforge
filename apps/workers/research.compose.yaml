@@ -1,5 +1,5 @@
 # Research worker with outbound access limited to provider documentation hosts.
-#   docker compose -f apps/workers/research.compose.yaml up --build --abort-on-container-exit
+#   docker compose -f apps/workers/research.compose.yaml up --build -d
 # The worker is on an internal network with no route out; the proxy is its only way out, and the
 # proxy opens HTTPS tunnels only to the hosts in packages/catalog/research/sources.yaml.
 name: cloudforge-research
@@ -16,12 +16,16 @@ services:
   worker:
     image: cloudforge-research
     depends_on: [egress]
-    command: ["python", "apps/workers/research_worker.py", "run"]
+    # One pass a day; review items wait in the queue for a person.
+    command: ["python", "apps/workers/research_worker.py", "run", "--every", "24"]
+    restart: unless-stopped
     environment:
       CLOUDFORGE_EGRESS_PROXY: http://egress:3128
       CLOUDFORGE_RESEARCH_DB: /data/research.db
       # Pass a key to read changed SLA pages; without one, changes are recorded but not read.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      CLOUDFORGE_LLM_PROVIDER: ${CLOUDFORGE_LLM_PROVIDER:-auto}
     volumes:
       - ../../.data:/data
     networks: [internal]
