@@ -207,6 +207,7 @@ def run_infracost(
         work = Path(folder)
         write_files({k: v for k, v in files.items() if k.startswith("infra/")}, work)
         (work / "infracost-usage.yml").write_text(usage, encoding="utf-8")
+        work.chmod(0o755)  # the temporary folder is 0700, and the sandbox user must read it
         done = subprocess.run(
             ["docker", "run", "--rm", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL",
              "--security-opt", "no-new-privileges", "--memory", "2g",

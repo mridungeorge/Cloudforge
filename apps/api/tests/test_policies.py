@@ -64,6 +64,8 @@ def conftest(files: dict[str, str], data: dict[str, Any] | None, tmp_path: Path)
     if data is not None:
         (tmp_path / "policy").mkdir()
         (tmp_path / "policy" / "data.json").write_text(json.dumps(data), encoding="utf-8")
+    # pytest makes tmp_path 0700; on Linux the sandbox user could not enter it.
+    tmp_path.chmod(0o755)
     policies = ROOT / "packages" / "catalog" / "policies"
     script = (
         "cd /w && find . -name '*.tf' -print0 | xargs -0 conftest test --parser hcl2 "
