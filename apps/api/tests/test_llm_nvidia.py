@@ -14,8 +14,13 @@ from cloudforge.llm.config import load_config
 
 Handler = Callable[[httpx2.Request], httpx2.Response]
 SYSTEM = [{"type": "text", "text": "You design.", "cache_control": {"type": "ephemeral"}}]
-TOOLS = [
-    {"name": "add_node", "description": "Add one.", "input_schema": {"type": "object"}},
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "add_node",
+        "description": "Add one.",
+        "input_schema": {"type": "object"},
+        "strict": True,
+    },
     {"name": "inspect", "input_schema": {"type": "object"}, "cache_control": {"type": "ephemeral"}},
 ]
 
@@ -169,6 +174,8 @@ def test_a_tool_turn_is_translated_both_ways(nvidia: None) -> None:
     assert request["max_tokens"] == llm.config.tasks["architect_turn"].max_tokens
     assert request["tool_choice"] == "auto"
     assert [t["function"]["name"] for t in request["tools"]] == ["add_node", "inspect"]
+    # Strict tools stay strict, so the provider constrains the arguments to the schema.
+    assert [t["function"].get("strict") for t in request["tools"]] == [True, None]
     assert "cache_control" not in json.dumps(request) and "fallbacks" not in request
     assert [m["role"] for m in request["messages"]] == [
         "system",

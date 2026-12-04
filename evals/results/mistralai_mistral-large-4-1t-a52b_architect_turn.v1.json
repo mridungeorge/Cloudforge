@@ -1,0 +1,18 @@
+{
+  "mode": "live",
+  "at": "2026-12-04T00:52:39.723577+00:00",
+  "model": "mistralai/mistral-large-4-1t-a52b",
+  "prompt_version": "architect_turn.v1",
+  "catalog_version": "0.28.0",
+  "passed": 0,
+  "total": 1,
+  "cases": [
+    {
+      "id": "shop_three_tier",
+      "failures": [
+        "a tool call did not match its schema: ir_add_node: input does not match the tool schema: Additional properties are not allowed ('usage' was unexpected) | ir_add_node: input does not match the tool schema: Additional properties are not allowed ('usage' was unexpected)"
+      ],
+      "cost_usd": "0.00"
+    }
+  ]
+}

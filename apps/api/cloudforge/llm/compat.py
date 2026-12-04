@@ -150,6 +150,9 @@ def translate(request: dict[str, Any], stream: bool) -> dict[str, Any]:
                 "name": t["name"],
                 "description": t.get("description", ""),
                 "parameters": t["input_schema"],
+                # Accepted by NVIDIA's API (probed 2026-12-04); without it a model added a
+                # property the schema forbids.
+                **({"strict": True} if t.get("strict") else {}),
             },
         }
         for t in request.get("tools") or []
