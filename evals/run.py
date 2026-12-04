@@ -130,7 +130,7 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
             row = json.loads(line)
             if all(row.get(k) == v for k, v in stamp.items()):
                 done[row["id"]] = {k: row[k] for k in ("id", "failures", "cost_usd")}
-    elif progress:
+    elif progress and not only:
         progress.unlink(missing_ok=True)
     results = []
     for case in load_cases():
@@ -151,7 +151,7 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
         print(f"{'pass' if not result['failures'] else 'FAIL'}  {case['id']}", flush=True)
         for failure in result["failures"]:
             print(f"      {failure}")
-    if progress:
+    if progress and not only:  # a single case leaves the record for a later full run
         progress.unlink(missing_ok=True)
     return {
         "mode": "live" if live else "offline",
