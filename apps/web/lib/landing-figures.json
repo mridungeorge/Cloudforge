@@ -1,6 +1,6 @@
 {
   "design": "three_tier",
-  "catalog_version": "0.28.0",
+  "catalog_version": "0.29.0",
   "currency": "USD",
   "prices_fetched": "2026-12-03",
   "parts": 16,

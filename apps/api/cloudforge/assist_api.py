@@ -183,6 +183,8 @@ def _operators() -> set[str]:
 def _latest_evals() -> dict[str, Any] | None:
     folder = ROOT / "evals" / "results"
     runs = sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime) if folder.is_dir() else []
+    # The golden interviews; adversarial and research runs are in the history.
+    runs = [r for r in runs if not r.name.startswith(("adversarial_", "research_"))]
     if not runs:
         return None
     report = json.loads(runs[-1].read_text(encoding="utf-8"))
@@ -193,7 +195,17 @@ def _latest_evals() -> dict[str, Any] | None:
         "passed": report.get("passed", 0),
         "total": report.get("total", 0),
         "target": report.get("target", report.get("total", 0)),
+        "judge_average": report.get("judge_average"),
     }
+
+
+def _eval_history() -> list[dict[str, Any]]:
+    """Every recorded eval run, oldest first, so the pass rate can be read over time."""
+    path = ROOT / "evals" / "results" / "history.jsonl"
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()][-200:]
 
 
 @router.get("/ops/metrics")
@@ -203,4 +215,4 @@ def metrics(user: CurrentUser, store: StoreDep, days: int = 7) -> dict[str, Any]
         raise HTTPException(403, "only operators can see model metrics")
     days = max(1, min(days, 90))
     since = (datetime.now(UTC) - timedelta(days=days)).isoformat()
-    return {"days": days} | summarise(store.calls_since(since), _latest_evals())
+    return {"days": days} | summarise(store.calls_since(since), _latest_evals(), _eval_history())

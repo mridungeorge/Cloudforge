@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from cloudforge.metrics import summarise
+from cloudforge.metrics import summarise, turn_spans
 
 
 def row(**values: Any) -> dict[str, Any]:
@@ -56,3 +56,40 @@ def test_alerts_fire_on_the_brief_thresholds() -> None:
 def test_nothing_logged_gives_empty_figures() -> None:
     found = summarise([])
     assert found["calls"] == 0 and found["cache_hit_rate"] is None and found["alerts"] == []
+
+
+def test_a_turn_runs_from_its_first_call_to_its_last_including_tools() -> None:
+    # Calls are logged when they end: the first ends 10:00:02 after 2 s, the last 10:00:20.
+    rows = [
+        row(created_at="2026-12-01T10:00:02+00:00", total_ms=2000, task="intent_router"),
+        row(created_at="2026-12-01T10:00:09+00:00", total_ms=5000),
+        row(created_at="2026-12-01T10:00:20+00:00", total_ms=4000),
+        row(trace_id="t9", task="design_critic", created_at="2026-12-01T11:00:00+00:00"),
+    ]
+    assert turn_spans(rows) == [20_000]  # the critic's trace has no architect turn
+    assert summarise(rows)["p95_turn_ms"] == 20_000
+
+
+def test_a_slow_turn_and_a_dear_session_alert() -> None:
+    rows = [
+        row(created_at="2026-12-01T10:00:00+00:00", total_ms=1000, cost_usd="2.00"),
+        row(created_at="2026-12-01T10:00:40+00:00", total_ms=1000, cost_usd="2.00"),
+        row(trace_id="t2", created_at="2026-12-01T10:05:00+00:00", cost_usd="1.50"),
+    ]
+    found = summarise(rows)
+    assert found["median_cost_usd_per_session"] == "5.50"  # p1 is one design session
+    assert any("design session" in a for a in found["alerts"])
+    assert any("p95 turn time" in a for a in found["alerts"])
+
+
+def test_the_cache_target_and_eval_history_are_reported() -> None:
+    rows = [row(cache_write_tokens=2000), row(cache_read_tokens=700, input_tokens=300)]
+    history = [{"suite": "golden", "at": "2026-12-01T00:00:00+00:00", "passed": 19, "total": 22}]
+    found = summarise(rows, None, history)
+    assert found["cache_hit_rate"] == "0.7000" and found["cache_hit_target_met"] is False
+    assert found["eval_history"] == history
+
+
+def test_a_low_explanation_score_alerts() -> None:
+    evals = {"passed": 20, "total": 22, "target": 18, "judge_average": "3.60"}
+    assert any("explanation quality" in a for a in summarise([], evals)["alerts"])

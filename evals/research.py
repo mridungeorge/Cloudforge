@@ -8,6 +8,7 @@ live     ask the configured model. This costs money and needs credentials.
 import argparse
 import json
 import sys
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -18,10 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 for part in ("apps/api", "evals"):
     sys.path.insert(0, str(ROOT / part))
 
+from cloudforge.agent.context import load_prompt  # noqa: E402
 from cloudforge.llm.client import LLMClient, credentials_available  # noqa: E402
 from cloudforge.llm.config import load_config  # noqa: E402
 from cloudforge.research.extract import extract  # noqa: E402
 from cloudforge.research.sources import Service, Source  # noqa: E402
+from record import record  # noqa: E402
 from scripted_model import FakeAnthropic, reply, text  # noqa: E402
 
 TARGET_PRECISION = Decimal("0.95")
@@ -86,6 +89,20 @@ def main() -> int:
         return 2
     report = run(args.live)
     print(json.dumps(report, indent=2))
+    if args.live:
+        _, prompt_version = load_prompt("research_extract")
+        right = report["cases"] - len(report["failures"])
+        record(
+            "research",
+            report
+            | {
+                "at": datetime.now(UTC).isoformat(),
+                "model": load_config().tasks["research_extract"].model,
+                "prompt_version": prompt_version,
+                "passed": right,
+                "total": report["cases"],
+            },
+        )
     return 0 if report["passed"] else 1
 
 

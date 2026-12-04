@@ -17,9 +17,14 @@ from cloudforge.generate.common import (
     Design,
     GenerationError,
     Map,
+    allowed_regions,
+    bootstrap_tags,
     ci_workflow,
     module_call,
     output,
+    policy_data,
+    region_variable,
+    root_variables,
     slug,
     variable,
 )
@@ -586,13 +591,17 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     has_cdn = bool(maps["cdns"].values)
     services = list(maps["container_services"].values)
 
-    variables = [
-        variable("name", "string", "Prefix for every resource name.", name),
-        variable("environment", "string", "Environment name.", environment),
-        variable("region", "string", "AWS region for the deployment.", region),
-        variable("owner", "string", "Owner tag.", ir.project.owner),
-        variable("cost_center", "string", "Cost centre tag.", "unassigned"),
-    ]
+    allowed = allowed_regions(ir, catalog, "aws")
+    variables = root_variables(
+        name,
+        environment,
+        "region",
+        "AWS region for the deployment.",
+        region,
+        allowed,
+        ir.project.owner,
+        "tag",
+    )
     tfvars = [f"name        = {to_hcl(name)}", f"region      = {to_hcl(region)}"]
     mock_vars: dict[str, Any] = {}
 
@@ -846,14 +855,25 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files["infra/bootstrap/variables.tf"] = "\n".join(
         [
             variable("name", "string", "Prefix for the state bucket.", name),
-            variable("region", "string", "Region of the state bucket.", region),
+            region_variable("region", "Region of the state bucket.", region, allowed),
         ]
+    )
+    files["infra/bootstrap/tags.tf"] = bootstrap_tags(
+        ir.project.name, environment, ir.project.owner
     )
     files["infra/bootstrap/outputs.tf"] = output(
         "state_bucket", "Pass this to terraform init.", "aws_s3_bucket.state.id"
     )
     files["infra/bootstrap/versions.tf"] = (
-        _required_providers(["aws"]) + '\nprovider "aws" {\n  region = var.region\n}\n'
+        _required_providers(["aws"])
+        + '\nprovider "aws" {\n  region = var.region\n'
+        + "\n  default_tags {\n    tags = local.tags\n  }\n}\n"
+    )
+    # CloudFront certificates and web ACLs are global and live in us-east-1.
+    files["infra/policy/data.json"] = policy_data(
+        allowed,
+        ir.requirements.data_residency,
+        ("us-east-1",) if needs_global or has["edge"] else (),
     )
     files.update(_support_files(ir, name, region, environment, catalog.version, templates))
     return dict(sorted(files.items()))
@@ -982,5 +1002,5 @@ plugin "aws" {{
         "infra/.checkov.yaml": "framework:\n  - terraform\ncompact: true\nquiet: true\n",
         "infra/.pre-commit-config.yaml": PRECOMMIT,
         "infra/.gitignore": GITIGNORE,
-        "infra/.github/workflows/terraform.yml": ci_workflow(environment),
+        "infra/.github/workflows/terraform.yml": ci_workflow(environment, "aws", region),
     }

@@ -7,6 +7,7 @@ resource "random_string" "suffix" {
 resource "azurerm_resource_group" "state" {
   name     = "${var.name}-tfstate"
   location = var.location
+  tags     = local.tags
 }
 
 #trivy:ignore:AVD-AZU-0012 Operators reach state with Entra ID roles; shared keys are disabled.
@@ -25,6 +26,7 @@ resource "azurerm_storage_account" "state" {
   shared_access_key_enabled       = false
   allow_nested_items_to_be_public = false
   local_user_enabled              = false
+  tags                            = local.tags
 
   blob_properties {
     versioning_enabled = true

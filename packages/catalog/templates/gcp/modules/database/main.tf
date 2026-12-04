@@ -103,6 +103,7 @@ resource "google_sql_database_instance" "this" {
       }
     }
   }
+  # stateful
 }
 
 resource "google_sql_user" "this" {

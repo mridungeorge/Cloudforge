@@ -42,7 +42,8 @@ step trivy trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code
   --cache-dir /tmp/trivy /tmp/w
 policy() {
   find . -name '*.tf' -not -path './.terraform/*' -print0 \
-    | xargs -0 conftest test --parser hcl2 --policy /policies --no-color --combine
+    | xargs -0 conftest test --parser hcl2 --policy /policies --data /tmp/w/policy \
+      --no-color --combine
 }
 step policy policy
 # Only designs with virtual machines have an Ansible project.

@@ -23,13 +23,18 @@ PROFILES = {
 }
 
 
-def test_twenty_cases_cover_patterns_profiles_and_conflicts() -> None:
+def test_cases_cover_patterns_profiles_conflicts_and_edge_cases() -> None:
+    # Brief section 18: 20 golden interviews at first, growing to 100.
     cases = load_cases()
-    assert len(cases) == 20 and len({c["id"] for c in cases}) == 20
+    ids = {c["id"] for c in cases}
+    assert 20 <= len(cases) <= 100 and len(ids) == len(cases)
     covered = {tag for case in cases for tag in case["covers"]}
     assert {f"pattern:{p}" for p in PATTERNS} <= covered
     assert {f"priority:{p}" for p in PROFILES} <= covered
-    assert "conflict" in covered
+    assert "conflict" in covered  # contradictory answers
+    # The other edge cases the brief names: empty answers, a very long pasted brief, a
+    # non-English brief and a service outside the catalog.
+    assert {"empty_answers", "long_pasted_brief", "non_english", "outside_catalog"} <= ids
 
 
 def test_every_reference_solution_passes_its_graders() -> None:

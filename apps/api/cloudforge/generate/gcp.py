@@ -15,9 +15,13 @@ from cloudforge.generate.common import (
     Design,
     GenerationError,
     Map,
+    allowed_regions,
+    bootstrap_tags,
     ci_workflow,
     module_call,
     output,
+    policy_data,
+    root_variables,
     slug,
     variable,
 )
@@ -442,13 +446,17 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     retention = obs["log_retention_days"] if obs else 365
     budget = ir.requirements.budget_monthly_usd
 
-    variables = [
-        variable("name", "string", "Prefix for every resource name.", name),
-        variable("environment", "string", "Environment name.", environment),
-        variable("region", "string", "Google Cloud region for the deployment.", region),
-        variable("owner", "string", "Owner label.", slug(ir.project.owner)),
-        variable("cost_center", "string", "Cost centre label.", "unassigned"),
-    ]
+    allowed = allowed_regions(ir, catalog, "gcp")
+    variables = root_variables(
+        name,
+        environment,
+        "region",
+        "Google Cloud region for the deployment.",
+        region,
+        allowed,
+        slug(ir.project.owner),
+        "label",
+    )
     tfvars = [f"name   = {to_hcl(name)}", f"region = {to_hcl(region)}"]
     mock_vars: dict[str, Any] = {}
 
@@ -661,6 +669,8 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         observe["database_instances"] = Expr("module.database.sql_instance_names")
     if balancers:
         observe["watch_load_balancers"] = True
+    if machines or vms:
+        observe["watch_machines"] = True
     if budget:
         observe["monthly_budget_usd"] = float(budget)
         observe["billing_account"] = Expr("var.billing_account")
@@ -701,7 +711,13 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         folder = templates / "modules" / module
         sources = sorted(folder.glob("*.tf"))
         for source in sources:
-            module_files[f"infra/modules/{module}/{source.name}"] = source.read_text("utf-8")
+            text = source.read_text("utf-8")
+            if "# stateful" in text:
+                lifecycle = (
+                    "lifecycle {\n    prevent_destroy = true\n  }" if environment == "prod" else ""
+                )
+                text = text.replace("# stateful", lifecycle).replace("\n  \n}", "\n}")
+            module_files[f"infra/modules/{module}/{source.name}"] = text
         providers = _module_providers(sources)
         needed.update(providers)
         module_files[f"infra/modules/{module}/versions.tf"] = _required_providers(providers)
@@ -730,6 +746,10 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files.update(module_files)
     for source in sorted((templates / "bootstrap").glob("*.tf")):
         files[f"infra/bootstrap/{source.name}"] = source.read_text("utf-8")
+    files["infra/bootstrap/tags.tf"] = bootstrap_tags(
+        slug(ir.project.name), environment, slug(ir.project.owner), "labels"
+    )
+    files["infra/policy/data.json"] = policy_data(allowed, ir.requirements.data_residency)
     files.update(_support_files(name, region, environment, catalog.version, gaps))
     return dict(sorted(files.items()))
 
@@ -856,5 +876,5 @@ plugin "google" {{
         "infra/.checkov.yaml": "framework:\n  - terraform\ncompact: true\nquiet: true\n",
         "infra/.pre-commit-config.yaml": PRECOMMIT,
         "infra/.gitignore": GITIGNORE,
-        "infra/.github/workflows/terraform.yml": ci_workflow(environment),
+        "infra/.github/workflows/terraform.yml": ci_workflow(environment, "gcp", region),
     }

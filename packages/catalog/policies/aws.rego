@@ -62,3 +62,73 @@ deny contains msg if {
 	body.provisioner
 	msg := sprintf("%s: %s.%s uses a provisioner", [file.path, type, name])
 }
+
+# Required tags: every AWS provider applies the tag map to everything it creates.
+deny contains msg if {
+	some file in input
+	some body in file.contents.provider.aws
+	not body.default_tags
+	msg := sprintf("%s: an aws provider has no default_tags", [file.path])
+}
+
+refers_to(reference, type, name) if contains(reference, sprintf("%s.%s.", [type, name]))
+
+refers_to(reference, type, name) if contains(reference, sprintf("%s.%s[", [type, name]))
+
+# No public storage: every bucket has a public access block with all four switches on.
+deny contains msg if {
+	some bucket in resources("aws_s3_bucket")
+	not blocked(bucket.name)
+	msg := sprintf("%s: bucket %s has no complete public access block", [bucket.path, bucket.name])
+}
+
+blocked(name) if {
+	some b in resources("aws_s3_bucket_public_access_block")
+	refers_to(b.body.bucket, "aws_s3_bucket", name)
+	b.body.block_public_acls == true
+	b.body.block_public_policy == true
+	b.body.ignore_public_acls == true
+	b.body.restrict_public_buckets == true
+}
+
+# Encryption on.
+deny contains msg if {
+	some bucket in resources("aws_s3_bucket")
+	not encrypted_bucket(bucket.name)
+	msg := sprintf("%s: bucket %s has no server-side encryption configuration", [bucket.path, bucket.name])
+}
+
+encrypted_bucket(name) if {
+	some c in resources("aws_s3_bucket_server_side_encryption_configuration")
+	refers_to(c.body.bucket, "aws_s3_bucket", name)
+}
+
+deny contains msg if {
+	some r in resources("aws_elasticache_replication_group")
+	not r.body.at_rest_encryption_enabled == true
+	msg := sprintf("%s: cache %s is not encrypted at rest", [r.path, r.name])
+}
+
+deny contains msg if {
+	some r in resources("aws_elasticache_replication_group")
+	not r.body.transit_encryption_enabled == true
+	msg := sprintf("%s: cache %s is not encrypted in transit", [r.path, r.name])
+}
+
+deny contains msg if {
+	some r in resources("aws_dynamodb_table")
+	not dynamodb_encrypted(r.body)
+	msg := sprintf("%s: table %s does not use a KMS key", [r.path, r.name])
+}
+
+dynamodb_encrypted(body) if {
+	some sse in body.server_side_encryption
+	sse.enabled == true
+}
+
+deny contains msg if {
+	some r in resources("aws_sqs_queue")
+	not r.body.kms_master_key_id
+	not r.body.sqs_managed_sse_enabled == true
+	msg := sprintf("%s: queue %s is not encrypted", [r.path, r.name])
+}

@@ -16,6 +16,11 @@ variable "project_number" {
 variable "log_retention_days" {
   type        = number
   description = "Days logs are kept."
+
+  validation {
+    condition     = var.log_retention_days >= 1 && var.log_retention_days <= 3650
+    error_message = "Cloud Logging keeps logs for 1 to 3650 days."
+  }
 }
 
 variable "alert_email" {
@@ -39,6 +44,11 @@ variable "monthly_budget_usd" {
   type        = number
   description = "Budget to alert on, if the design has one."
   default     = null
+
+  validation {
+    condition     = var.monthly_budget_usd == null || var.monthly_budget_usd > 0
+    error_message = "The monthly budget must be more than zero."
+  }
 }
 
 variable "billing_account" {
@@ -56,5 +66,11 @@ variable "database_instances" {
 variable "watch_load_balancers" {
   type        = bool
   description = "Whether the design has a load balancer to watch."
+  default     = false
+}
+
+variable "watch_machines" {
+  type        = bool
+  description = "Whether the design has virtual machines whose CPU to watch."
   default     = false
 }

@@ -49,7 +49,34 @@ def system_blocks(catalog: Catalog, priorities: Sequence[str] = ()) -> list[dict
     return blocks
 
 
-def design_summary(ir: ArchitectureIR) -> str:
+def engine_summary(ir: ArchitectureIR, catalog: Catalog) -> dict[str, Any]:
+    """Findings and totals from the engines, so the model starts each turn knowing them (brief
+    section 17). Figures here come from the engines, so the reply may quote them."""
+    from cloudforge.engines_api import price_book
+    from cloudforge.review.engine import evaluate_design
+
+    if not ir.nodes:
+        return {}
+    try:
+        cost, availability, review = evaluate_design(ir, catalog, price_book(ir, catalog))
+    except (ValueError, KeyError) as error:  # an unfinished design the engines cannot read yet
+        return {"engines": f"not available yet: {error}"}
+    totals: dict[str, Any] = {
+        "cloud": availability.cloud,
+        "availability_pct": str(availability.composite_pct),
+        "target_pct": str(availability.target_pct) if availability.target_pct else None,
+        "meets_target": availability.meets_target,
+    }
+    if cost is not None:
+        totals["monthly_usd"] = {k: str(v) for k, v in cost.totals.model_dump().items()}
+        totals["range_usd"] = [str(cost.low), str(cost.high)]
+    return {
+        "totals": {k: v for k, v in totals.items() if v is not None},
+        "findings": [f"{f.severity} {f.lens} {f.rule_id}: {f.title}" for f in review.findings],
+    }
+
+
+def design_summary(ir: ArchitectureIR, catalog: Catalog | None = None) -> str:
     requirements = ir.requirements.model_dump(mode="json", exclude_none=True)
     summary = {
         "requirements": {k: v for k, v in requirements.items() if v != []},
@@ -71,5 +98,7 @@ def design_summary(ir: ArchitectureIR) -> str:
         "edges": [f"{e.from_} -> {e.to} {e.protocol}/{e.port} {e.exposure}" for e in ir.edges],
         "decisions": [f"{d.topic}: {d.choice}" for d in ir.decisions],
     }
+    if catalog is not None:
+        summary |= engine_summary(ir, catalog)
     # Names and decision text are user data; they cannot close the tag around them.
     return json.dumps(summary, separators=(",", ":")).replace("<", "\\u003c")

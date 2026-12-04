@@ -9,6 +9,7 @@ import argparse
 import json
 import sys
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -20,14 +21,41 @@ for part in ("apps/api", "evals"):
 
 from cloudforge.agent.context import load_prompt  # noqa: E402
 from cloudforge.agent.graph import TurnResult, run_turn  # noqa: E402
+from cloudforge.assist.judge import judge  # noqa: E402
 from cloudforge.catalog.loader import Catalog, load_catalog  # noqa: E402
+from cloudforge.engines_api import price_book  # noqa: E402
 from cloudforge.ir.models import ArchitectureIR, Placement, Project  # noqa: E402
 from cloudforge.llm.client import LLMClient, credentials_available  # noqa: E402
 from cloudforge.llm.config import load_config  # noqa: E402
 from graders import Outcome, grade  # noqa: E402
+from record import record, safe  # noqa: E402
 from scripted_model import FakeAnthropic, reply, text, tool_use  # noqa: E402
 
 TARGET_PASSES = 18
+JUDGE_TARGET = Decimal("4.0")  # explanation quality, of 5
+
+
+def engine_facts(ir: ArchitectureIR, catalog: Catalog) -> list[str]:
+    """What the engines say about the final design: the judge checks the reply against these."""
+    from cloudforge.review.engine import evaluate_design
+
+    cost, availability, review = evaluate_design(ir, catalog, price_book(ir, catalog))
+    facts = [f"availability: {availability.model_dump_json()}"]
+    if cost is not None:
+        facts.append(f"cost: {cost.model_dump_json()}")
+    facts += [f"finding: {f.severity} {f.lens} {f.title}" for f in review.findings]
+    return facts
+
+
+def explanation_score(
+    case: dict[str, Any], outcome: Outcome, catalog: Catalog, llm: LLMClient
+) -> tuple[int, Decimal]:
+    """eval_judge's 1 to 5 score for the last reply: trade-offs stated, plain language, no
+    invented facts (brief section 18)."""
+    verdict = judge(
+        llm, case["turns"][-1], engine_facts(outcome.ir, catalog), outcome.turns[-1].text
+    )
+    return verdict.score, verdict.turn.cost_usd
 
 
 def load_cases() -> list[dict[str, Any]]:
@@ -129,7 +157,9 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
         for line in progress.read_text("utf-8").splitlines():
             row = json.loads(line)
             if all(row.get(k) == v for k, v in stamp.items()):
-                done[row["id"]] = {k: row[k] for k in ("id", "failures", "cost_usd")}
+                done[row["id"]] = {
+                    k: row.get(k) for k in ("id", "failures", "cost_usd", "judge_score")
+                }
     elif progress and not only:
         progress.unlink(missing_ok=True)
     results = []
@@ -143,6 +173,9 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
             failures = grade(case["expect"], outcome, catalog)
             cost = sum(t.cost_usd for t in outcome.turns)
             result = {"id": case["id"], "failures": failures, "cost_usd": str(cost)}
+            if client:
+                score, judge_cost = explanation_score(case, outcome, catalog, client)
+                result |= {"judge_score": score, "cost_usd": str(cost + judge_cost)}
             if progress:
                 progress.parent.mkdir(exist_ok=True)
                 with progress.open("a", encoding="utf-8") as file:
@@ -153,12 +186,17 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
             print(f"      {failure}")
     if progress and not only:  # a single case leaves the record for a later full run
         progress.unlink(missing_ok=True)
+    scores = [r["judge_score"] for r in results if r.get("judge_score") is not None]
+    average = (Decimal(sum(scores)) / len(scores)).quantize(Decimal("0.01")) if scores else None
     return {
         "mode": "live" if live else "offline",
         "at": datetime.now(UTC).isoformat(),
         **stamp,
         "passed": sum(not r["failures"] for r in results),
         "total": len(results),
+        "target": min(TARGET_PASSES, len(results)),
+        "judge_average": str(average) if average is not None else None,
+        "judge_target": str(JUDGE_TARGET),
         "cases": results,
     }
 
@@ -177,11 +215,13 @@ def main() -> int:
     report = evaluate(args.live, args.only, args.resume)
     print(f"\n{report['passed']}/{report['total']} passed ({report['mode']})")
     if args.live:
-        target = ROOT / "evals" / "results"
-        target.mkdir(exist_ok=True)
-        name = f"{report['model'].replace('/', '_')}_{report['prompt_version']}.json"
-        (target / name).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        return 0 if report["passed"] >= min(TARGET_PASSES, report["total"]) else 1
+        average = report["judge_average"]
+        print(f"explanation quality {average or 'not graded'} of 5 (target {JUDGE_TARGET})")
+        if not args.only:
+            name = f"{safe(report['model'])}_{safe(report['prompt_version'])}.json"
+            record("golden", report, name)
+        judged = average is not None and Decimal(average) >= JUDGE_TARGET
+        return 0 if report["passed"] >= report["target"] and judged else 1
     print("MODEL TARGETS NOT MEASURED: the offline replay checks the harness only.")
     return 0 if report["passed"] == report["total"] else 1
 

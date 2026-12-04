@@ -16,6 +16,11 @@ variable "log_bucket_id" {
 variable "log_retention_days" {
   type        = number
   description = "Days to keep audit logs."
+
+  validation {
+    condition     = var.log_retention_days >= 1 && var.log_retention_days <= 3653
+    error_message = "Keep logs for 1 to 3653 days, the CloudWatch limit."
+  }
 }
 
 variable "alert_email" {
@@ -32,6 +37,11 @@ variable "monthly_budget_usd" {
   type        = number
   description = "Monthly budget that triggers a warning, or null for none."
   default     = null
+
+  validation {
+    condition     = var.monthly_budget_usd == null || var.monthly_budget_usd > 0
+    error_message = "The monthly budget must be more than zero."
+  }
 }
 
 variable "load_balancer_arn_suffixes" {

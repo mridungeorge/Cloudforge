@@ -6,13 +6,13 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | Id | Requirement | Covered by | State |
 |---|---|---|---|
 | FR-01 | User ranks up to three design priorities, and can re-rank with a preview of the effect | `apps/api/tests/test_priorities.py`, `apps/web/e2e/priorities.spec.ts` | tested |
-| FR-02 | Architect agent runs the nine-part interview with defaults and stops when it can design | `apps/api/tests/test_agent_graph.py`, `apps/api/tests/test_agent_tools.py`, `apps/api/tests/test_chat_api.py`, `apps/web/e2e/chat.spec.ts` | tested |
+| FR-02 | Architect agent runs the nine-part interview with defaults and stops when it can design | `apps/api/tests/test_agent_context.py`, `apps/api/tests/test_agent_graph.py`, `apps/api/tests/test_agent_tools.py`, `apps/api/tests/test_chat_api.py`, `apps/web/e2e/chat.spec.ts` | tested |
 | FR-03 | User can paste or upload a brief and have requirements extracted for confirmation | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/web/e2e/brief.spec.ts` | tested |
 | FR-04 | Agent proposes a design, records decisions and alternatives, and revises on request | `apps/api/tests/test_agent_graph.py`, `apps/api/tests/test_agent_tools.py` | tested |
-| FR-05 | Canvas supports drag, nest, connect, edit, undo, auto-layout and export | `apps/api/tests/test_landing_figures.py`, `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/draw.spec.ts`, `apps/web/e2e/scene.spec.ts` | tested |
-| FR-06 | Chat and canvas edit the same versioned IR, with a diff per change | `apps/api/tests/test_ir.py`, `apps/api/tests/test_landing_figures.py`, `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/draw.spec.ts` | tested |
+| FR-05 | Canvas supports drag, nest, connect, edit, undo, auto-layout and export | `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/draw.spec.ts`, `apps/web/e2e/scene.spec.ts` | tested |
+| FR-06 | Chat and canvas edit the same versioned IR, with a diff per change | `apps/api/tests/test_ir.py`, `apps/api/tests/test_ops.py`, `apps/api/tests/test_projects_api.py`, `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/draw.spec.ts` | tested |
 | FR-07 | Lens switch for AWS, Azure and GCP, plus a three-cloud compare view | `apps/api/tests/test_pricing.py`, `apps/api/tests/test_pricing_azure.py`, `apps/web/e2e/lens.spec.ts` | tested |
-| FR-08 | Cost estimate per cloud at on demand, 1-year and 3-year, with range, assumptions and sources | `apps/api/tests/test_pricing.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_pricing_fx.py`, `apps/api/tests/test_pricing_savings_plans.py`, `apps/web/e2e/lens.spec.ts` | tested |
+| FR-08 | Cost estimate per cloud at on demand, 1-year and 3-year, with range, assumptions and sources | `apps/api/tests/test_landing_figures.py`, `apps/api/tests/test_pricing.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_pricing_fx.py`, `apps/api/tests/test_pricing_savings_plans.py`, `apps/web/e2e/lens.spec.ts` | tested |
 | FR-09 | Composite SLA per request path, RTO and RPO checks, single points of failure | `apps/api/tests/test_availability_azure.py`, `apps/api/tests/test_availability_review.py` | tested |
 | FR-10 | Review findings by lens with severity and one-click fixes | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_availability_azure.py`, `apps/api/tests/test_availability_review.py` | tested |
 | FR-11 | Principles library, searchable, with one-click pattern application | `apps/api/tests/test_library.py`, `apps/api/tests/test_retrieval.py` | tested |
@@ -36,14 +36,14 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-07 | Cost accuracy | `apps/api/tests/test_pricing_azure.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
 | NFR-09 | Price freshness | `apps/api/tests/test_freshness.py`, `apps/api/tests/test_price_watch.py` | tested |
-| NFR-10 | Security of generated code | `apps/api/tests/test_security_gate.py` | tested |
+| NFR-10 | Security of generated code | `apps/api/tests/test_policies.py`, `apps/api/tests/test_security_gate.py` | tested |
 | NFR-11 | Tenant isolation | `apps/api/tests/test_auth.py` | tested |
 | NFR-12 | Privileged access | `apps/api/tests/test_nfr.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| NFR-13 | Data residency | `docs/signoff.yaml` | record awaiting sign-off |
+| NFR-13 | Data residency | `apps/api/tests/test_policies.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-14 | Accessibility | `apps/web/e2e/a11y.spec.ts`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| NFR-15 | AI quality | `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_guard.py`, `apps/api/tests/test_llm_client.py`, `apps/api/tests/test_llm_nvidia.py`, `apps/api/tests/test_metrics.py`, `apps/api/tests/test_retrieval.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| NFR-15 | AI quality | `apps/api/tests/test_agent_context.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_eval_runner.py`, `apps/api/tests/test_guard.py`, `apps/api/tests/test_llm_client.py`, `apps/api/tests/test_llm_nvidia.py`, `apps/api/tests/test_llm_retries.py`, `apps/api/tests/test_metrics.py`, `apps/api/tests/test_retrieval.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-16 | Privacy | `apps/api/tests/test_privacy.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-17 | Supply chain | `apps/api/tests/test_supply_chain.py` | tested |
 | NFR-18 | Rollback | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 
-37 of 40 have a test. Awaiting sign-off: FR-17, NFR-01, NFR-02, NFR-07, NFR-08, NFR-12, NFR-13, NFR-14, NFR-15, NFR-16, NFR-18.
+38 of 40 have a test. Awaiting sign-off: FR-17, NFR-01, NFR-02, NFR-07, NFR-08, NFR-12, NFR-13, NFR-14, NFR-15, NFR-16, NFR-18.

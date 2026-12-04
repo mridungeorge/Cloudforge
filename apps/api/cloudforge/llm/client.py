@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import time
 from collections.abc import Callable
 from contextvars import ContextVar
@@ -11,12 +12,14 @@ from pathlib import Path
 from typing import Any
 
 import anthropic
+import httpx2 as httpx
 
 from cloudforge.llm.config import (
     LLMConfig,
     Price,
     Provider,
     ProviderName,
+    Retries,
     Task,
     TaskName,
     load_config,
@@ -67,6 +70,45 @@ def note_retry(attempt: int) -> None:
     """For providers whose client retries without the SDK's header."""
     if attempt > _retries.get():
         _retries.set(attempt)
+
+
+def backoff(attempt: int, retry_after: str | None = None) -> float:
+    """Exponential backoff with jitter, or the server's Retry-After when it gives a short one."""
+    if retry_after and retry_after.replace(".", "", 1).isdigit() and float(retry_after) <= 60:
+        return float(retry_after)
+    return float(min(8.0, 0.5 * 2**attempt) * random.uniform(0.5, 1.0))
+
+
+class RetryTransport(httpx.BaseTransport):
+    """Retries exactly the statuses config/llm.yaml lists, with exponential backoff and jitter
+    (brief section 17). The SDK's own retries are off, so this list is the only one that applies.
+    A status is known before a streamed body is read, so a stream is retried before any text."""
+
+    def __init__(
+        self,
+        retries: Retries,
+        inner: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.inner = inner or httpx.HTTPTransport()
+        self.on_status = set(retries.on_status)
+        self.most = retries.max
+        self.sleep = sleep
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        attempt = 0
+        while True:
+            response = self.inner.handle_request(request)
+            if response.status_code not in self.on_status or attempt >= self.most:
+                return response
+            wait = backoff(attempt, response.headers.get("retry-after"))
+            response.close()
+            attempt += 1
+            note_retry(attempt)
+            self.sleep(wait)
+
+    def close(self) -> None:
+        self.inner.close()
 
 
 def choose_provider(config: LLMConfig) -> ProviderName:
@@ -126,20 +168,51 @@ class LLMClient:
         if self._client is None:
             defaults = self.config.defaults
             self._client = anthropic.Anthropic(
-                http_client=anthropic.DefaultHttpxClient(event_hooks={"request": [count_retries]}),
-                max_retries=defaults.retries.max,
+                http_client=anthropic.DefaultHttpxClient(
+                    transport=RetryTransport(defaults.retries),
+                    event_hooks={"request": [count_retries]},
+                ),
+                max_retries=0,
                 timeout=anthropic.Timeout(
                     defaults.timeouts.total_s, connect=defaults.timeouts.connect_s
                 ),
             )
         return self._client
 
-    def verify_models(self) -> None:
-        """Confirm every configured model id exists."""
+    def verify_models(self) -> list[str]:
+        """Confirm every configured model id exists and read its capabilities (brief section 17).
+        A task whose max_tokens, effort or output schema its model cannot honour is an error;
+        a deprecated model is a warning, returned for the caller to log."""
         wanted = {t.model for t in self.config.tasks.values()}
         wanted |= {t.fallback_model for t in self.config.tasks.values() if t.fallback_model}
-        for model in sorted(wanted):
-            self.client.models.retrieve(model)
+        self.models = {model: self.client.models.retrieve(model) for model in sorted(wanted)}
+        problems: list[str] = []
+        warnings: list[str] = []
+        for name, task in self.config.tasks.items():
+            for model in filter(None, (task.model, task.fallback_model)):
+                info = self.models[model]
+                limit = getattr(info, "max_tokens", None)
+                if isinstance(limit, int) and task.max_tokens > limit:
+                    problems.append(
+                        f"{name}: max_tokens {task.max_tokens} is over {model}'s {limit}"
+                    )
+                if getattr(info, "lifecycle", None) == "deprecated":
+                    retires = getattr(info, "retires_at", None) or "a date not yet given"
+                    warnings.append(f"{name}: {model} is deprecated and retires {retires}")
+                caps = getattr(info, "capabilities", None)
+                if caps is None:  # an OpenAI-compatible endpoint does not describe its models
+                    continue
+                effort = getattr(caps, "effort", None)
+                if task.effort and effort is not None:
+                    level = getattr(effort, task.effort, None)
+                    if not effort.supported or (level is not None and not level.supported):
+                        problems.append(f"{name}: {model} does not take effort {task.effort}")
+                schema = getattr(caps, "structured_outputs", None)
+                if task.output_schema and schema is not None and not schema.supported:
+                    problems.append(f"{name}: {model} has no structured outputs")
+        if problems:
+            raise LLMError("bad_request", "; ".join(problems))
+        return warnings
 
     def cost(self, model: str, usage: Any) -> Decimal:
         prices = self.config.prices

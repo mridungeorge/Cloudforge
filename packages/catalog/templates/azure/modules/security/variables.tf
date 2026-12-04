@@ -16,6 +16,11 @@ variable "tags" {
 variable "log_retention_days" {
   type        = number
   description = "Days to keep logs. Log Analytics keeps at most 730."
+
+  validation {
+    condition     = var.log_retention_days >= 30 && var.log_retention_days <= 730
+    error_message = "Log Analytics keeps logs for 30 to 730 days."
+  }
 }
 
 variable "secrets" {

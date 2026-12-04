@@ -95,3 +95,15 @@
   notes:
     - The baseline role starts auditd only on machines that are not containers.
   action: None for virtual machines.
+- version: 0.29.0
+  notes:
+    - Conftest policies for required tags, the regions data residency allows, encryption on
+      every cloud and no public storage; each bundle carries infra/policy/data.json.
+    - The bootstrap root tags its state store; required_version is written as ~> 1.11.
+    - Bounded variables (name, environment, region, retention, budget) have validation blocks.
+    - Google Cloud stateful resources get prevent_destroy in prod, and alerts for database
+      storage and machine CPU.
+    - The generated pipeline runs tflint and Checkov, and plans once OIDC is configured.
+  action: >-
+    Regenerate to pick up the policies and validation. A region outside the design's placement
+    now fails validation; set placement first.

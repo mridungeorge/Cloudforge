@@ -1,5 +1,6 @@
 """Parts of the Terraform generators that do not depend on the cloud."""
 
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -10,7 +11,12 @@ from cloudforge.generate.hcl import Expr, attributes, to_hcl
 from cloudforge.ir.models import ArchitectureIR, Edge, Node
 from cloudforge.ir.validate import validate_graph
 
-TERRAFORM_VERSION = ">= 1.11.0, < 2.0.0"  # satisfies both Terraform and OpenTofu
+# Brief section 8 pins the minor line with ~>. 1.11 is the oldest line that both Terraform and
+# OpenTofu share the features we use, so both pass (DECISIONS.md 179).
+TERRAFORM_VERSION = "~> 1.11"
+REQUIRED_TAGS = ("project", "environment", "owner", "cost_center", "managed_by")
+TFLINT_VERSION = "v0.66.0"
+CHECKOV_VERSION = "3.4.14"
 
 
 class GenerationError(Exception):
@@ -87,6 +93,99 @@ def variable(name: str, kind: str, description: str, default: Any = ..., check: 
     return "\n".join(lines) + "\n" + check + "}\n"
 
 
+def check(condition: str, message: str) -> str:
+    """A validation block for `variable(..., check=...)`."""
+    return (
+        f"\n  validation {{\n    condition     = {condition}\n"
+        f"    error_message = {to_hcl(message)}\n  }}\n"
+    )
+
+
+def allowed_regions(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> list[str]:
+    """The regions this design may use on one cloud: its primary region and any DR region. The
+    placement is chosen to meet the residency requirement, so this is the residency allow-list."""
+    ids = [ir.placement.primary_region]
+    if ir.placement.dr_region:
+        ids.append(ir.placement.dr_region)
+    return [getattr(catalog.regions[i], cloud) for i in ids]
+
+
+def region_variable(name: str, description: str, default: str, allowed: list[str]) -> str:
+    listed = to_hcl(allowed)
+    return variable(
+        name,
+        "string",
+        description,
+        default,
+        check(
+            f"contains({listed}, var.{name})", f"Data residency allows only {', '.join(allowed)}."
+        ),
+    )
+
+
+def root_variables(
+    name: str, environment: str, region_name: str, region_description: str, region: str,
+    allowed: list[str], owner: str, tag_word: str,
+) -> list[str]:  # fmt: skip
+    """The variables every environment root starts with, each bounded where it can be."""
+    return [
+        variable(
+            "name", "string", "Prefix for every resource name.", name,
+            check('can(regex("^[a-z][a-z0-9-]{1,19}$", var.name))',
+                  "Use 2 to 20 lowercase letters, digits or hyphens, starting with a letter."),
+        ),
+        variable(
+            "environment", "string", "Environment name.", environment,
+            check('can(regex("^[a-z][a-z0-9-]{1,15}$", var.environment))',
+                  "Use 2 to 16 lowercase letters, digits or hyphens."),
+        ),
+        region_variable(region_name, region_description, region, allowed),
+        variable(
+            "owner", "string", f"Owner {tag_word}.", owner,
+            check("length(var.owner) > 0", "Name an owner."),
+        ),
+        variable(
+            "cost_center", "string", f"Cost centre {tag_word}.", "unassigned",
+            check("length(var.cost_center) > 0", "Name a cost centre."),
+        ),
+    ]  # fmt: skip
+
+
+def bootstrap_tags(project: str, environment: str, owner: str, key: str = "tags") -> str:
+    """Tags for the bootstrap root, so the state store carries the same five as everything else."""
+    return "\n".join(
+        [
+            variable("environment", "string", "Environment the state belongs to.", environment),
+            variable("owner", "string", f"Owner {key[:-1]}.", owner),
+            variable("cost_center", "string", f"Cost centre {key[:-1]}.", "unassigned"),
+            "locals {",
+            f"  {key} = {{",
+            f"    project     = {to_hcl(project)}",
+            "    environment = var.environment",
+            "    owner       = var.owner",
+            "    cost_center = var.cost_center",
+            '    managed_by  = "terraform"',
+            "  }",
+            "}",
+            "",
+        ]
+    )
+
+
+def policy_data(
+    allowed: list[str], residency: str | None, global_regions: tuple[str, ...] = ()
+) -> str:
+    """Data for the Conftest policies in packages/catalog/policies: what this design may use."""
+    data = {
+        "cloudforge": {
+            "allowed_regions": allowed,
+            "global_regions": list(global_regions),
+            "residency": residency or "",
+        }
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 def output(name: str, description: str, value: str) -> str:
     return (
         f'output "{name}" {{\n  description = {to_hcl(description)}\n  value       = {value}\n}}\n'
@@ -107,7 +206,47 @@ GITIGNORE = "\n".join(
 )
 
 
-def ci_workflow(environment: str) -> str:
+_LOGIN = {
+    "aws": (
+        "AWS_PLAN_ROLE_ARN",
+        """      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{{{ vars.AWS_PLAN_ROLE_ARN }}}}
+          aws-region: {region}
+""",
+        '-backend-config="bucket=${{{{ vars.TF_STATE_BUCKET }}}}" '
+        '-backend-config="region={region}"',
+    ),
+    "azure": (
+        "AZURE_CLIENT_ID",
+        """      - uses: azure/login@v2
+        with:
+          client-id: ${{{{ vars.AZURE_CLIENT_ID }}}}
+          tenant-id: ${{{{ vars.AZURE_TENANT_ID }}}}
+          subscription-id: ${{{{ vars.AZURE_SUBSCRIPTION_ID }}}}
+""",
+        '-backend-config="resource_group_name=${{{{ vars.TF_STATE_RESOURCE_GROUP }}}}" '
+        '-backend-config="storage_account_name=${{{{ vars.TF_STATE_ACCOUNT }}}}"',
+    ),
+    "gcp": (
+        "GCP_WORKLOAD_IDENTITY_PROVIDER",
+        """      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{{{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}}}
+          service_account: ${{{{ vars.GCP_PLAN_SERVICE_ACCOUNT }}}}
+""",
+        '-backend-config="bucket=${{{{ vars.TF_STATE_BUCKET }}}}"',
+    ),
+}
+
+
+def ci_workflow(environment: str, cloud: str, region: str) -> str:
+    """fmt, validate, tflint, checkov and test on every pull request, then a plan once the
+    repository has short-lived credentials through OIDC (brief section 8)."""
+    gate, login, backend = _LOGIN[cloud]
+    login = login.format(region=region)
+    backend = backend.format(region=region)
+    root = f"envs/{environment}"
     return f"""name: terraform
 on:
   pull_request:
@@ -118,10 +257,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - run: terraform fmt -check -recursive
-      - run: terraform -chdir=envs/{environment} init -backend=false
-      - run: terraform -chdir=envs/{environment} validate
-      - run: terraform -chdir=envs/{environment} test
-  # Add a plan job once the repository has short-lived cloud credentials through OIDC.
+      - run: terraform -chdir={root} init -backend=false
+      - run: terraform -chdir={root} validate
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: {TFLINT_VERSION}
+      - run: tflint --init --config="$PWD/.tflint.hcl"
+      - run: tflint --recursive --config="$PWD/.tflint.hcl"
+      - run: >-
+          pipx run checkov=={CHECKOV_VERSION} --directory . --framework terraform
+          --compact --quiet
+      - run: terraform -chdir={root} test
+  # Runs once the repository variable {gate} is set and the cloud trusts this repository through
+  # OIDC. Store the filled terraform.tfvars as the TFVARS secret; nothing is applied here.
+  plan:
+    needs: check
+    if: vars.{gate} != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+{login}      - run: printf '%s' "$TFVARS" > {root}/terraform.tfvars
+        env:
+          TFVARS: ${{{{ secrets.TFVARS }}}}
+      - run: terraform -chdir={root} init -input=false {backend}
+      - run: terraform -chdir={root} plan -input=false -lock=false -no-color
 """

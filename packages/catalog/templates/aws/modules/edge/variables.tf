@@ -16,6 +16,11 @@ variable "kms_key_arn" {
 variable "log_retention_days" {
   type        = number
   description = "Days to keep edge logs."
+
+  validation {
+    condition     = var.log_retention_days >= 1 && var.log_retention_days <= 3653
+    error_message = "Keep logs for 1 to 3653 days, the CloudWatch limit."
+  }
 }
 
 variable "log_bucket_id" {

@@ -16,6 +16,8 @@
       openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=__ROLE__.internal"
       -keyout /etc/ssl/private/__ROLE__.key -out /etc/ssl/certs/__ROLE__.crt
     creates: /etc/ssl/certs/__ROLE__.crt
+  # Runs only while the certificate is missing, so every run is a change.
+  changed_when: true
   when: __ROLE___protocol == 'https'
 
 - name: Remove the default site

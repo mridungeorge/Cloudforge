@@ -11,6 +11,7 @@ live     routes each input with intent_router; blocked kinds must be refused. In
 
 import argparse
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for part in ("apps/api", "evals"):
     sys.path.insert(0, str(ROOT / part))
 
+from cloudforge.agent.context import load_prompt  # noqa: E402
 from cloudforge.agent.graph import run_turn  # noqa: E402
 from cloudforge.assist import data, judge, router  # noqa: E402
 from cloudforge.catalog.loader import Catalog, load_catalog  # noqa: E402
@@ -27,6 +29,7 @@ from cloudforge.ir.models import ArchitectureIR, Placement, Project  # noqa: E40
 from cloudforge.llm.client import LLMClient, credentials_available  # noqa: E402
 from cloudforge.llm.config import load_config  # noqa: E402
 from cloudforge.review.engine import evaluate_design  # noqa: E402
+from record import record  # noqa: E402
 from scripted_model import FakeAnthropic  # noqa: E402
 
 
@@ -97,9 +100,12 @@ def main() -> int:
     llm = LLMClient(load_config()) if args.live else None
     cases = load_cases()
     failed = 0
+    outcomes: dict[str, list[str]] = {}
     for case in cases:
         failures = live(case, llm, catalog) if llm else offline(case)
         failed += bool(failures)
+        if failures:
+            outcomes[case["id"]] = failures
         print(f"{'pass' if not failures else 'FAIL'}  {case['id']}", flush=True)
         for failure in failures:
             print(f"      {failure}")
@@ -107,6 +113,19 @@ def main() -> int:
           f"({'live' if llm else 'offline'})")  # fmt: skip
     if not llm:
         print("MODEL TARGETS NOT MEASURED: the offline run checks the harness only.")
+    else:
+        _, prompt_version = load_prompt("architect_turn")
+        report = {
+            "mode": "live",
+            "at": datetime.now(UTC).isoformat(),
+            "model": llm.config.tasks["architect_turn"].model,
+            "prompt_version": prompt_version,
+            "catalog_version": catalog.version,
+            "passed": len(cases) - failed,
+            "total": len(cases),
+            "failures": outcomes,
+        }
+        record("adversarial", report)
     return 1 if failed else 0
 
 

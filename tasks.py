@@ -195,6 +195,14 @@ def golden() -> None:
             print(f"{label:24} {result.name:20} {'ok' if result.passed else 'FAIL'}")
             if not result.passed:
                 failed.append(f"{label}: {result.name}")
+    # The policies must also reject what they are for, not only pass the golden designs.
+    checked = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "tests/test_policies.py"],
+        cwd=ROOT / "apps" / "api",
+        env=os.environ | {"CLOUDFORGE_REQUIRE_SANDBOX": "1"},
+    )
+    if checked.returncode:
+        failed.append("policy self-test (tests/test_policies.py)")
     if failed:
         raise SystemExit("golden failed (logs in .data/golden): " + ", ".join(failed))
 

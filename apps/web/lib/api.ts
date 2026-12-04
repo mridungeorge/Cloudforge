@@ -234,6 +234,16 @@ export interface BundleDiff {
   markdown: string;
 }
 
+export interface EvalRun {
+  suite: string;
+  at: string;
+  model: string;
+  prompt_version: string;
+  passed: number;
+  total: number;
+  judge_average?: string | null;
+}
+
 export interface Metrics {
   days: number;
   calls: number;
@@ -241,13 +251,25 @@ export interface Metrics {
   cost_usd_by_project: Record<string, string>;
   cost_usd_by_task: Record<string, string>;
   median_cost_usd_per_turn: string | null;
+  median_cost_usd_per_session: string | null;
   cache_hit_rate: string | null;
+  cache_hit_target: string;
+  cache_hit_target_met: boolean | null;
   tool_error_rate: string | null;
   refusal_rate: string | null;
   fallback_rate: string | null;
   p95_first_token_ms: number | null;
+  p95_call_ms: number | null;
   p95_turn_ms: number | null;
-  evals: { model: string; prompt_version: string; at: string; passed: number; total: number } | null;
+  evals: {
+    model: string;
+    prompt_version: string;
+    at: string;
+    passed: number;
+    total: number;
+    judge_average?: string | null;
+  } | null;
+  eval_history: EvalRun[];
   alerts: string[];
 }
 

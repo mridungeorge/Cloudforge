@@ -8,6 +8,7 @@ resource "google_firestore_database" "this" {
   point_in_time_recovery_enablement = each.value.point_in_time_recovery ? "POINT_IN_TIME_RECOVERY_ENABLED" : "POINT_IN_TIME_RECOVERY_DISABLED"
   delete_protection_state           = var.protect ? "DELETE_PROTECTION_ENABLED" : "DELETE_PROTECTION_DISABLED"
   deletion_policy                   = var.protect ? "ABANDON" : "DELETE"
+  # stateful
 }
 
 resource "google_firestore_backup_schedule" "this" {
@@ -177,6 +178,7 @@ resource "google_storage_bucket" "this" {
       days_since_noncurrent_time = each.value.noncurrent_expiry_days
     }
   }
+  # stateful
 }
 
 resource "google_storage_bucket_iam_member" "this" {

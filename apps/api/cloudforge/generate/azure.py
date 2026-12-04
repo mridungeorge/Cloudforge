@@ -24,9 +24,14 @@ from cloudforge.generate.common import (
     Design,
     GenerationError,
     Map,
+    allowed_regions,
+    bootstrap_tags,
     ci_workflow,
     module_call,
     output,
+    policy_data,
+    region_variable,
+    root_variables,
     slug,
     variable,
 )
@@ -839,13 +844,17 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     retention = obs["log_retention_days"] if obs else 365
     budget = ir.requirements.budget_monthly_usd
 
-    variables = [
-        variable("name", "string", "Prefix for every resource name.", name),
-        variable("environment", "string", "Environment name.", environment),
-        variable("location", "string", "Azure region for the deployment.", location),
-        variable("owner", "string", "Owner tag.", ir.project.owner),
-        variable("cost_center", "string", "Cost centre tag.", "unassigned"),
-    ]
+    allowed = allowed_regions(ir, catalog, "azure")
+    variables = root_variables(
+        name,
+        environment,
+        "location",
+        "Azure region for the deployment.",
+        location,
+        allowed,
+        ir.project.owner,
+        "tag",
+    )
     tfvars = [f"name     = {to_hcl(name)}", f"location = {to_hcl(location)}"]
     mock_vars: dict[str, Any] = {}
 
@@ -1153,7 +1162,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files["infra/bootstrap/variables.tf"] = "\n".join(
         [
             variable("name", "string", "Prefix for the state resource group.", name),
-            variable("location", "string", "Region of the state account.", location),
+            region_variable("location", "Region of the state account.", location, allowed),
             variable("subscription_id", "string", "Subscription that holds the state."),
         ]
     )
@@ -1168,6 +1177,10 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     files["infra/bootstrap/versions.tf"] = (
         _required_providers(["azurerm", "random"]) + "\n" + PROVIDER_BLOCK
     )
+    files["infra/bootstrap/tags.tf"] = bootstrap_tags(
+        ir.project.name, environment, ir.project.owner
+    )
+    files["infra/policy/data.json"] = policy_data(allowed, ir.requirements.data_residency)
     files.update(_support_files(name, location, environment, catalog.version, gaps))
     return dict(sorted(files.items()))
 
@@ -1289,5 +1302,5 @@ plugin "azurerm" {{
         "infra/.checkov.yaml": "framework:\n  - terraform\ncompact: true\nquiet: true\n",
         "infra/.pre-commit-config.yaml": PRECOMMIT,
         "infra/.gitignore": GITIGNORE,
-        "infra/.github/workflows/terraform.yml": ci_workflow(environment),
+        "infra/.github/workflows/terraform.yml": ci_workflow(environment, "azure", location),
     }

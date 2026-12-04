@@ -43,7 +43,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Report a model id in config/llm.yaml that does not exist before a user meets it."""
     if credentials_available():
         try:
-            LLMClient(load_config()).verify_models()
+            for warning in LLMClient(load_config()).verify_models():
+                log.warning(warning)
         except Exception:  # chat will report its own errors; the rest of the app still works
             log.exception("could not confirm the configured models")
     yield

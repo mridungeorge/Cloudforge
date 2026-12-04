@@ -1,5 +1,5 @@
-"""The landing page shows engine output, never hand-typed numbers. Covers FR-05, FR-06 and the
-rule that every figure has a source."""
+"""The landing page shows engine output, never hand-typed numbers. Covers FR-08 and the rule that
+every figure has a source."""
 
 import json
 

@@ -63,3 +63,27 @@ deny contains msg if {
 	not ip.ipv4_enabled == false
 	msg := sprintf("%s: database %s must not have a public address", [r.path, r.name])
 }
+
+# Required tags: every Google provider applies the label map.
+deny contains msg if {
+	some file in input
+	some provider in {"google", "google-beta"}
+	some body in file.contents.provider[provider]
+	not body.default_labels
+	msg := sprintf("%s: provider %s has no default_labels", [file.path, provider])
+}
+
+# Encryption in transit; Google encrypts every store at rest.
+deny contains msg if {
+	some r in resources("google_sql_database_instance")
+	some settings in r.body.settings
+	some ip in settings.ip_configuration
+	not ip.ssl_mode == "ENCRYPTED_ONLY"
+	msg := sprintf("%s: database %s must accept encrypted connections only", [r.path, r.name])
+}
+
+deny contains msg if {
+	some r in resources("google_redis_instance")
+	not r.body.transit_encryption_mode == "SERVER_AUTHENTICATION"
+	msg := sprintf("%s: cache %s must encrypt traffic", [r.path, r.name])
+}

@@ -54,6 +54,11 @@ variable "monthly_budget_usd" {
   type        = number
   description = "Monthly budget alert, or null for none."
   default     = null
+
+  validation {
+    condition     = var.monthly_budget_usd == null || var.monthly_budget_usd > 0
+    error_message = "The monthly budget must be more than zero."
+  }
 }
 
 variable "budget_start_date" {

@@ -137,3 +137,51 @@ resource "google_monitoring_alert_policy" "load_balancer_errors" {
     }
   }
 }
+
+resource "google_monitoring_alert_policy" "database_storage" {
+  for_each = var.database_instances
+
+  display_name          = "${var.name} ${each.key} database storage"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.id]
+
+  conditions {
+    display_name = "Disk above 80 percent"
+
+    condition_threshold {
+      filter          = "resource.type = \"cloudsql_database\" AND resource.labels.database_id = \"${var.project_id}:${each.value}\" AND metric.type = \"cloudsql.googleapis.com/database/disk/utilization\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0.8
+      duration        = "600s"
+
+      aggregations {
+        alignment_period   = "300s"
+        per_series_aligner = "ALIGN_MEAN"
+      }
+    }
+  }
+}
+
+resource "google_monitoring_alert_policy" "machine_cpu" {
+  count = var.watch_machines ? 1 : 0
+
+  display_name          = "${var.name} machine CPU"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.id]
+
+  conditions {
+    display_name = "CPU above 80 percent"
+
+    condition_threshold {
+      filter          = "resource.type = \"gce_instance\" AND resource.labels.project_id = \"${var.project_id}\" AND metric.type = \"compute.googleapis.com/instance/cpu/utilization\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0.8
+      duration        = "600s"
+
+      aggregations {
+        alignment_period   = "300s"
+        per_series_aligner = "ALIGN_MEAN"
+      }
+    }
+  }
+}
