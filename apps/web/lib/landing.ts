@@ -79,7 +79,7 @@ export function CLOUD_ROWS(f: Figures): CloudRow[] {
       total: money(c.on_demand),
       to: Number(c.on_demand),
       width: Math.round((Number(c.on_demand) / most) * 100),
-      note: `Range ${money(c.low)} to ${money(c.high)} · ${money(c.reserved_3y)} on a 3-year commitment`,
+      note: `Range ${money(c.low)} to ${money(c.high)}. ${money(c.reserved_3y)} a month on a 3-year commitment.`,
     };
   });
 }
@@ -93,7 +93,7 @@ export const LINES = [
 
 export const ZONES = [
   { y: 60, h: 100, colour: "var(--lp-red)", label: "Public subnet" },
-  { y: 165, h: 95, colour: "var(--lp-blue)", label: "App subnet · 3 zones" },
+  { y: 165, h: 95, colour: "var(--lp-blue)", label: "App subnet, 3 zones" },
   { y: 265, h: 95, colour: "var(--lp-amber)", label: "Data subnet" },
   { y: 420, h: 100, colour: "var(--lp-ink)", label: "Platform" },
 ];

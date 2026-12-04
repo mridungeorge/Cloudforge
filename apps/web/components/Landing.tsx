@@ -21,6 +21,28 @@ const ROWS = CLOUD_ROWS(F);
 const LEAD = F.clouds.aws ?? Object.values(F.clouds)[0]!;
 const ACCENT = ["var(--lp-ink)", "var(--lp-blue)", "var(--lp-soft)"];
 const CHECKERS = ["terraform validate", "TFLint", "Checkov", "Trivy", "Conftest", "ansible-lint"];
+const PROMISES = [
+  {
+    colour: "var(--lp-red)",
+    promise: "The model never writes a price or a line of Terraform",
+    proof: "Prices and SLAs come from engines, HCL and YAML from catalogue templates. The model only calls them.",
+  },
+  {
+    colour: "var(--lp-blue)",
+    promise: "Every figure carries its source",
+    proof: "Each cost line names its published price and fetch date. Each SLA names its document.",
+  },
+  {
+    colour: "var(--lp-amber)",
+    promise: "Prices are checked every day",
+    proof: "A daily watcher proposes price changes as a pull request for review. Nothing updates silently.",
+  },
+  {
+    colour: "var(--lp-green)",
+    promise: "Nothing is deployed for you",
+    proof: "No cloud credentials are stored and apply never runs. You ship the bundle through your pipeline.",
+  },
+];
 const ASK = `A web shop for customers in Australia. It has to stay up ${F.target_pct}% of the time.`;
 const FETCHED = F.prices_fetched
   ? new Date(`${F.prices_fetched}T12:00:00Z`).toLocaleDateString("en-AU", {
@@ -29,14 +51,6 @@ const FETCHED = F.prices_fetched
       year: "numeric",
     })
   : "recently";
-
-function Arrow() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
 
 function Tick() {
   return (
@@ -121,10 +135,10 @@ function play(root: HTMLElement): () => void {
       },
     });
     const show = (el: string, at: number) =>
-      tl.fromTo(el, { autoAlpha: 0, y: 36, filter: "blur(8px)" },
-        { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" }, at);
+      tl.fromTo(el, { autoAlpha: 0, y: 24 },
+        { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" }, at);
     const hide = (el: string, at: number) =>
-      tl.to(el, { autoAlpha: 0, y: -32, filter: "blur(8px)", duration: 0.4, ease: "power1.in" }, at);
+      tl.to(el, { autoAlpha: 0, y: -16, duration: 0.4, ease: "power2.in" }, at);
 
     hide(".p0", 1);
     show(".p1", 1.3);
@@ -133,7 +147,7 @@ function play(root: HTMLElement): () => void {
     paths.forEach((p, i) => tl.to(p, { strokeDashoffset: 0, duration: draw[i][0] }, draw[i][1]));
     [2.1, 2.85, 3.45, 3.4].forEach((at, line) =>
       tl.to(stations.filter((s) => Number(s.dataset.line) === line),
-        { scale: 1, stagger: 0.15, duration: 0.25, ease: "back.out(2)" }, at),
+        { scale: 1, stagger: 0.15, duration: 0.25, ease: "power3.out" }, at),
     );
 
     hide(".p1", 4.6);
@@ -160,7 +174,7 @@ function play(root: HTMLElement): () => void {
     tl.to(pct, { v: to, duration: 0.8, ease: "power2.out",
       onUpdate: () => { big.textContent = `${pct.v.toFixed(2)}%`; } }, 7.5);
     tl.fromTo(".flag", { opacity: 0, scale: 0.4, transformOrigin: "50% 50%" },
-      { opacity: 1, scale: 1, duration: 0.4, stagger: 0.15, ease: "back.out(2)" }, 7.9);
+      { opacity: 1, scale: 1, duration: 0.4, stagger: 0.15, ease: "power3.out" }, 7.9);
 
     hide(".p3", 9);
     hide(".avail", 9);
@@ -212,23 +226,20 @@ export default function Landing() {
           <div className="stage">
             <div className="copy">
               <div className="panel p0">
-                <h1>Describe a system. Get the design, the monthly bill and the Terraform.</h1>
+                <h1>Design, price and ship cloud architecture.</h1>
                 <p>
-                  CloudForge turns a conversation or a sketch into a cloud architecture, prices it
-                  on AWS, Azure and Google Cloud, checks it against the uptime you asked for, and
-                  exports code that passed the same tools your pipeline runs.
+                  Describe or draw a system and get it priced, checked and exported.
                 </p>
                 <div className="cta">
                   <Link className="btn-lp solid" href="/projects">
-                    Start a design <Arrow />
+                    Start a design
                   </Link>
-                  <a className="btn-lp" href="#rules">
+                  <a className="text-link" href="#rules">
                     What it promises
                   </a>
                 </div>
               </div>
               <div className="panel p1">
-                <span className="tag">Describe</span>
                 <h2>Say what you need, or draw it.</h2>
                 <div className="chat">
                   <b>You</b>
@@ -239,45 +250,37 @@ export default function Landing() {
                   </span>
                 </div>
                 <p>
-                  The architect asks only what it must know, then places each part on the canvas:{" "}
-                  {F.parts} parts across three subnets and three zones for this shop.
+                  The architect asks what it must know, then places {F.parts} parts across three
+                  subnets and three zones.
                 </p>
               </div>
               <div className="panel p2">
-                <span className="tag">Price</span>
                 <h2>Every dollar traced to a published price.</h2>
                 <p>
-                  Totals come from each cloud&apos;s list prices, refreshed daily, never from the
-                  model. Every line names the price it used, and the range shows how much usage
-                  could move it.
+                  Totals use each cloud’s list prices, refreshed daily, never the model. The range
+                  shows how far usage could move them.
                 </p>
               </div>
               <div className="panel p3">
-                <span className="tag">Check</span>
                 <h2>It tells you when the design falls short.</h2>
                 <p>
-                  Availability is worked out from each service&apos;s published SLA. Here it comes to{" "}
+                  From each service’s published SLA:{" "}
                   {Number(LEAD.availability_pct).toFixed(2)}%
-                  {LEAD.meets_target ? ", meeting" : ", under"} the {F.target_pct}% you asked for:{" "}
+                  {LEAD.meets_target ? ", meeting" : ", under"} your {F.target_pct}%. That is{" "}
                   {downtime(LEAD.availability_pct)} down a month against {downtime(F.target_pct)}{" "}
-                  allowed. The review puts that first, with the fix.
+                  allowed.
                 </p>
               </div>
               <div className="panel p4">
-                <span className="tag">Export</span>
                 <h2>Code that already passed review.</h2>
                 <p>
-                  Terraform modules and Ansible roles come from tested templates, then run through
-                  six checkers before you download them. Nothing is applied for you: your pipeline
-                  stays in charge.
+                  Terraform and Ansible from tested templates, run through six checkers before you
+                  download. Nothing is applied for you.
                 </p>
               </div>
               <ol className="steps" aria-hidden="true">
                 {["Describe", "Price", "Check", "Export"].map((s) => (
-                  <li key={s}>
-                    <i />
-                    {s}
-                  </li>
+                  <li key={s}>{s}</li>
                 ))}
               </ol>
             </div>
@@ -335,7 +338,7 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <p className="scale" style={{ marginTop: 10 }}>
+                <p className="total">
                   {counts.high} high, {counts.medium} medium and {counts.low} low findings in all
                 </p>
               </div>
@@ -367,35 +370,20 @@ export default function Landing() {
         <section className="band" id="rules">
           <div className="inner">
             <div className="lead">
-              <h2>Built to be checked, not to impress a demo.</h2>
+              <h2>Built to be checked.</h2>
               <p>
-                The model talks and arranges parts. Everything you would put in a budget or a change
-                request comes from engines and templates you can audit.
+                The model talks and arranges parts. Every number and line of code comes from
+                engines and templates you can audit.
               </p>
             </div>
-            <div className="rules">
-              <div className="rule" style={{ "--c": "var(--lp-red)" } as CSSProperties}>
-                <h3>The model never writes a price or a line of Terraform</h3>
-                <p>
-                  Prices, SLA figures, HCL and YAML come from the catalogue&apos;s engines and
-                  templates. The model can only call them.
-                </p>
-              </div>
-              <div className="rule" style={{ "--c": "var(--lp-blue)" } as CSSProperties}>
-                <h3>Every figure carries its source</h3>
-                <p>
-                  Each cost line and SLA names the published price or document it came from, and the
-                  date it was fetched.
-                </p>
-              </div>
-              <div className="rule" style={{ "--c": "var(--lp-amber)" } as CSSProperties}>
-                <h3>Nothing is deployed for you</h3>
-                <p>
-                  CloudForge stores no cloud credentials and never runs apply. You review the bundle
-                  and ship it through your own pipeline.
-                </p>
-              </div>
-            </div>
+            <ul className="ledger">
+              {PROMISES.map((row) => (
+                <li key={row.promise} style={{ "--c": row.colour } as CSSProperties}>
+                  <h3>{row.promise}</h3>
+                  <p>{row.proof}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -403,10 +391,10 @@ export default function Landing() {
           <div className="inner">
             <div>
               <h2>Start with one sentence.</h2>
-              <p>Describe the system you need. You will have a priced, reviewed design in minutes.</p>
+              <p>Describe the system you need and get a priced, reviewed design.</p>
             </div>
             <Link className="btn-lp" href="/projects">
-              Start a design <Arrow />
+              Start a design
             </Link>
           </div>
         </section>
