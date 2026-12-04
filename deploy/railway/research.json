@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "apps/workers/Dockerfile.research",
+    "watchPatterns": ["apps/workers/**", "apps/api/cloudforge/research/**", "packages/catalog/**"]
+  },
+  "deploy": {
+    "startCommand": "python apps/workers/research_worker.py run --every 24",
+    "restartPolicyType": "ALWAYS",
+    "numReplicas": 1
+  }
+}
