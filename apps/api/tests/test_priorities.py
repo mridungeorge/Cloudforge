@@ -98,6 +98,34 @@ def test_applying_a_ranking_twice_changes_nothing_more(catalog: Catalog, name: s
         assert plan(once, catalog, list(ranking)).ops == [], ranking
 
 
+@pytest.mark.parametrize("name", DESIGNS)
+@pytest.mark.parametrize("profile", PROFILES)
+def test_each_golden_design_changes_as_its_profile_specifies(
+    catalog: Catalog, name: str, profile: str
+) -> None:
+    """The done-when check of brief section 13, read from the profile files themselves."""
+    spec = load_profiles(catalog)[profile]
+    before = design(name)
+    after = applied(before, catalog, [profile])
+    target = before.requirements.availability_target_pct
+    for change in spec.changes:
+        limit = change.when_target_below
+        if limit is not None and (target is None or target >= limit):
+            continue
+        for node in (n for n in after.nodes if n.kind == change.kind):
+            now = catalog.resolve_props(node.kind, node.props)
+            for prop, value in change.set.items():
+                assert now[prop] == value, (node.id, prop)
+            for prop, least in change.at_least.items():
+                assert now[prop] >= least, (node.id, prop)
+    if spec.zones_at_least:
+        assert after.placement.zones >= spec.zones_at_least
+    if spec.dr_strategy_at_least:
+        ladder = list(get_args(type(before.placement).model_fields["dr_strategy"].annotation))
+        assert ladder.index(after.placement.dr_strategy) >= ladder.index(spec.dr_strategy_at_least)
+        assert after.placement.dr_region not in (None, after.placement.primary_region)
+
+
 def test_availability_first(catalog: Catalog) -> None:
     result = applied(weakened(), catalog, ["availability_first"])
     assert result.placement.zones == 3
