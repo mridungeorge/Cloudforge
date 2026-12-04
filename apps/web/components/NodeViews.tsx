@@ -38,12 +38,32 @@ function Resource({ data, selected }: NodeProps<CanvasNode>) {
   );
 }
 
+// Zone groups: every subnet tier spans every zone, so zones are lanes across the network rather
+// than containers a node can be dropped into (DECISIONS.md).
+function Zones({ count }: { count: number }) {
+  const zones = Array.from({ length: Math.max(1, Math.min(count, 6)) }, (_, i) => i);
+  return (
+    <div
+      aria-label={`${zones.length} availability ${zones.length === 1 ? "zone" : "zones"}`}
+      className="pointer-events-none absolute inset-x-2 bottom-2 top-12 flex gap-1"
+      data-testid="zone-lanes"
+    >
+      {zones.map((i) => (
+        <div key={i} className="flex-1 rounded border border-dashed border-sky-300 bg-sky-50/40">
+          <span className="block px-1 text-[11px] text-sky-800">Zone {String.fromCharCode(97 + i)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Container({ data, selected }: NodeProps<CanvasNode>) {
   return (
     <div
-      className={`h-full w-full rounded border-2 border-dashed px-3 py-1 ${selected ? "border-blue-600" : "border-slate-300"} bg-slate-400/5`}
+      className={`relative h-full w-full rounded border-2 border-dashed px-3 py-1 ${selected ? "border-blue-600" : "border-slate-300"} bg-slate-400/5`}
     >
       <NodeResizer isVisible={selected} minWidth={200} minHeight={100} />
+      {data.zones !== undefined && <Zones count={data.zones} />}
       <Label data={data} />
     </div>
   );

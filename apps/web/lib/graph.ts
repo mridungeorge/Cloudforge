@@ -11,7 +11,14 @@ const CONTAINER_SIZE: Record<string, { width: number; height: number }> = {
 };
 
 // trace: set by the simulate panel for nodes on the traced path, or failed in a drill.
-export type NodeData = { title: string; name: string; kind: string; trace?: "on" | "failed" };
+// zones: on the network group, the number of zones every subnet tier spans (placement.zones).
+export type NodeData = {
+  title: string;
+  name: string;
+  kind: string;
+  trace?: "on" | "failed";
+  zones?: number;
+};
 export type CanvasNode = FlowNode<NodeData>;
 
 export const isContainer = (kind: string, kinds: Map<string, Kind>) =>
@@ -71,6 +78,7 @@ export function toFlow(
         title: kinds.get(n.kind)?.clouds[cloud].service ?? n.kind,
         name: n.name,
         kind: n.kind,
+        ...(n.kind === "network" ? { zones: ir.placement?.zones ?? 2 } : {}),
       },
     });
   }

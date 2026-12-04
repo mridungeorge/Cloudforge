@@ -37,6 +37,14 @@ const ir = {
 } as unknown as CloudForgeIR;
 
 describe("graph", () => {
+  it("gives the network group one zone lane per zone", () => {
+    const three = { ...ir, placement: { zones: 3 } } as unknown as CloudForgeIR;
+    const { nodes } = toFlow(three, {} as Layout, kinds);
+    expect(nodes.find((n) => n.id === "net")?.data.zones).toBe(3);
+    expect(nodes.find((n) => n.id === "app")?.data.zones).toBeUndefined();
+    expect(toFlow(ir, {} as Layout, kinds).nodes.find((n) => n.id === "net")?.data.zones).toBe(2);
+  });
+
   it("orders containers before their children", () => {
     expect(orderByDepth(ir.nodes!).map((n) => n.id)).toEqual(["net", "app", "web"]);
   });
