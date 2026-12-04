@@ -109,29 +109,54 @@ def run_case(case: dict[str, Any], catalog: Catalog, client: LLMClient | None) -
     return Outcome(ir=ir, turns=turns)
 
 
-def evaluate(live: bool, only: str | None = None) -> dict[str, Any]:
+def _progress(model: str, prompt_version: str) -> Path:
+    return ROOT / "evals" / "results" / f"{model.replace('/', '_')}_{prompt_version}.progress.jsonl"
+
+
+def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[str, Any]:
+    """Live runs record each finished case, so a stopped run can go on with ``resume``. Only
+    cases recorded with the same model, prompt and catalog versions are reused."""
     catalog = load_catalog(ROOT / "packages" / "catalog")
     client = LLMClient(load_config()) if live else None
     if client:
         client.verify_models()
+    _, prompt_version = load_prompt("architect_turn")
+    model = (client.config if client else load_config()).tasks["architect_turn"].model
+    stamp = {"model": model, "prompt_version": prompt_version, "catalog_version": catalog.version}
+    progress = _progress(model, prompt_version) if live else None
+    done: dict[str, dict[str, Any]] = {}
+    if progress and resume and progress.exists():
+        for line in progress.read_text("utf-8").splitlines():
+            row = json.loads(line)
+            if all(row.get(k) == v for k, v in stamp.items()):
+                done[row["id"]] = {k: row[k] for k in ("id", "failures", "cost_usd")}
+    elif progress:
+        progress.unlink(missing_ok=True)
     results = []
     for case in load_cases():
         if only and case["id"] != only:
             continue
-        outcome = run_case(case, catalog, client)
-        failures = grade(case["expect"], outcome, catalog)
-        cost = sum(t.cost_usd for t in outcome.turns)
-        results.append({"id": case["id"], "failures": failures, "cost_usd": str(cost)})
-        print(f"{'pass' if not failures else 'FAIL'}  {case['id']}", flush=True)
-        for failure in failures:
+        if case["id"] in done:
+            result = done[case["id"]]
+        else:
+            outcome = run_case(case, catalog, client)
+            failures = grade(case["expect"], outcome, catalog)
+            cost = sum(t.cost_usd for t in outcome.turns)
+            result = {"id": case["id"], "failures": failures, "cost_usd": str(cost)}
+            if progress:
+                progress.parent.mkdir(exist_ok=True)
+                with progress.open("a", encoding="utf-8") as file:
+                    file.write(json.dumps(result | stamp) + "\n")
+        results.append(result)
+        print(f"{'pass' if not result['failures'] else 'FAIL'}  {case['id']}", flush=True)
+        for failure in result["failures"]:
             print(f"      {failure}")
-    _, prompt_version = load_prompt("architect_turn")
+    if progress:
+        progress.unlink(missing_ok=True)
     return {
         "mode": "live" if live else "offline",
         "at": datetime.now(UTC).isoformat(),
-        "model": (client.config if client else load_config()).tasks["architect_turn"].model,
-        "prompt_version": prompt_version,
-        "catalog_version": catalog.version,
+        **stamp,
         "passed": sum(not r["failures"] for r in results),
         "total": len(results),
         "cases": results,
@@ -142,13 +167,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="call the model (costs money)")
     parser.add_argument("--only", help="run one case id")
+    parser.add_argument("--resume", action="store_true", help="keep cases a stopped run finished")
     args = parser.parse_args()
     if args.live and not credentials_available():
         print(
             "No model credentials: set ANTHROPIC_API_KEY or NVIDIA_API_KEY to run the live evals."
         )
         return 2
-    report = evaluate(args.live, args.only)
+    report = evaluate(args.live, args.only, args.resume)
     print(f"\n{report['passed']}/{report['total']} passed ({report['mode']})")
     if args.live:
         target = ROOT / "evals" / "results"
