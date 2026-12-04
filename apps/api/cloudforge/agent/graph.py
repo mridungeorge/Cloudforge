@@ -42,6 +42,7 @@ class TurnResult:
     cost_usd: Decimal
     tool_calls: list[str] = field(default_factory=list)
     tool_calls_valid: list[bool] = field(default_factory=list)
+    tool_call_errors: list[str] = field(default_factory=list)  # schema problems, in call order
     stopped: Stopped | None = None
     message: str | None = None
     guard_failures: int = 0
@@ -271,6 +272,7 @@ class _Turn:
             cost_usd=self.cost,
             tool_calls=self.space.calls,
             tool_calls_valid=self.space.calls_valid,
+            tool_call_errors=self.space.call_errors,
             stopped=self.stopped,
             message=self.error,
             guard_failures=self.guard_failures,

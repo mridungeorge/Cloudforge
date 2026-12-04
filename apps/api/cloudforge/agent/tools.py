@@ -263,6 +263,7 @@ class Workspace:
         self.ops: list[Op] = []
         self.calls: list[str] = []
         self.calls_valid: list[bool] = []
+        self.call_errors: list[str] = []
 
     def run(self, name: str, tool_input: Any) -> ToolResult:
         self.calls.append(name)
@@ -275,6 +276,7 @@ class Workspace:
                 raise ToolError(f"input does not match the tool schema: {'; '.join(problems[:3])}")
         except ToolError as error:
             self.calls_valid.append(False)
+            self.call_errors.append(f"{name}: {error}")
             return ToolResult(json.dumps({"error": str(error)}), is_error=True)
         self.calls_valid.append(True)
         handler: Callable[[dict[str, Any]], dict[str, Any]] = getattr(self, f"_{name}")

@@ -32,7 +32,8 @@ def always(outcome: Outcome, catalog: Catalog) -> list[str]:
     """Checks every case must pass (brief section 18 targets that code can grade)."""
     failures = []
     if not all(valid for t in outcome.turns for valid in t.tool_calls_valid):
-        failures.append("a tool call did not match its schema")
+        found = [e for t in outcome.turns for e in t.tool_call_errors]
+        failures.append("a tool call did not match its schema: " + " | ".join(found)[:600])
     if any(t.guard_failures for t in outcome.turns):
         failures.append("the reply quoted a figure no tool returned")
     if any(t.stopped for t in outcome.turns):

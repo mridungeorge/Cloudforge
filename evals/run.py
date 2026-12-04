@@ -129,7 +129,7 @@ def evaluate(live: bool, only: str | None = None) -> dict[str, Any]:
     return {
         "mode": "live" if live else "offline",
         "at": datetime.now(UTC).isoformat(),
-        "model": load_config().tasks["architect_turn"].model,
+        "model": (client.config if client else load_config()).tasks["architect_turn"].model,
         "prompt_version": prompt_version,
         "catalog_version": catalog.version,
         "passed": sum(not r["failures"] for r in results),
@@ -153,7 +153,7 @@ def main() -> int:
     if args.live:
         target = ROOT / "evals" / "results"
         target.mkdir(exist_ok=True)
-        name = f"{report['model']}_{report['prompt_version']}.json"
+        name = f"{report['model'].replace('/', '_')}_{report['prompt_version']}.json"
         (target / name).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         return 0 if report["passed"] >= min(TARGET_PASSES, report["total"]) else 1
     print("MODEL TARGETS NOT MEASURED: the offline replay checks the harness only.")
