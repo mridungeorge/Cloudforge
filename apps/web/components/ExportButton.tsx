@@ -116,7 +116,7 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
           className="w-14 rounded border px-1"
         />
         <button className="btn text-xs" disabled={comparing} onClick={showDelta}>
-          {comparing ? "Comparing…" : "Compare"}
+          {comparing ? "Comparing…" : "Compare versions"}
         </button>
       </span>
       <span role="status" className="text-sm">

@@ -40,7 +40,7 @@ test("switching clouds relabels the canvas and changes the figures", async ({ pa
   await expect(summary).toContainText("a month");
   expect(await summary.innerText()).not.toEqual(aws);
 
-  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
   await expect(page.getByTestId("compare-aws")).toContainText("A month, on demand");
   await expect(page.getByTestId("compare-azure")).toContainText("A month, on demand");
   await expect(page.getByTestId("compare-gcp")).toContainText("Cloud Billing API key");

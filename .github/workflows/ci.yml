@@ -12,8 +12,9 @@ permissions:
   contents: read
 
 jobs:
-  # Without the ANTHROPIC_API_KEY secret, evals only replays the reference answers and says the
-  # model was not measured.
+  # Without the ANTHROPIC_API_KEY or NVIDIA_API_KEY secret, evals only replays the reference
+  # answers and says the model was not measured. With both, Anthropic is used unless the
+  # CLOUDFORGE_LLM_PROVIDER repository variable says nvidia.
   evals:
     runs-on: ubuntu-latest
     steps:
@@ -25,6 +26,8 @@ jobs:
       - run: make evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          CLOUDFORGE_LLM_PROVIDER: ${{ vars.CLOUDFORGE_LLM_PROVIDER }}
 
   test:
     runs-on: ubuntu-latest
