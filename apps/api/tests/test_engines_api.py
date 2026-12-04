@@ -38,13 +38,20 @@ def test_the_cloud_lens_changes_prices_and_figures() -> None:
     assert body["cost"]["cloud"] == "azure"
     assert body["availability"]["cloud"] == "azure"
     assert body["cost"]["complete"]
-    refused = client.post("/v1/engines/evaluate?cloud=gcp", json=design("three_tier"))
+    # Google Cloud has SLA figures but no prices yet.
+    gcp = client.post("/v1/engines/evaluate?cloud=gcp", json=design("three_tier")).json()
+    assert gcp["cost"] is None
+    assert gcp["availability"]["cloud"] == "gcp"
+    assert gcp["availability"]["composite_pct"] == "99.820"
+    refused = client.post("/v1/engines/evaluate?cloud=oracle", json=design("three_tier"))
     assert refused.status_code == 422
 
 
 def test_compare_gives_each_cloud_and_says_why_one_is_missing() -> None:
     body = client.post("/v1/engines/compare", json=design("three_tier")).json()
-    assert set(body["clouds"]) == {"aws", "azure"}
-    totals = {c: v["cost"]["totals"]["on_demand"] for c, v in body["clouds"].items()}
+    assert set(body["clouds"]) == {"aws", "azure", "gcp"}
+    totals = {c: v["cost"]["totals"]["on_demand"] for c, v in body["clouds"].items() if v["cost"]}
+    assert set(totals) == {"aws", "azure"}
     assert totals["aws"] != totals["azure"]
-    assert "gcp" in body["unavailable"]
+    assert body["clouds"]["gcp"]["availability"]["composite_pct"] == "99.820"
+    assert "Cloud Billing API key" in body["unavailable"]["gcp"]

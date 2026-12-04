@@ -24,14 +24,16 @@ class Evaluation(BaseModel):
     review: Review
 
 
-# The clouds with prices and SLA figures. Google Cloud joins when its prices can be fetched.
-Cloud = Literal["aws", "azure"]
+# The clouds the engines answer for. Every one has SLA figures; NO_PRICES says which have no
+# price book yet and why, so no view or answer leaves a silent gap.
+Cloud = Literal["aws", "azure", "gcp"]
 CLOUDS: tuple[Cloud, ...] = get_args(Cloud)
+NO_PRICES: dict[str, str] = {"gcp": "Google Cloud prices need a Cloud Billing API key."}
 
 
 class Comparison(BaseModel):
     clouds: dict[str, Evaluation]
-    # Why a cloud has no column, so the compare view never shows a silent gap.
+    # Why a cloud's column has no cost figures.
     unavailable: dict[str, str]
 
 
@@ -68,11 +70,12 @@ def outlook(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Outlook:
     """A review for any cloud with Terraform, including one without figures yet."""
     if cloud in CLOUDS:
         found = _evaluate(ir, catalog, cloud)
+        reason = NO_PRICES.get(cloud, "There is no price book for this region.")
         return Outlook(
             monthly_usd=found.cost.totals.on_demand if found.cost else None,
             availability_pct=found.availability.composite_pct,
             findings=found.review.findings,
-            unchecked=None,
+            unchecked=None if found.cost else f"Cost is not checked: {reason}",
         )
     review = evaluate_design(ir, catalog, None, "aws")[2]  # design rules only
     return Outlook(
@@ -95,5 +98,5 @@ def compare(ir: ArchitectureIR, catalog: CatalogDep) -> Comparison:
     _check(ir, catalog)
     return Comparison(
         clouds={cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS},
-        unavailable={"gcp": "Google Cloud prices need a Cloud Billing API key."},
+        unavailable=dict(NO_PRICES),
     )

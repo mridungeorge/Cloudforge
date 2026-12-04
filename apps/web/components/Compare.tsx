@@ -13,7 +13,7 @@ interface Comparison {
 
 const ORDER: Cloud[] = ["aws", "azure", "gcp"];
 
-function Column({ result }: { result: Evaluation }) {
+function Column({ result, reason }: { result: Evaluation; reason?: string }) {
   const { cost, availability, review } = result;
   const money = (value: string) => `${cost!.currency} ${value}`;
   return (
@@ -36,7 +36,7 @@ function Column({ result }: { result: Evaluation }) {
           </dd>
         </dl>
       ) : (
-        <p>No prices for this region.</p>
+        <p>{reason ?? "No prices for this region."}</p>
       )}
       <p title={availability.caveat}>
         Availability{" "}
@@ -141,7 +141,7 @@ export function Compare({
           <div key={cloud} className="border-l pl-2" data-testid={`compare-${cloud}`}>
             <h3 className="font-medium">{CLOUD_NAMES[cloud]}</h3>
             {result?.clouds[cloud] ? (
-              <Column result={result.clouds[cloud]} />
+              <Column result={result.clouds[cloud]} reason={result.unavailable[cloud]} />
             ) : (
               <p className="text-slate-500">{result?.unavailable[cloud] ?? "…"}</p>
             )}

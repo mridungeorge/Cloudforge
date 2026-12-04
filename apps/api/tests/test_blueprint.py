@@ -51,11 +51,15 @@ def test_figures_come_from_the_engines(catalog: Catalog) -> None:
             assert line.source_url in readme
 
 
-def test_a_cloud_without_figures_says_so(catalog: Catalog) -> None:
+def test_a_cloud_without_prices_says_so(catalog: Catalog) -> None:
     readme = build("gcp", design("three_tier"), catalog)["blueprint/README.md"]
-    assert "no price book for Google Cloud" in readme
-    assert "no SLA figures for Google Cloud" in readme
-    assert "USD" not in readme.split("## 6.")[1].split("## 8.")[0]
+    cost = readme.split("## 6.")[1].split("## 7.")[0]
+    assert "Cloud Billing API key" in cost
+    assert "USD" not in cost
+    # Google Cloud has SLA figures, so the availability section has them.
+    availability = readme.split("## 7.")[1].split("## 8.")[0]
+    assert "99.820%" in availability
+    assert "SLA figures checked on 2026-12-05" in availability
 
 
 def test_html_escapes_design_text(catalog: Catalog) -> None:

@@ -13,7 +13,7 @@ from typing import Any
 from cloudforge.availability.engine import Availability, PathResult
 from cloudforge.blueprint.archify import Diagram
 from cloudforge.catalog.loader import Catalog
-from cloudforge.engines_api import CLOUDS, price_book
+from cloudforge.engines_api import CLOUDS, NO_PRICES, price_book
 from cloudforge.generate.suppress import one_line
 from cloudforge.ir.models import INTERNET, ArchitectureIR
 from cloudforge.lab_evidence import Evidence, describe
@@ -181,8 +181,12 @@ def _review(ir: ArchitectureIR, review: Review, unchecked: str | None, catalog: 
 def _cost(cost: Estimate | None, cloud: str) -> Section:
     section = Section("6. Cost estimate")
     if cost is None:
-        section.p(f"CloudForge has no price book for {CLOUD_NAMES[cloud]} in this region yet, so "
-                  "this blueprint carries no cost figures.")  # fmt: skip
+        if cloud in NO_PRICES:
+            section.p(f"{NO_PRICES[cloud]} Until one is set, this blueprint carries no cost "
+                      "figures.")  # fmt: skip
+        else:
+            section.p(f"CloudForge has no price book for {CLOUD_NAMES[cloud]} in this region yet, "
+                      "so this blueprint carries no cost figures.")  # fmt: skip
         return section
     totals = cost.totals
     section.p(f"{cost.label}. A month in {cost.currency}, region {cost.region}, catalog "

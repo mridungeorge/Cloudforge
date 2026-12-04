@@ -198,7 +198,12 @@ def test_engine_tools_report_only_engine_numbers(catalog: Catalog) -> None:
     compare, _ = run(space, "engine_compare_clouds", {})
     assert compare["aws"]["available"] and compare["azure"]["available"]
     assert compare["azure"]["monthly"] == azure["totals"]
-    assert not compare["gcp"]["available"]
+    # Google Cloud answers for availability; its cost says why there is none.
+    assert compare["gcp"]["available"] and "composite_pct" in compare["gcp"]
+    assert compare["gcp"]["monthly"] is None
+    assert "Cloud Billing API key" in compare["gcp"]["no_prices"]
+    cost, _ = run(space, "engine_get_cost", {"cloud": "gcp"})
+    assert not cost["available"] and "Cloud Billing API key" in cost["reason"]
 
 
 def test_catalog_search(catalog: Catalog) -> None:

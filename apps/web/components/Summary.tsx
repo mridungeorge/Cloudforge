@@ -105,10 +105,6 @@ export function Summary({
     // Never show one cloud's figures under another cloud's name while loading.
     setResult(null);
     setError("");
-    if (cloud === "gcp") {
-      setError("Google Cloud prices and SLA figures are not available yet.");
-      return;
-    }
     fetch(`/api/v1/engines/evaluate?cloud=${cloud}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -148,7 +144,9 @@ export function Summary({
         <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
           {cost
             ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`
-            : "No prices for this region"}
+            : cloud === "gcp"
+              ? "No prices yet: Google Cloud needs a Cloud Billing API key"
+              : "No prices for this region"}
         </button>
         {cost?.fx && <Rate fx={cost.fx} />}
         {cost && (

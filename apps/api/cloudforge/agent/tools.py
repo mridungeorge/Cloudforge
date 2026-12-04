@@ -17,7 +17,7 @@ from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
 from cloudforge.engines_api import CLOUDS as PRICED
-from cloudforge.engines_api import Cloud, price_book
+from cloudforge.engines_api import NO_PRICES, Cloud, price_book
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
 from cloudforge.pricing.engine import Estimate
@@ -418,7 +418,8 @@ class Workspace:
             return missing
         cost, _, _ = self.evaluate(given["cloud"])
         if cost is None:
-            return {"available": False, "reason": "no prices are synced for this region"}
+            reason = NO_PRICES.get(given["cloud"], "no prices are synced for this region")
+            return {"available": False, "reason": reason}
         priced = sorted(
             (line for line in cost.lines if line.on_demand is not None),
             key=lambda line: line.on_demand or 0,
@@ -481,7 +482,8 @@ class Workspace:
                 "composite_pct": availability["composite_pct"],
                 "findings": {"high": review.high, "medium": review.medium, "low": review.low},
             }
-        compared["gcp"] = self._unsupported("gcp")
+            if "reason" in cost:  # figures for availability, none for cost
+                compared[cloud]["no_prices"] = cost["reason"]
         return compared
 
     # -- catalog

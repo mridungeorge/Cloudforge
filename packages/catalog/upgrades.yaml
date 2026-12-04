@@ -120,3 +120,11 @@
     - The application role creates its certificate only while it is missing, so a second Ansible
       run reports no changes again.
   action: None. Rerunning the playbook on a machine that has the certificate leaves it in place.
+- version: 0.31.0
+  notes:
+    - Google Cloud has published SLA figures for every kind except API Gateway, which has no SLA
+      page, and Firestore's point-in-time recovery figure. Availability, request paths, the
+      cheapest change and recovery checks now work for Google Cloud.
+    - Google Cloud blueprints carry an availability section; their cost section says prices need a
+      Cloud Billing API key.
+  action: None. Regenerate a Google Cloud bundle to get the availability section.

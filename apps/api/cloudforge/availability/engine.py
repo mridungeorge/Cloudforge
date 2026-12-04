@@ -137,9 +137,45 @@ def azure_sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | Non
     }.get(node.kind)
 
 
+def gcp_sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | None:
+    """The figure for what the GCP generator deploys for each kind."""
+    p = catalog.resolve_props(node.kind, node.props)
+    multi = ir.placement.zones > 1
+    match node.kind:
+        case "vm_group":  # a regional managed instance group across the design's zones
+            return "compute_multi_zone" if multi and p["min_instances"] > 1 else "compute_single"
+        case "vm_single":  # e2 machine types, so never the memory-optimized figure
+            return "compute_single"
+        case "kubernetes":  # node pools across the design's zones serve the requests
+            return "compute_multi_zone" if multi and p["min_nodes"] > 1 else "compute_single"
+        case "sql_database":
+            return "cloud_sql_ha" if p["multi_zone"] and multi else "cloud_sql_zonal"
+        case "cache":
+            return "redis_standard" if p["multi_zone"] and multi else "redis_basic"
+    return {
+        "load_balancer_http": "load_balancing",
+        "container_service": "cloud_run",
+        "function": "cloud_run_functions",
+        "nosql_database": "firestore_regional",
+        "object_storage": "storage_regional",
+        "static_site": "storage_regional",
+        "queue": "pubsub",
+        "pubsub_topic": "pubsub",
+        "cdn": "cloud_cdn",
+        "waf": "cloud_armor",
+        "dns_zone": "cloud_dns",
+        "api_gateway": "api_gateway",
+        "secrets": "secret_manager",
+        "kms_key": "cloud_kms",
+        "nat_egress": "cloud_nat",
+    }.get(node.kind)
+
+
 def sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog, cloud: str = "aws") -> str | None:
     if cloud == "azure":
         return azure_sla_key(node, ir, catalog)
+    if cloud == "gcp":
+        return gcp_sla_key(node, ir, catalog)
     p = catalog.resolve_props(node.kind, node.props)
     multi = ir.placement.zones > 1
     match node.kind:
@@ -397,10 +433,12 @@ def _recovery(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> l
         if sla["cloud"] == "azure":
             engine = p.get("engine", "postgresql")
             names = {"sql_database": f"{engine}_pitr", "nosql_database": "cosmos_pitr"}
+        elif sla["cloud"] == "gcp":  # Cloud SQL states no recovery point objective
+            names = {"nosql_database": "firestore_pitr"}
         else:
             names = {"sql_database": "rds_pitr", "nosql_database": "dynamodb_pitr"}
         pitr = names.get(node.kind)
-        if pitr and p["point_in_time_recovery"]:
+        if pitr and pitr in recovery and p["point_in_time_recovery"]:
             options.append(
                 (recovery[pitr]["rpo_minutes"], "point-in-time recovery", recovery[pitr]["url"])
             )
@@ -431,8 +469,9 @@ def _single_points(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> list[dic
     for node in ir.nodes:
         p = catalog.resolve_props(node.kind, node.props)
         reason = None
-        # The Azure generator always creates one NAT gateway for the network.
-        shared_nat = cloud == "azure" or not p.get("per_zone", True)
+        # The Azure generator always creates one NAT gateway for the network. Cloud NAT on
+        # Google Cloud is a regional managed service with no gateway in a single zone.
+        shared_nat = cloud == "azure" or (cloud == "aws" and not p.get("per_zone", True))
         if node.kind == "nat_egress" and shared_nat and ir.placement.zones > 1:
             reason = "one NAT gateway serves every zone"
         elif node.id in on_path:
@@ -473,6 +512,11 @@ def assess(
     notes = ["Redundancy inside one region is already part of each published figure."]
     if cloud == "azure" and any(n.kind == "waf" for n in ir.nodes):
         notes.append("The firewall is a policy on Front Door or the gateway, so it adds no hop.")
+    if cloud == "gcp" and any(n.kind in ("waf", "cdn") for n in ir.nodes):
+        notes.append(
+            "Cloud Armor and Cloud CDN run on the load balancer but publish their own figures, "
+            "so each counts as a hop; that can only lower the result."
+        )
     if ir.placement.dr_region:
         notes.append("A second region is not generated, so no parallel credit is given for it.")
     if not paths:

@@ -1,0 +1,41 @@
+# Published Google Cloud SLA figures (brief section 11). An SLA is a service-credit threshold, not a forecast.
+# basis: stated = the page states the figure in its text (every figure here is the page's "SLO").
+# Read from each service's page under https://cloud.google.com/<service>/sla on 2026-12-05; the
+# rows used are the ones for Cloud Regions excluding Stockholm (no region in regions.yaml is
+# Stockholm) and the Premium network tier (the default, and what the generated network uses).
+# Each entry matches what the GCP generator deploys for that kind: e2 machine types, a regional
+# managed instance group across the design's zones, Cloud SQL Enterprise edition, Memorystore for
+# Redis, regional Firestore and regional Cloud Storage buckets.
+# Re-verify against the live page before relying on a figure.
+cloud: gcp
+checked_on: 2026-12-05
+services:
+  compute_multi_zone: {pct: "99.99", basis: stated, url: https://cloud.google.com/compute/sla, applies: "Compute Engine instances in multiple zones"}
+  compute_single: {pct: "99.9", basis: stated, url: https://cloud.google.com/compute/sla, applies: "a single Compute Engine instance outside the memory-optimized family"}
+  load_balancing: {pct: "99.99", basis: stated, url: https://cloud.google.com/compute/sla, applies: "Cloud Load Balancing, Premium tier"}
+  cloud_run: {pct: "99.95", basis: stated, url: https://cloud.google.com/run/sla, applies: "a Cloud Run service without GPUs"}
+  cloud_run_functions: {pct: "99.95", basis: stated, url: https://cloud.google.com/functions/sla, applies: "Cloud Run functions"}
+  cloud_sql_ha: {pct: "99.95", basis: stated, url: https://cloud.google.com/sql/sla, applies: "Cloud SQL Enterprise edition with high availability"}
+  redis_standard: {pct: "99.9", basis: stated, url: https://cloud.google.com/memorystore/sla, applies: "Memorystore for Redis, Standard tier"}
+  firestore_regional: {pct: "99.99", basis: stated, url: https://cloud.google.com/firestore/sla, applies: "Firestore in a regional location"}
+  storage_regional: {pct: "99.9", basis: stated, url: https://cloud.google.com/storage/sla, applies: "Standard storage class in a regional location"}
+  pubsub: {pct: "99.95", basis: stated, url: https://cloud.google.com/pubsub/sla, applies: "Pub/Sub"}
+  cloud_cdn: {pct: "99.95", basis: stated, url: https://cloud.google.com/cdn/sla, applies: "Cloud CDN"}
+  cloud_armor: {pct: "99.99", basis: stated, url: https://cloud.google.com/armor/sla, applies: "Cloud Armor globally-scoped security policies"}
+  cloud_dns: {pct: "100", basis: stated, url: https://cloud.google.com/dns/sla, applies: "Cloud DNS, queries served by at least one Google-managed name server"}
+  secret_manager: {pct: "99.95", basis: stated, url: https://cloud.google.com/secret-manager/sla, applies: "Secret Manager"}
+  cloud_kms: {pct: "99.95", basis: stated, url: https://cloud.google.com/kms/sla, applies: "Cloud KMS operations made directly by an application"}
+  cloud_nat: {pct: "99.99", basis: stated, url: https://cloud.google.com/nat/sla, applies: "Cloud NAT"}
+
+# Configurations the published pages give no figure for.
+without_figure:
+  cloud_sql_zonal: Cloud SQL's SLA covers instances with high availability only
+  redis_basic: Memorystore for Redis has no figure for the Basic tier
+  api_gateway: Google publishes no SLA page for API Gateway (https://cloud.google.com/api-gateway/sla returned 404 on 2026-12-05)
+
+recovery:
+  firestore_pitr: {rpo_minutes: 1, url: https://cloud.google.com/firestore/docs/pitr, applies: "data is stored at a minute granularity and can be recovered at the same granularity"}
+  # Cloud SQL's point-in-time recovery pages state no recovery point objective, so none is
+  # claimed; a Cloud SQL database is judged on its daily automated backups.
+  # CloudForge's own planning thresholds for the DR ladder in brief section 11, not Google figures.
+  rto_floor_minutes: {backup_restore: 240, pilot_light: 30, warm_standby: 5, active_active: 0}

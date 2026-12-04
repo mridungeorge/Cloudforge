@@ -21,10 +21,14 @@ fingerprint `9376 16F3 450B 7D80 6CBD 9725 D581 6730 3B78 9C72`.
 
 The manual (script-free) pinned install of Google's Ops Agent was not found.
 
+## Google Cloud SLA figures: loaded
+
+Read from each service's SLA page on 2026-12-05 (`packages/catalog/sla/gcp.yaml`, DECISIONS 208).
+API Gateway publishes no SLA page, and Cloud SQL's point-in-time recovery pages state no recovery
+point objective; both are recorded as having no figure.
+
 ## Not settled
 
-- **Google Cloud SLA figures:** the SLA pages returned placeholders or no figures to automated
-  reading. Read them in a browser. No figure from a search summary was loaded.
 - **Google Cloud prices:** the [Billing Catalog API](https://docs.cloud.google.com/billing/v1/how-tos/catalog-api)
   needs an API key.
 - **Azure Static Web Apps in Australia:** search results suggest it is not offered there, but they
