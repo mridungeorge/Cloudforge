@@ -52,7 +52,7 @@ export default function Operations() {
 
   return (
     <main className="mx-auto max-w-4xl p-6">
-      <Link className="text-sm underline" href="/">
+      <Link className="text-sm underline" href="/projects">
         Projects
       </Link>
       <h1 className="mt-2 text-xl font-semibold">Model operations</h1>

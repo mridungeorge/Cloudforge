@@ -50,7 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C bot/prices
-          git add packages/catalog apps/api/tests/snapshots
+          git add packages/catalog apps/api/tests/snapshots apps/web/lib/landing-figures.json
           git commit -m "Refresh prices and the currency rate (NFR-09, FR-08)"
           # bot/prices belongs to this workflow only; each run replaces its proposal.
           git push --force origin bot/prices

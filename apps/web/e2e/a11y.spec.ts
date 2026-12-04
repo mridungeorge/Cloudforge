@@ -51,6 +51,9 @@ async function problems(page: Page): Promise<string[]> {
 }
 
 test("sign-in, reset and account pages", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await problems(page)).toEqual([]);
   await page.goto("/signin");
   expect(await problems(page)).toEqual([]);
   await page.getByRole("button", { name: "Forgot your password?" }).click();
@@ -65,7 +68,7 @@ test("sign-in, reset and account pages", async ({ page }) => {
   await page.goto("/account");
   await expect(page.getByRole("button", { name: "Set up" })).toBeVisible();
   expect(await problems(page)).toEqual([]);
-  await page.goto("/");
+  await page.goto("/projects");
   await expect(page.getByRole("button", { name: "New design" })).toBeVisible();
   expect(await problems(page)).toEqual([]);
 });

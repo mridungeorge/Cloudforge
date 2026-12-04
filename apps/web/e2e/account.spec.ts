@@ -47,7 +47,7 @@ test("turning on two-step sign-in asks for a code at the next sign-in", async ({
   await expect(page.getByLabel("Authentication code")).toBeVisible();
   await page.getByLabel("Authentication code").fill(code(secret, 1));
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { name: "CloudForge" })).toBeVisible();
 });
 

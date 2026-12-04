@@ -11,7 +11,7 @@ async function signUp(page: import("@playwright/test").Page, email: string) {
 
 test("a chat turn changes the canvas and can be rejected", async ({ page }) => {
   await signUp(page, "chat@example.com");
-  await page.goto("/");
+  await page.goto("/projects");
   await page.getByLabel("Project name").fill("chat");
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");

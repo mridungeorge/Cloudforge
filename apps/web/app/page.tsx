@@ -1,76 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import { Figtree, JetBrains_Mono } from "next/font/google";
+import Landing from "@/components/Landing";
+import "./landing.css";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { api, type ProjectSummary } from "@/lib/api";
+const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-figtree" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
+
+export const metadata: Metadata = {
+  title: "CloudForge: design, price and export cloud architecture",
+  description:
+    "Describe a system and get a cloud design priced on AWS, Azure and Google Cloud, checked against your uptime target, and exported as validated Terraform and Ansible.",
+};
 
 export default function Home() {
-  const router = useRouter();
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    api.listProjects().then(setProjects, (e: Error) => setError(e.message));
-  }, []);
-
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">CloudForge</h1>
-        <Link className="ml-auto mr-3 text-sm underline" href="/account">
-          Account
-        </Link>
-        <button
-          className="text-sm underline"
-          onClick={() => api.logOut().then(() => router.push("/signin"))}
-        >
-          Sign out
-        </button>
-      </div>
-      <form
-        className="mb-6 flex gap-2"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          try {
-            const project = await api.createProject(name.trim());
-            router.push(`/p/${project.id}`);
-          } catch (e) {
-            setError((e as Error).message);
-          }
-        }}
-      >
-        <label className="sr-only" htmlFor="name">
-          Project name
-        </label>
-        <input
-          id="name"
-          className="field"
-          placeholder="Project name"
-          value={name}
-          maxLength={200}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button className="btn-primary whitespace-nowrap" disabled={!name.trim()}>
-          New design
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <ul className="divide-y rounded border bg-white">
-        {projects.map((p) => (
-          <li key={p.id}>
-            <Link className="block px-3 py-2 hover:bg-slate-100" href={`/p/${p.id}`}>
-              {p.name}
-            </Link>
-          </li>
-        ))}
-        {projects.length === 0 && <li className="px-3 py-2 text-slate-500">No designs yet.</li>}
-      </ul>
-    </main>
+    <div className={`${figtree.variable} ${mono.variable}`} style={{ minHeight: "100%" }}>
+      <Landing />
+    </div>
   );
 }

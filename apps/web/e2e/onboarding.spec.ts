@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 test("sign up, create a design, share it and sign out", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   await expect(page).toHaveURL(/\/signin$/);
 
   await page.getByRole("button", { name: "Create an account" }).click();
@@ -19,9 +19,9 @@ test("sign up, create a design, share it and sign out", async ({ page }) => {
   await expect(page.getByRole("listitem")).toContainText("new@example.com");
   await expect(page.getByRole("listitem")).toContainText("owner");
 
-  await page.goto("/");
+  await page.goto("/projects");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/signin$/);
-  await page.goto("/");
+  await page.goto("/projects");
   await expect(page).toHaveURL(/\/signin$/);
 });

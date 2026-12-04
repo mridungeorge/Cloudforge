@@ -421,8 +421,11 @@ def snapshots() -> None:
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.catalog.loader import load_catalog
     from cloudforge.generate.snapshot import update
+    from cloudforge.landing import write
 
-    update(load_catalog(ROOT / "packages" / "catalog"))
+    catalog = load_catalog(ROOT / "packages" / "catalog")
+    update(catalog)
+    write(catalog)  # the landing page's figures follow the catalogue and its prices
 
 
 def evals() -> None:

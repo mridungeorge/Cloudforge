@@ -19,6 +19,7 @@ pre-commit install
 ```powershell
 python tasks.py dev                      # API on :8000
 cd apps/web; pnpm install; pnpm dev      # UI on http://localhost:3000
+# / is the landing page; /projects lists your designs
 ```
 
 Web checks, from `apps/web`: `pnpm typecheck`, `pnpm test`, `pnpm e2e`.

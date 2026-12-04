@@ -34,7 +34,7 @@ export default function SignIn() {
         setStep("sent");
         return;
       }
-      router.push("/");
+      router.push("/projects");
     } catch (e) {
       setError((e as Error).message);
     }

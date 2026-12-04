@@ -1,0 +1,47 @@
+{
+  "design": "three_tier",
+  "catalog_version": "0.28.0",
+  "currency": "USD",
+  "prices_fetched": "2026-12-03",
+  "parts": 16,
+  "target_pct": "99.95",
+  "clouds": {
+    "aws": {
+      "region": "ap-southeast-2",
+      "on_demand": "745.37",
+      "reserved_3y": "521.12",
+      "low": "716.84",
+      "high": "885.28",
+      "availability_pct": "99.730",
+      "meets_target": false
+    },
+    "azure": {
+      "region": "australiaeast",
+      "on_demand": "1689.48",
+      "reserved_3y": "1443.56",
+      "low": "1642.94",
+      "high": "1870.22",
+      "availability_pct": "99.830",
+      "meets_target": false
+    }
+  },
+  "findings": {
+    "high": 2,
+    "medium": 1,
+    "low": 6,
+    "top": [
+      {
+        "severity": "high",
+        "title": "The published SLAs cannot meet the availability target"
+      },
+      {
+        "severity": "high",
+        "title": "Stateful data has no backup policy"
+      },
+      {
+        "severity": "medium",
+        "title": "Alerts go to a placeholder address"
+      }
+    ]
+  }
+}

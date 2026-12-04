@@ -28,7 +28,7 @@ export default function Account() {
 
   return (
     <main className="mx-auto max-w-xl p-8">
-      <Link className="text-sm underline" href="/">
+      <Link className="text-sm underline" href="/projects">
         Projects
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">Your account</h1>
