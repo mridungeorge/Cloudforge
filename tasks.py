@@ -365,6 +365,19 @@ def _recap(output: str) -> tuple[int, int]:
     return int(found[1]), int(found[2]) + int(found[3])
 
 
+def _changed_tasks(output: str) -> list[str]:
+    """The names of the tasks that reported a change, from ansible-playbook's default output."""
+    import re
+
+    changed, task = [], ""
+    for line in output.splitlines():
+        if heading := re.match(r"(?:TASK|RUNNING HANDLER) \[(.+?)\]", line):
+            task = heading[1]
+        elif line.startswith("changed:") and task and task not in changed:
+            changed.append(task)
+    return changed
+
+
 def converge() -> None:
     """Phase 6 done-when: apply the three-tier design's Ansible roles twice to an Ubuntu 24.04
     machine running systemd, with services and the firewall managed; the second run must change
@@ -418,6 +431,8 @@ def converge() -> None:
                 raise SystemExit(f"converge: run {attempt} failed")
             changes.append(changed)
         if changes[1]:
+            print("changed on the second run:", "; ".join(_changed_tasks(done.stdout)) or "?")
+            print(done.stdout[-6000:])
             raise SystemExit(f"converge: the second run changed {changes[1]} things")
         # auditd is skipped in a container; the kernel audit system is the host's.
         units = ["chrony", "nginx", "ssh"]
