@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from cloudforge.blueprint import delta
 from cloudforge.catalog.loader import Catalog
+from cloudforge.generate.pipeline import IMAGE
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.main import app
 from cloudforge.projects import get_store
@@ -38,9 +39,7 @@ def test_both_versions_use_the_blueprint_converter(catalog: Catalog) -> None:
 def _sandbox() -> bool:
     if not shutil.which("docker"):
         return False
-    found = subprocess.run(
-        ["docker", "image", "inspect", delta.IMAGE], capture_output=True, check=False
-    )
+    found = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, check=False)
     return found.returncode == 0
 
 

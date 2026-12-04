@@ -18,10 +18,29 @@ def run(*command: str, stdin: str | None = None) -> None:
     subprocess.run(command, cwd=ROOT, check=True, input=stdin, text=True, encoding="utf-8")
 
 
+WEB = ROOT / "apps" / "web"
+
+
+def _pnpm() -> str | None:
+    """pnpm, when the web app's packages are installed (`pnpm install` in apps/web)."""
+    found = shutil.which("pnpm")
+    return found if found and (WEB / "node_modules").is_dir() else None
+
+
 def dev() -> None:
+    """The API on :8000 and, when its packages are installed, the web app on :3000."""
     # Local accounts have no mail server, so reset links go to this console (cloudforge.mail).
     os.environ.setdefault("CLOUDFORGE_MAIL", "log")
-    run(PY, "-m", "uvicorn", "cloudforge.main:app", "--app-dir", "apps/api", "--reload")
+    pnpm = _pnpm()
+    web = subprocess.Popen([pnpm, "run", "dev"], cwd=WEB) if pnpm else None
+    if web is None:
+        print("apps/web has no node_modules: run `pnpm install` there to start the web app too")
+    try:
+        run(PY, "-m", "uvicorn", "cloudforge.main:app", "--app-dir", "apps/api", "--reload")
+    finally:
+        if web is not None:
+            web.terminate()
+            web.wait(timeout=10)
 
 
 def test() -> None:
@@ -32,6 +51,13 @@ def lint() -> None:
     run(PY, "-m", "ruff", "check", ".")
     run(PY, "-m", "ruff", "format", "--check", ".")
     run(PY, "-m", "mypy")
+    pnpm = _pnpm()
+    if pnpm:  # the web app's static check is its type check (tsc --noEmit)
+        subprocess.run([pnpm, "run", "typecheck"], cwd=WEB, check=True)
+    elif os.environ.get("CLOUDFORGE_REQUIRE_WEB"):
+        raise SystemExit("apps/web has no node_modules; run `pnpm install` before `make lint`")
+    else:  # CI type-checks the web app in its own job
+        print("skipped the web type check: apps/web has no node_modules")
 
 
 def schemas() -> None:

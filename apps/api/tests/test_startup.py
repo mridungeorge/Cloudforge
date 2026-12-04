@@ -16,7 +16,12 @@ def start() -> None:
 def test_models_are_checked_when_credentials_are_set(monkeypatch: pytest.MonkeyPatch) -> None:
     checked: list[bool] = []
     monkeypatch.setattr(main, "credentials_available", lambda: True)
-    monkeypatch.setattr(LLMClient, "verify_models", lambda self: checked.append(True) or [])
+
+    def verify(self: LLMClient) -> list[str]:
+        checked.append(True)
+        return []
+
+    monkeypatch.setattr(LLMClient, "verify_models", verify)
     start()
     assert checked == [True]
 

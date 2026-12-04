@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -55,7 +56,7 @@ REGION = """variable "region" {
 DATA = {"cloudforge": {"allowed_regions": ["ap-southeast-2"], "global_regions": ["us-east-1"]}}
 
 
-def conftest(files: dict[str, str], data: dict | None, tmp_path: Path) -> str:
+def conftest(files: dict[str, str], data: dict[str, Any] | None, tmp_path: Path) -> str:
     for name, text in files.items():
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)

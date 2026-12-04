@@ -6,6 +6,7 @@ it on the golden designs when INFRACOST_API_KEY is set; these tests use its JSON
 
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -14,6 +15,7 @@ from cloudforge.engines_api import price_book
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.pricing import crosscheck as cc
 from cloudforge.pricing.engine import estimate
+from cloudforge.pricing.models import PriceBook
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
@@ -23,13 +25,19 @@ def three_tier() -> ArchitectureIR:
     return ArchitectureIR.model_validate_json((GOLDEN / "three_tier.json").read_text("utf-8"))
 
 
+def book(ir: ArchitectureIR, catalog: Catalog) -> PriceBook:
+    found = price_book(ir, catalog)
+    assert found is not None
+    return found
+
+
 def node_total(ir: ArchitectureIR, catalog: Catalog, node: str) -> Decimal:
-    engine = estimate(ir, catalog, price_book(ir, catalog))
+    engine = estimate(ir, catalog, book(ir, catalog))
     lines = [line.on_demand or Decimal(0) for line in engine.lines if line.node_id == node]
     return sum(lines, Decimal(0))
 
 
-def infracost(costs: dict[str, str], total: str = "0") -> dict:
+def infracost(costs: dict[str, str], total: str = "0") -> dict[str, Any]:
     """Infracost's breakdown JSON, reduced to the fields the check reads."""
     resources = [
         {"name": f'module.x.aws_thing.this["{node}"]', "monthlyCost": cost}
@@ -55,7 +63,7 @@ def test_matching_prices_pass(three_tier: ArchitectureIR, catalog: Catalog) -> N
     db = node_total(three_tier, catalog, "db")
     report = infracost({"db": str(db * Decimal("1.05"))})
     check = cc.compare(
-        three_tier, "aws", estimate(three_tier, catalog, price_book(three_tier, catalog)), report
+        three_tier, "aws", estimate(three_tier, catalog, book(three_tier, catalog)), report
     )
     row = next(r for r in check.rows if r.node_id == "db")
     assert row.compared and row.gap is not None and row.gap < cc.GAP
@@ -65,7 +73,7 @@ def test_matching_prices_pass(three_tier: ArchitectureIR, catalog: Catalog) -> N
 def test_a_gap_over_ten_percent_fails(three_tier: ArchitectureIR, catalog: Catalog) -> None:
     db = node_total(three_tier, catalog, "db")
     report = infracost({"db": str(db * Decimal("1.25"))})
-    engine = estimate(three_tier, catalog, price_book(three_tier, catalog))
+    engine = estimate(three_tier, catalog, book(three_tier, catalog))
     check = cc.compare(three_tier, "aws", engine, report)
     assert [r.node_id for r in check.failures] == ["db"]
     assert "OVER 10%" in check.report()
@@ -75,7 +83,7 @@ def test_kinds_priced_from_assumptions_are_shown_not_compared(
     three_tier: ArchitectureIR, catalog: Catalog
 ) -> None:
     report = infracost({"alb": "1.00", "nat": "1.00"})
-    engine = estimate(three_tier, catalog, price_book(three_tier, catalog))
+    engine = estimate(three_tier, catalog, book(three_tier, catalog))
     rows = {r.node_id: r for r in cc.compare(three_tier, "aws", engine, report).rows}
     assert not rows["alb"].compared and "no usage key" in rows["alb"].reason
     assert not rows["cache"].compared and rows["cache"].reason == "Infracost does not price it"
