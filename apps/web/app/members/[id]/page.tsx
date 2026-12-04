@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type Member, type Role } from "@/lib/api";
 
@@ -13,6 +13,8 @@ export default function Members() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("viewer");
   const [error, setError] = useState("");
+  const [confirmName, setConfirmName] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     api.members(id).then(setMembers, (e: Error) => setError(e.message));
@@ -33,6 +35,15 @@ export default function Members() {
     run(async () => {
       await api.setMember(id, email, role);
       setEmail("");
+    });
+  }
+
+  // Brief section 20: an owner can export or delete the project's customer data.
+  function remove(event: FormEvent) {
+    event.preventDefault();
+    run(async () => {
+      await api.deleteProject(id, confirmName);
+      router.push("/projects");
     });
   }
 
@@ -81,6 +92,31 @@ export default function Members() {
         </select>
         <button className="btn-primary whitespace-nowrap">Add or change</button>
       </form>
+      <section aria-labelledby="data-heading" className="mt-10 border-t pt-6">
+        <h2 id="data-heading" className="text-lg font-semibold">
+          Project data
+        </h2>
+        <p className="mb-3 text-sm text-slate-600">
+          Owners only. The export holds every design version, the chat, model call logs, lab
+          evidence, members and the audit log. Chat and model call logs are removed after the
+          retention period this deployment sets.
+        </p>
+        <a className="btn" href={`/api/v1/projects/${encodeURIComponent(id)}/data`} download>
+          Export project data
+        </a>
+        <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={remove}>
+          <label className="flex flex-col text-sm">
+            Type the project name to delete it
+            <input
+              className="field"
+              required
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+            />
+          </label>
+          <button className="btn border-red-700 text-red-700">Delete project</button>
+        </form>
+      </section>
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {error}

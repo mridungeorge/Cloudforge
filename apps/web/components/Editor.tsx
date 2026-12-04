@@ -413,7 +413,7 @@ function Canvas({ projectId }: { projectId: string }) {
             3D view
           </button>
           <a className="text-sm underline" href={`/members/${projectId}`}>
-            Members
+            Members and data
           </a>
           <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
           <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>

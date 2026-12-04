@@ -488,6 +488,14 @@ class Store:
             _audit(db, project_id, "project.deleted")
             db.execute("delete from projects where id = ?", (project_id,))
 
+    def purge(self, chat_before: str, calls_before: str) -> dict[str, int]:
+        """Retention: remove chat messages and model call logs older than the cutoffs (ISO
+        times). Designs, versions and the audit log are kept until the project is deleted."""
+        with self._db(write=True) as db:
+            chat = db.execute("delete from chat_messages where created_at < ?", (chat_before,))
+            calls = db.execute("delete from llm_calls where created_at < ?", (calls_before,))
+            return {"chat_messages": chat.rowcount, "llm_calls": calls.rowcount}
+
     def delete_user(self, user_id: str) -> None:
         """Remove an account, its sessions and its memberships."""
         with self._db(write=True) as db:

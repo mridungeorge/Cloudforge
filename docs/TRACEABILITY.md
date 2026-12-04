@@ -42,7 +42,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-13 | Data residency | `apps/api/tests/test_policies.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-14 | Accessibility | `apps/web/e2e/a11y.spec.ts`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-15 | AI quality | `apps/api/tests/test_agent_context.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_eval_runner.py`, `apps/api/tests/test_guard.py`, `apps/api/tests/test_llm_client.py`, `apps/api/tests/test_llm_nvidia.py`, `apps/api/tests/test_llm_retries.py`, `apps/api/tests/test_metrics.py`, `apps/api/tests/test_retrieval.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| NFR-16 | Privacy | `apps/api/tests/test_privacy.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| NFR-16 | Privacy | `apps/api/tests/test_privacy.py`, `apps/api/tests/test_project_data.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-17 | Supply chain | `apps/api/tests/test_supply_chain.py` | tested |
 | NFR-18 | Rollback | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 

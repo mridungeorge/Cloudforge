@@ -21,6 +21,7 @@ from cloudforge import (
     preview_api,
     priorities_api,
     privacy_api,
+    project_data_api,
     research_api,
     simulate_api,
 )
@@ -87,6 +88,7 @@ app.include_router(research_api.router)
 app.include_router(library_api.router)
 app.include_router(assist_api.router)
 app.include_router(privacy_api.router)
+app.include_router(project_data_api.router)
 app.include_router(account_api.router)
 app.include_router(github_api.router)
 app.include_router(lab_api.router)

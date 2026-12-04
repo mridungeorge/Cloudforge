@@ -356,6 +356,15 @@ class SupabaseStore:
         # Row level security lets only an owner delete; the cascade removes its history.
         self._send("DELETE", f"/projects?id=eq.{urllib.parse.quote(project_id)}")
 
+    def purge(self, chat_before: str, calls_before: str) -> dict[str, int]:
+        """Retention across every project, so it runs with the service key (a scheduled job)."""
+        counts = {}
+        for table, cutoff in (("chat_messages", chat_before), ("llm_calls", calls_before)):
+            query = urllib.parse.urlencode({"created_at": f"lt.{cutoff}", "select": "id"})
+            removed = self._send("DELETE", f"/{table}?{query}", None, service=True)
+            counts[table] = len(removed) if isinstance(removed, list) else 0
+        return counts
+
     def delete_user(self, user_id: str) -> None:
         """Remove the account through the Auth admin API; memberships cascade in the database."""
         path = f"/auth/v1/admin/users/{urllib.parse.quote(user_id)}"

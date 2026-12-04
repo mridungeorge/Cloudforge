@@ -244,6 +244,18 @@ def infracost() -> None:
         raise SystemExit("cost cross-check failed: " + ", ".join(failed))
 
 
+def purge() -> None:
+    """Apply the customer-data retention settings (CLOUDFORGE_RETAIN_CHAT_DAYS, default 365, and
+    CLOUDFORGE_RETAIN_CALL_DAYS, default 400) to the configured store."""
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.project_data_api import cutoffs
+    from cloudforge.projects_store import get_store
+
+    chat_before, calls_before = cutoffs()
+    removed = get_store().purge(chat_before, calls_before)
+    print(", ".join(f"{table}: {count} removed" for table, count in removed.items()))
+
+
 def lab_test() -> None:
     """Run each golden design's lab on kind: probe, then drain a zone (needs Docker, kind, bash).
 
@@ -559,6 +571,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "sandbox-build": sandbox_build,
     "golden": golden,
     "infracost": infracost,
+    "purge": purge,
     "lab-test": lab_test,
     "journey": journey,
     "converge": converge,

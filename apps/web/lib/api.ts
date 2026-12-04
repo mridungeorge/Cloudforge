@@ -350,6 +350,8 @@ export const api = {
   members: (id: string) => request<Member[]>("GET", `${project(id)}/members`),
   setMember: (id: string, email: string, role: Role) =>
     request<Member[]>("PUT", `${project(id)}/members`, { email, role }),
+  deleteProject: (id: string, confirmName: string) =>
+    request<void>("DELETE", project(id), { confirm_name: confirmName }),
   removeMember: (id: string, userId: string) =>
     request<void>("DELETE", `${project(id)}/members/${encodeURIComponent(userId)}`),
   catalog: () => request<Catalog>("GET", "/v1/catalog"),
