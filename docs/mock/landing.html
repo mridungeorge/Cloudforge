@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CloudForge landing mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a product landing page, calm and exact, for engineers who distrust demos
+   IDEA   a metro map: the design's traffic path is the line, each cloud part a station, subnets the fare zones
+   PICTURE the three-tier reference design drawn as that map; scrolling draws the line, then prices, checks and exports it
+   COLOUR white ground, ink line, red edge, blue app, amber data, green for passed; night #0e1116
+   TYPE   Figtree 800 for titles, Figtree for text, JetBrains Mono only for file names
+   LAYOUT laptop: copy left 38%, map right, pinned while the story plays; phone: map on top, copy under it */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#f2f4f7);--soft:light-dark(#4a5260,#a9b1bd);--rule:light-dark(#e3e6ea,#272c35);--panel:light-dark(#ffffff,#161a21);--red:light-dark(#e6261f,#ff4a42);--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400;--green:light-dark(#00a05a,#2fc27f);--deep:light-dark(#0e1116,#05070a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{font-weight:800;letter-spacing:-.025em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,4.4vw,60px)}
+h2{font-size:clamp(28px,3vw,42px)}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:16px;top:12px;z-index:99;background:var(--bg);padding:8px 12px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;border:2px solid var(--ink);transition:transform .2s,background .2s,color .2s}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn:hover{transform:translateY(-2px)}
+.btn.solid:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn svg{transition:transform .2s}
+.btn:hover svg{transform:translateX(3px)}
+
+header{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:28px;height:64px;padding:0 max(4vw,16px);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;letter-spacing:-.02em}
+header nav{display:flex;gap:24px;margin-right:auto}
+header nav a{text-decoration:none;color:var(--soft);font-weight:500}
+header nav a:hover{color:var(--ink)}
+header .btn{min-height:44px;padding:0 18px}
+
+.story{position:relative}
+.stage{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:clamp(24px,4vw,64px);padding:96px max(4vw,16px) 40px;align-items:center}
+.copy{position:relative}
+.panel{display:grid;gap:18px;margin-bottom:56px}
+.panel p{font-size:17px;color:var(--soft);max-width:34em}
+.panel .tag{font-weight:700;color:var(--blue)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.chat{border:1px solid var(--rule);border-radius:18px 18px 18px 4px;padding:14px 16px;font-size:17px;background:var(--panel);max-width:30em}
+.chat b{display:block;font-size:14px;color:var(--soft);font-weight:500;margin-bottom:4px}
+.steps{display:none}
+.map{position:relative}
+.map svg{display:block;width:100%;height:auto}
+.zone-l{font:700 17px Figtree,sans-serif;fill:var(--soft)}
+.st text{font:600 20px Figtree,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:6px}
+.st circle{fill:var(--bg);stroke:var(--ink);stroke-width:5}
+.flag{fill:none;stroke:var(--red);stroke-width:4;opacity:0}
+
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px 20px;box-shadow:0 12px 28px -18px rgb(0 0 0/.35);margin-top:16px}
+.card h3{margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;margin-top:12px}
+.row .v{font-weight:800;font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .bar{grid-column:1/-1;height:10px;border-radius:5px;background:var(--rule);overflow:hidden}
+.row .bar i{display:block;height:100%;border-radius:5px;transform-origin:left}
+.row small{grid-column:1/-1;color:var(--soft);font-size:14px}
+.meter{position:relative;height:16px;border-radius:8px;background:var(--rule);margin:22px 0 8px}
+.meter i{position:absolute;inset:0 auto 0 0;width:73%;background:var(--amber);border-radius:8px;transform-origin:left}
+.meter b{position:absolute;top:-8px;bottom:-8px;left:95%;width:3px;background:var(--ink);border-radius:2px}
+.scale{display:flex;justify-content:space-between;color:var(--soft);font-size:14px}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.find{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font-size:15px}
+.find li{display:flex;gap:10px;align-items:flex-start}
+.sev{flex:none;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;color:#fff;background:var(--red)}
+.sev.m{background:#b36b00}
+.tree{font:14px/1.75 "JetBrains Mono",ui-monospace,monospace;margin:0;overflow-x:auto;color:var(--soft)}
+.tree b{color:var(--ink);font-weight:500}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.checks li{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:4px 10px 4px 6px;border-radius:999px;background:color-mix(in srgb,var(--green) 14%,transparent)}
+.checks svg{color:var(--green)}
+
+/* The story plays only when GSAP loaded and motion is welcome. */
+.anim .story{height:620vh}
+.anim .stage{position:sticky;top:0;height:100svh;padding-top:84px;padding-bottom:28px}
+.anim .copy{height:min(560px,70svh)}
+.anim .panel{position:absolute;inset:0 0 auto;margin:0}
+.anim .panel:not(.p0){opacity:0;visibility:hidden}
+.anim .card{position:absolute;right:0;width:min(380px,62%);margin:0;opacity:0;visibility:hidden}
+.anim .cost{bottom:2%}
+.anim .avail{bottom:2%}
+.anim .files{top:6%;right:8%;width:min(420px,80%)}
+.anim .steps{display:flex;gap:6px;list-style:none;padding:0;margin:0;position:absolute;left:0;bottom:-8px;font-size:14px;color:var(--soft);font-weight:600}
+.steps li{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;transition:background .3s,color .3s}
+.steps li i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.steps li.on{background:var(--ink);color:var(--bg)}
+
+.band{padding:clamp(56px,7vw,112px) max(4vw,16px)}
+.inner{max-width:1240px;margin:0 auto}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px);margin-top:44px}
+.rule{border-top:6px solid var(--c);padding-top:20px;display:grid;gap:10px;align-content:start}
+.rule p{color:var(--soft)}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end}
+.lead p{font-size:18px;color:var(--soft)}
+.close{background:var(--deep);color:#f2f4f7}
+.close .inner{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between}
+.close p{color:#a9b1bd;margin-top:12px;font-size:17px}
+.close .btn{border-color:#f2f4f7;background:#f2f4f7;color:#0e1116}
+.close .btn:hover{background:var(--amber);border-color:var(--amber)}
+.metro{height:8px;background:linear-gradient(90deg,var(--red) 0 25%,var(--blue) 25% 50%,var(--amber) 50% 75%,var(--green) 75%)}
+footer{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding:28px max(4vw,16px);font-size:14px;color:var(--soft)}
+footer nav{display:flex;flex-wrap:wrap;gap:20px}
+
+@media(max-width:900px){header nav{display:none}header .btn{margin-left:auto}.rules,.lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.stage{grid-template-columns:minmax(0,1fr)}
+.map{order:-1}
+.anim .stage{grid-template-rows:auto minmax(0,1fr);align-items:start;gap:16px;padding-top:76px}
+.anim .copy{height:auto;min-height:46svh}
+.anim .card{width:min(340px,92%);padding:14px 16px}
+.anim .files{top:0;right:4%}
+.anim .steps{display:none}
+.minor{display:none}
+.panel p{font-size:16px}
+}
+@media(max-width:480px){.anim .card .row small,.anim .find li:nth-child(n+3){display:none}.big{font-size:34px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="logo" href="#" aria-label="CloudForge home">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 9h10l6 6h8" fill="none" stroke="#e6261f" stroke-width="4"/><path d="M2 19h8l6-6" fill="none" stroke="#0a5cff" stroke-width="4"/><circle cx="14" cy="14" r="5.5" fill="var(--bg)" stroke="currentColor" stroke-width="3"/></svg>
+    CloudForge</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#rules">What it promises</a><a href="#start">Docs</a></nav>
+  <a class="btn solid" href="#start">Start a design</a>
+</header>
+
+<main id="main">
+<section class="story" id="how" aria-label="How CloudForge works">
+  <div class="stage">
+    <div class="copy">
+      <div class="panel p0">
+        <h1>Describe a system. Get the design, the monthly bill and the Terraform.</h1>
+        <p>CloudForge turns a conversation or a sketch into a cloud architecture, prices it on AWS, Azure and Google Cloud, checks it against the uptime you asked for, and exports code that passed the same tools your pipeline runs.</p>
+        <div class="cta">
+          <a class="btn solid" href="#start">Start a design <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+          <a class="btn" href="#how">See how it works</a>
+        </div>
+      </div>
+      <div class="panel p1">
+        <span class="tag">Describe</span>
+        <h2>Say what you need, or draw it.</h2>
+        <div class="chat"><b>You</b><span class="words">A web shop for customers in Australia. It has to stay up 99.95% of the time.</span></div>
+        <p>The architect asks only what it must know, then places each part on the canvas: 16 parts across three subnets and three zones for this shop.</p>
+      </div>
+      <div class="panel p2">
+        <span class="tag">Price</span>
+        <h2>Every dollar traced to a published price.</h2>
+        <p>Totals come from each cloud's list prices, refreshed daily, never from the model. Every line names the price it used, and the range shows how much usage could move it.</p>
+      </div>
+      <div class="panel p3">
+        <span class="tag">Check</span>
+        <h2>It tells you when the design falls short.</h2>
+        <p>Availability is worked out from each service's published SLA. Here it comes to 99.73%, under the 99.95% you asked for: about 2 hours down a month against 22 minutes allowed. The review puts that first, with the fix.</p>
+      </div>
+      <div class="panel p4">
+        <span class="tag">Export</span>
+        <h2>Code that already passed review.</h2>
+        <p>Terraform modules and Ansible roles come from tested templates, then run through six checkers before you download them. Nothing is applied for you: your pipeline stays in charge.</p>
+      </div>
+      <ol class="steps" aria-hidden="true"><li><i></i>Describe</li><li><i></i>Price</li><li><i></i>Check</li><li><i></i>Export</li></ol>
+    </div>
+
+    <div class="map">
+      <svg id="m" viewBox="0 0 1000 540" role="img" aria-label="The sample design as a metro map: traffic runs from the internet through DNS, CDN and WAF in the public subnet, to the load balancer and web servers in the app subnet, to the database and cache in the data subnet. Storage, backups, monitoring, NAT egress and firewall rules sit on the platform line."></svg>
+
+      <div class="card cost">
+        <h3>Monthly cost, on demand</h3>
+        <div class="row"><span>AWS, Sydney</span><span class="v" data-to="745.37">$745.37</span><span class="bar"><i style="width:44%;background:var(--ink)"></i></span><small>Range $716.84 to $885.28 · $521.12 on a 3-year commitment</small></div>
+        <div class="row"><span>Azure, Australia East</span><span class="v" data-to="1689.48">$1,689.48</span><span class="bar"><i style="width:100%;background:var(--blue)"></i></span><small>Same design, the closest Azure services</small></div>
+        <div class="row"><span>Google Cloud</span><span class="v" style="font-size:16px;color:var(--soft)">price data pending</span></div>
+      </div>
+
+      <div class="card avail">
+        <h3>Composite availability</h3>
+        <div class="big" data-to="99.73">99.73%</div>
+        <div class="meter" role="img" aria-label="99.73 percent against a 99.95 percent target"><i></i><b></b></div>
+        <div class="scale"><span>99.0%</span><span>target 99.95%</span><span>100%</span></div>
+        <ul class="find">
+          <li><span class="sev">High</span>The published SLAs cannot meet the availability target</li>
+          <li><span class="sev">High</span>Stateful data has no backup policy</li>
+          <li><span class="sev m">Medium</span>Alerts go to a placeholder address</li>
+        </ul>
+      </div>
+
+      <div class="card files">
+        <h3>shop-three-tier.zip</h3>
+<pre class="tree"><b>terraform/aws/</b>
+  bootstrap/main.tf
+  modules/network  compute  data
+  modules/edge  security  observability
+<b>ansible/</b>
+  roles/baseline/tasks/main.yml
+<b>DECISIONS.md</b>  <b>README.md</b></pre>
+        <ul class="checks">
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>terraform validate</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>TFLint</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Checkov</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Trivy</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Conftest</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>ansible-lint</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rules">
+  <div class="inner">
+    <div class="lead">
+      <h2>Built to be checked, not to impress a demo.</h2>
+      <p>The model talks and arranges parts. Everything you would put in a budget or a change request comes from engines and templates you can audit.</p>
+    </div>
+    <div class="rules">
+      <div class="rule" style="--c:var(--red)"><h3>The model never writes a price or a line of Terraform</h3><p>Prices, SLA figures, HCL and YAML come from the catalogue's engines and templates. The model can only call them.</p></div>
+      <div class="rule" style="--c:var(--blue)"><h3>Every figure carries its source</h3><p>Each cost line and SLA names the published price or document it came from, and the date it was fetched.</p></div>
+      <div class="rule" style="--c:var(--amber)"><h3>Nothing is deployed for you</h3><p>CloudForge stores no cloud credentials and never runs apply. You review the bundle and ship it through your own pipeline.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band close" id="start">
+  <div class="inner">
+    <div><h2>Start with one sentence.</h2><p>Describe the system you need. You will have a priced, reviewed design in a few minutes.</p></div>
+    <a class="btn" href="#start">Start a design <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+  </div>
+</section>
+<div class="metro" aria-hidden="true"></div>
+</main>
+<footer>
+  <span>Sample figures: the three-tier reference design, catalogue 0.28.0, AWS and Azure list prices fetched 3 December 2026, in US dollars.</span>
+  <nav aria-label="Footer"><a href="#how">How it works</a><a href="#rules">What it promises</a><a href="#start">Docs</a></nav>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('m');
+const zones=[
+  {y:60,h:100,c:'var(--red)',l:'Public subnet'},
+  {y:165,h:95,c:'var(--blue)',l:'App subnet · 3 zones'},
+  {y:265,h:95,c:'var(--amber)',l:'Data subnet'},
+  {y:420,h:100,c:'var(--ink)',l:'Platform'}];
+const lines=[
+  {d:'M50,110 H410 L510,210',c:'var(--red)'},
+  {d:'M510,210 H700 L800,310',c:'var(--blue)'},
+  {d:'M800,310 H930',c:'var(--amber)'},
+  {d:'M70,470 H900',c:'var(--ink)'}];
+const stations=[
+  ['Internet',50,110,-1,0,1],['DNS',170,110,-1,0],['CDN',290,110,-1,0],['WAF',410,110,-1,0],
+  ['Load balancer',560,210,1,1],['Web servers',680,210,1,1],
+  ['Database',820,310,1,2],['Cache',920,310,1,2,1],
+  ['Object storage',110,470,1,3],['Backups',290,470,1,3,0,1],['Monitoring',470,470,1,3,0,1],['NAT egress',650,470,1,3,0,1],['Firewall rules',830,470,1,3,0,1]];
+svg.innerHTML=
+  zones.map(z=>`<rect x="110" y="${z.y}" width="880" height="${z.h}" rx="14" fill="${z.c}" fill-opacity=".08"/><text class="zone-l" x="976" y="${z.y+26}" text-anchor="end">${z.l}</text>`).join('')+
+  lines.map(l=>`<path d="${l.d}" fill="none" stroke="${l.c}" stroke-opacity=".14" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`).join('')+
+  lines.map((l,i)=>`<path class="ln" data-i="${i}" d="${l.d}" fill="none" stroke="${l.c}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`).join('')+
+  '<circle class="flag" cx="820" cy="310" r="26"/><circle class="flag" cx="290" cy="470" r="26"/>'+
+  stations.map(([n,x,y,side,g,end,minor])=>`<g class="st${minor?' minor':''}" data-g="${g}"><circle cx="${x}" cy="${y}" r="${end?14:11}"/><text x="${x}" y="${side<0?y-26:y+42}" text-anchor="middle">${n}</text></g>`).join('');
+
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const g=window.gsap,ST=window.ScrollTrigger;
+if(g&&ST&&!reduced){
+  document.documentElement.classList.add('anim');
+  g.registerPlugin(ST);
+  const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+  const words=q('.words');
+  words.innerHTML=words.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' ');
+  const paths=qa('.ln');
+  paths.forEach(p=>{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n});
+  const sts=qa('.st').slice(1);
+  g.set(sts,{scale:0,transformOrigin:'50% 50%'});
+  g.set(words.children,{opacity:.12});
+  g.set('.card .bar i, .meter i',{scaleX:0});
+  g.set('.checks li',{opacity:0,y:8});
+  const money=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const nums=qa('.cost .v[data-to]').map(el=>({el,to:+el.dataset.to,v:0}));
+  const pct={v:99,el:q('.avail .big')};
+  const show=(el,t,tl)=>tl.fromTo(el,{autoAlpha:0,y:36,filter:'blur(8px)'},{autoAlpha:1,y:0,filter:'blur(0px)',duration:.6,ease:'power2.out'},t);
+  const hide=(el,t,tl)=>tl.to(el,{autoAlpha:0,y:-32,filter:'blur(8px)',duration:.4,ease:'power1.in'},t);
+
+  const tl=g.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:'.story',start:'top top',end:'bottom bottom',scrub:.7,
+    onUpdate:s=>{const k=Math.min(3,Math.floor((s.progress-.1)/.215));qa('.steps li').forEach((li,i)=>li.classList.toggle('on',s.progress>.1&&i===k))}}});
+  hide('.p0',1,tl);show('.p1',1.3,tl);
+  tl.to(words.children,{opacity:1,stagger:.06,duration:.2},1.5);
+  paths.forEach((p,i)=>tl.to(p,{strokeDashoffset:0,duration:[.8,.6,.3,.9][i]},[2,2.8,3.4,3.3][i]));
+  [0,1,2,3].forEach(k=>tl.to(sts.filter(s=>+s.dataset.g===k),{scale:1,stagger:.15,duration:.25,ease:'back.out(2)'},[2.1,2.85,3.45,3.4][k]));
+  hide('.p1',4.6,tl);show('.p2',4.9,tl);show('.cost',5,tl);
+  tl.to('.cost .bar i',{scaleX:1,stagger:.2,duration:.8,ease:'power2.out'},5.3);
+  nums.forEach((n,i)=>tl.to(n,{v:n.to,duration:.9,ease:'power2.out',onUpdate:()=>n.el.textContent=money(n.v)},5.3+i*.2));
+  hide('.p2',6.8,tl);hide('.cost',6.8,tl);show('.p3',7.1,tl);show('.avail',7.2,tl);
+  tl.to('.meter i',{scaleX:1,duration:.8,ease:'power2.out'},7.5);
+  tl.to(pct,{v:99.73,duration:.8,ease:'power2.out',onUpdate:()=>pct.el.textContent=pct.v.toFixed(2)+'%'},7.5);
+  tl.fromTo('.flag',{opacity:0,scale:.4,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.4,stagger:.15,ease:'back.out(2)'},7.9);
+  hide('.p3',9,tl);hide('.avail',9,tl);tl.to('#m',{opacity:.18,scale:.96,duration:.6},9);
+  show('.p4',9.3,tl);show('.files',9.4,tl);
+  tl.to('.checks li',{opacity:1,y:0,stagger:.12,duration:.25,ease:'power2.out'},9.8);
+  tl.to({},{duration:.8},10.8);
+}
+}
+</script>
+</body>
+</html>
