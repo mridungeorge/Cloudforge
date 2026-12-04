@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
 from cloudforge.availability.engine import Availability
@@ -94,7 +95,7 @@ def tool_definitions() -> list[dict[str, Any]]:
             _object(
                 id=_text("Short snake_case id, or an empty string to generate one."),
                 kind=_text("A catalog kind."),
-                name=_text("Display name."),
+                name=_text("Display name, at most 200 characters."),
                 parent=_text("Id of the containing node, or an empty string for the top level."),
                 props=_pairs("Props that differ from the catalog defaults."),
             ),
@@ -167,10 +168,14 @@ def tool_definitions() -> list[dict[str, Any]]:
             "default you assumed and anything outside the catalog (choice 'open'). Do not record "
             "trivial settings. Returns the decision id.",
             _object(
-                topic=_STRING,
-                choice=_STRING,
-                why=_STRING,
-                alternatives={"type": "array", "items": _STRING},
+                topic=_text("What was decided, at most 200 characters."),
+                choice=_text("The option chosen, at most 200 characters."),
+                why=_text("The reason, at most 2000 characters."),
+                alternatives={
+                    "type": "array",
+                    "items": _STRING,
+                    "description": "Options not chosen, each at most 200 characters.",
+                },
             ),
         ),
         _tool(
@@ -286,6 +291,9 @@ class Workspace:
             message = "; ".join(i.message for i in error.issues)
         except ToolError as error:
             message = str(error)
+        except ValidationError as error:
+            # Limits the schema states only in words, such as text lengths.
+            message = "; ".join(f"{e['loc'][-1]}: {e['msg']}" for e in error.errors())
         return ToolResult(
             json.dumps({"error": message, "fix": "correct the input and call again"}),
             is_error=True,

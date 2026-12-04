@@ -96,6 +96,24 @@ def kv(**values: object) -> list[dict[str, str]]:
     return [{"key": k, "value": str(v)} for k, v in values.items()]
 
 
+def test_a_value_the_design_refuses_is_a_tool_error_not_a_crash(catalog: Catalog) -> None:
+    """Found live: a model sent a 300-character decision. The turn must go on, and the model
+    must hear what to fix."""
+    space = Workspace(blank(), catalog)
+    given = {"topic": "Region", "choice": "x" * 300, "why": "Data residency.", "alternatives": []}
+    result = space.run("ir_record_decision", given)
+    assert result.is_error and space.calls_valid == [True]
+    assert "choice" in result.content and "200" in result.content
+    assert space.ir.decisions == []
+
+
+def test_length_limits_are_stated_to_the_model() -> None:
+    tool = next(t for t in tool_definitions() if t["name"] == "ir_record_decision")
+    fields = tool["input_schema"]["properties"]
+    assert "200 characters" in fields["choice"]["description"]
+    assert "2000 characters" in fields["why"]["description"]
+
+
 def test_editing_through_tools(catalog: Catalog) -> None:
     space = Workspace(blank(), catalog)
     body, failed = run(
