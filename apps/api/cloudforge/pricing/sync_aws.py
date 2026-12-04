@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from cloudforge.catalog.sizes import rds_usage_size
 from cloudforge.pricing.models import PriceBook, PriceSku, PriceType, Tier
 
 BASE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws"
@@ -212,7 +213,10 @@ def load_rules(catalog_root: Path) -> dict[str, dict[str, Any]]:
     rules: dict[str, dict[str, Any]] = recipes["sources"]
     for rule in rules.values():
         for ladder, entries in sizes.items():
-            options = "|".join(re.escape(str(e["type"])) for e in entries)
+            names = [str(e["type"]) for e in entries]
+            if ladder == "database":  # the RDS file abbreviates the larger classes
+                names = [rds_usage_size(n) for n in names]
+            options = "|".join(re.escape(n) for n in names)
             rule["keep"] = rule["keep"].replace("{" + ladder + "}", f"({options})")
     return rules
 

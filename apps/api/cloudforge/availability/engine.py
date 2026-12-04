@@ -456,6 +456,10 @@ def assess(
     sla = load_sla(catalog.root / "sla" / f"{cloud}.yaml")
     paths = _paths(ir, catalog, sla)
     composite = _worst(paths)
+    region = catalog.regions.get(ir.placement.primary_region)
+    zoneless = region is not None and cloud in region.no_zones and ir.placement.zones >= 2
+    if zoneless:  # a zone-redundant figure cannot be met where the cloud has no zones
+        composite = None
     target = ir.requirements.availability_target_pct
     target_pct = None if target is None else Decimal(str(target))
     meets = None if composite is None or target_pct is None else composite >= target_pct
@@ -473,6 +477,10 @@ def assess(
         notes.append("A second region is not generated, so no parallel credit is given for it.")
     if not paths:
         notes.append("No request path was found. Connect the entry point to the components.")
+    if zoneless and region is not None:
+        notes.append(f"{cloud.upper()} has no availability zones in {region.title}, so the "
+                     "multi-zone figures do not apply and the design cannot spread across zones "
+                     "there. Choose another region or one zone.")  # fmt: skip
     return Availability(
         cloud=cloud,
         target_pct=target_pct,

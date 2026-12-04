@@ -67,7 +67,8 @@ class Design:
 
     def size(self, node: Node, ladder: str, vcpu: float, memory: float) -> str:
         try:
-            return instance_size(self.catalog.root, node, ladder, vcpu, memory)
+            region = self.catalog.regions[self.ir.placement.primary_region].aws
+            return instance_size(self.catalog.root, node, ladder, vcpu, memory, region=region)
         except SizeError as error:
             raise GenerationError(str(error)) from error
 

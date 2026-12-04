@@ -63,7 +63,7 @@ def main() -> int:
         print(f"needed={str(propose(args.propose, args.body)).lower()}")
         return 0
     catalog = load_catalog(ROOT / "packages" / "catalog")
-    names = [args.region] if args.region else list(catalog.regions)
+    names = [args.region] if args.region else [n for n, r in catalog.regions.items() if r.priced]
     clouds = [args.cloud] if args.cloud else ["aws", "azure"]
     if args.from_dir and len(clouds) > 1:
         parser.error("--from-dir needs --cloud, because each cloud's files differ")

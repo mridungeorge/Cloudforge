@@ -86,6 +86,11 @@ class Region(_Entry):
     aws: str
     azure: str
     gcp: str
+    # Whether price books are kept for this region; price sync refreshes only these. A region
+    # without books still designs, validates and generates; its estimate says it has no prices.
+    priced: bool = False
+    # Clouds with no availability zones in this region (Microsoft's region list, December 2026).
+    no_zones: list[Literal["aws", "azure", "gcp"]] = []
 
 
 class RegionsFile(_Entry):

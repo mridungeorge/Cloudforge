@@ -1,11 +1,105 @@
+# Neutral region keys (brief sections 4 and 20): one key per place all three clouds serve, so a
+# design can change lens without changing where it runs. Australian regions first. A key's prefix
+# before "_" is its country; a DR region is chosen in the same country, so residency holds.
+# `priced: true` marks the regions with price books; the others design and generate, and their
+# estimates say no prices are kept there yet. `no_zones` lists clouds with no availability zones
+# in the region; a multi-zone design there gets no multi-zone availability figure.
 regions:
   au_east:
     title: Australia East (Sydney)
     aws: ap-southeast-2
     azure: australiaeast
     gcp: australia-southeast1
+    priced: true
   au_southeast:
     title: Australia Southeast (Melbourne)
     aws: ap-southeast-4
     azure: australiasoutheast
     gcp: australia-southeast2
+    priced: true
+    no_zones: [azure]
+  sg_central:
+    title: Singapore
+    aws: ap-southeast-1
+    azure: southeastasia
+    gcp: asia-southeast1
+  id_central:
+    title: Indonesia (Jakarta)
+    aws: ap-southeast-3
+    azure: indonesiacentral
+    gcp: asia-southeast2
+  hk_central:
+    title: Hong Kong
+    aws: ap-east-1
+    azure: eastasia
+    gcp: asia-east2
+  jp_east:
+    title: Japan East (Tokyo)
+    aws: ap-northeast-1
+    azure: japaneast
+    gcp: asia-northeast1
+  jp_west:
+    title: Japan West (Osaka)
+    aws: ap-northeast-3
+    azure: japanwest
+    gcp: asia-northeast2
+  kr_central:
+    title: Korea Central (Seoul)
+    aws: ap-northeast-2
+    azure: koreacentral
+    gcp: asia-northeast3
+  in_west:
+    title: India West (Mumbai and Pune)
+    aws: ap-south-1
+    azure: centralindia
+    gcp: asia-south1
+  us_east:
+    title: US East (Virginia)
+    aws: us-east-1
+    azure: eastus
+    gcp: us-east4
+  us_west:
+    title: US West (Oregon and Washington)
+    aws: us-west-2
+    azure: westus2
+    gcp: us-west1
+  ca_central:
+    title: Canada Central (Toronto and Montreal)
+    aws: ca-central-1
+    azure: canadacentral
+    gcp: northamerica-northeast2
+  br_south:
+    title: Brazil South (Sao Paulo)
+    aws: sa-east-1
+    azure: brazilsouth
+    gcp: southamerica-east1
+  uk_south:
+    title: UK South (London)
+    aws: eu-west-2
+    azure: uksouth
+    gcp: europe-west2
+  de_central:
+    title: Germany (Frankfurt)
+    aws: eu-central-1
+    azure: germanywestcentral
+    gcp: europe-west3
+  fr_central:
+    title: France (Paris)
+    aws: eu-west-3
+    azure: francecentral
+    gcp: europe-west9
+  ch_north:
+    title: Switzerland (Zurich)
+    aws: eu-central-2
+    azure: switzerlandnorth
+    gcp: europe-west6
+  it_north:
+    title: Italy (Milan)
+    aws: eu-south-1
+    azure: italynorth
+    gcp: europe-west8
+  es_central:
+    title: Spain
+    aws: eu-south-2
+    azure: spaincentral
+    gcp: europe-southwest1

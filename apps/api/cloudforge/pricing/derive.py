@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.catalog.sizes import fargate_size, instance_size
+from cloudforge.catalog.sizes import fargate_size, instance_size, rds_usage_size
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 from cloudforge.pricing.derive_azure import add_azure_names
 
@@ -65,14 +65,20 @@ def context(
         add_azure_names(names, node, ir, catalog, props)
         return names
 
+    aws_region = catalog.regions[ir.placement.primary_region].aws
     match node.kind:
         case "vm_group" | "vm_single":
             names["size"] = instance_size(
-                catalog.root, node, "compute", props["vcpu"], props["memory_gb"]
+                catalog.root, node, "compute", props["vcpu"], props["memory_gb"], region=aws_region
             )
         case "kubernetes":
             names["size"] = instance_size(
-                catalog.root, node, "compute", props["node_vcpu"], props["node_memory_gb"]
+                catalog.root,
+                node,
+                "compute",
+                props["node_vcpu"],
+                props["node_memory_gb"],
+                region=aws_region,
             )
         case "container_service":
             names["cpu_units"], names["memory_mib"] = fargate_size(
@@ -81,13 +87,16 @@ def context(
         case "sql_database":
             multi = props["multi_zone"]
             names["size"] = instance_size(
-                catalog.root, node, "database", props["vcpu"], props["memory_gb"]
+                catalog.root, node, "database", props["vcpu"], props["memory_gb"], region=aws_region
             )
             names["db_usage"] = "Multi-AZUsage" if multi else "InstanceUsage"
+            names["db_usage_size"] = rds_usage_size(names["size"])
             names["db_storage"] = "RDS:Multi-AZ-GP3-Storage" if multi else "RDS:GP3-Storage"
             names["db_engine"] = "PostgreSQL" if props["engine"] == "postgresql" else "MySQL"
         case "cache":
-            names["size"] = instance_size(catalog.root, node, "cache", 1, props["memory_gb"])
+            names["size"] = instance_size(
+                catalog.root, node, "cache", 1, props["memory_gb"], region=aws_region
+            )
             names["cache_nodes"] = 2 if props["multi_zone"] and ir.placement.zones > 1 else 1
         case "nat_egress":
             names["nat_count"] = ir.placement.zones if props["per_zone"] else 1

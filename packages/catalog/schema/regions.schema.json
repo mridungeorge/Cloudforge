@@ -18,6 +18,24 @@
         "gcp": {
           "title": "Gcp",
           "type": "string"
+        },
+        "priced": {
+          "default": false,
+          "title": "Priced",
+          "type": "boolean"
+        },
+        "no_zones": {
+          "default": [],
+          "items": {
+            "enum": [
+              "aws",
+              "azure",
+              "gcp"
+            ],
+            "type": "string"
+          },
+          "title": "No Zones",
+          "type": "array"
         }
       },
       "required": [

@@ -271,7 +271,7 @@ kinds:
     - id: instances
       label: Database instance hours
       service: AmazonRDS
-      usage: "{db_usage}:{size}"
+      usage: "{db_usage}:{db_usage_size}"
       attributes: {Database Engine: "{db_engine}"}
       commit: reserved
       quantity: "hours_per_month"

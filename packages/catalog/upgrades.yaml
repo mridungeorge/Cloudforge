@@ -107,3 +107,11 @@
   action: >-
     Regenerate to pick up the policies and validation. A region outside the design's placement
     now fails validation; set placement first.
+- version: 0.30.0
+  notes:
+    - The region map covers 19 places the three clouds share; Sydney and Melbourne keep price books.
+    - Designs in the new regions validate and generate; their estimates say no prices are kept there.
+    - AWS database sizes above large are priced: the RDS feed writes xlarge as xl.
+    - An AWS size the region's price feed does not sell is skipped (Melbourne has no db.r7g).
+  action: >-
+    Regenerate a Melbourne design with a memory-heavy database: it may move to an m7g class.
