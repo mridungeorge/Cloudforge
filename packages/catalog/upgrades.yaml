@@ -115,3 +115,8 @@
     - An AWS size the region's price feed does not sell is skipped (Melbourne has no db.r7g).
   action: >-
     Regenerate a Melbourne design with a memory-heavy database: it may move to an m7g class.
+- version: 0.30.1
+  notes:
+    - The application role creates its certificate only while it is missing, so a second Ansible
+      run reports no changes again.
+  action: None. Rerunning the playbook on a machine that has the certificate leaves it in place.

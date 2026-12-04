@@ -10,15 +10,22 @@
 
 # A self-signed certificate: the load balancer re-encrypts to the machines and does not
 # publish this certificate to users. Replace it if your policy needs a signed one.
+- name: Check for the certificate for traffic from the load balancer
+  ansible.builtin.stat:
+    path: /etc/ssl/certs/__ROLE__.crt
+  register: __ROLE___certificate
+  when: __ROLE___protocol == 'https'
+
+# changed_when applies even when creates stops the command, so the stat check above is what
+# keeps a second run from reporting a change.
 - name: Create a certificate for traffic from the load balancer
   ansible.builtin.command:
     cmd: >-
       openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=__ROLE__.internal"
       -keyout /etc/ssl/private/__ROLE__.key -out /etc/ssl/certs/__ROLE__.crt
     creates: /etc/ssl/certs/__ROLE__.crt
-  # Runs only while the certificate is missing, so every run is a change.
   changed_when: true
-  when: __ROLE___protocol == 'https'
+  when: __ROLE___protocol == 'https' and not __ROLE___certificate.stat.exists
 
 - name: Remove the default site
   ansible.builtin.file:
