@@ -46,7 +46,8 @@ providers:
     tasks:
       # Probed 2026-12-04 on the trial API: all four make tool calls and JSON-schema replies.
       # Nemotron 3 Ultra took 90 to 270 s per call and failed once, so it is not used.
-      architect_turn:       {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      # A full design took Mistral 12 rounds live, the same as the limit, so it gets 16.
+      architect_turn:       {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 16}
       deep_review:          {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
       intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       requirements_extract: {model: mistralai/mistral-large-4-1t-a52b}

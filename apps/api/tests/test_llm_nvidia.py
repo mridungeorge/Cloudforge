@@ -92,6 +92,14 @@ def test_every_task_has_a_model_on_nvidia() -> None:
     assert set(resolved.tasks) == set(config.tasks)
     assert all("/" in t.model for t in resolved.tasks.values())
     assert all(t.refusal_fallbacks is None for t in resolved.tasks.values())
+    # Measured live: these models explore more per turn, so the architect gets more rounds.
+    assert (
+        resolved.tasks["architect_turn"].max_tool_rounds
+        > config.tasks["architect_turn"].max_tool_rounds
+    )
+    assert (
+        resolved.tasks["deep_review"].max_tool_rounds == config.tasks["deep_review"].max_tool_rounds
+    )
     # The judge is another model family from the architect it grades.
     judge, architect = resolved.tasks["eval_judge"].model, resolved.tasks["architect_turn"].model
     assert judge.split("/")[0] != architect.split("/")[0]

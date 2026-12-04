@@ -74,6 +74,7 @@ class Price(_Model):
 class ProviderTask(_Model):
     model: str
     fallback_model: str | None = None
+    max_tool_rounds: int | None = None  # replaces the task's own when set
 
 
 class Provider(_Model):
@@ -115,6 +116,8 @@ class LLMConfig(_Model):
                     "model": provider.tasks[task].model,
                     "fallback_model": provider.tasks[task].fallback_model,
                     "refusal_fallbacks": None,
+                    "max_tool_rounds": provider.tasks[task].max_tool_rounds
+                    or settings.max_tool_rounds,
                 }
             )
             for task, settings in self.tasks.items()
