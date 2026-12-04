@@ -48,6 +48,7 @@ Not yet confirmed against the Models API: no credentials here.
 | Checkov | 3.4.14 | |
 | Trivy | 0.77.0 | embedded checks only (no network in the sandbox) |
 | Conftest | 0.71.1 | |
+| Infracost CLI | image `infracost/infracost:ci-0.10` | Apache-2.0 CLI. Prices come from Infracost's Cloud Pricing API (free key, or self-hosted); confirm its terms before production use |
 | Gitleaks | 8.30.1 | |
 | Providers aws / azurerm / google / google-beta / random / archive | 6.74.0 / 5.15.0 / 8.12.0 / 8.12.0 / 3.9.1 / 2.8.1 | resolved from the mirror at build time |
 | Base image | `python:3.12-slim-bookworm` | tag only, not pinned by digest |

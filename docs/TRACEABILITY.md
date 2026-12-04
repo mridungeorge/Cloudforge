@@ -33,7 +33,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-04 | Engine recompute after an IR edit | `apps/api/tests/test_nfr.py` | tested |
 | NFR-05 | Generation and validation job | `apps/api/tests/test_export.py`, `tasks.py` | tested |
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
-| NFR-07 | Cost accuracy | `apps/api/tests/test_pricing_azure.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| NFR-07 | Cost accuracy | `apps/api/tests/test_crosscheck.py`, `apps/api/tests/test_pricing_azure.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
 | NFR-09 | Price freshness | `apps/api/tests/test_freshness.py`, `apps/api/tests/test_price_watch.py` | tested |
 | NFR-10 | Security of generated code | `apps/api/tests/test_policies.py`, `apps/api/tests/test_security_gate.py` | tested |

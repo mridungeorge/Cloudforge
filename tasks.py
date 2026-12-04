@@ -207,6 +207,36 @@ def golden() -> None:
         raise SystemExit("golden failed (logs in .data/golden): " + ", ".join(failed))
 
 
+def infracost() -> None:
+    """Cross-check the engine against Infracost on every golden design (needs INFRACOST_API_KEY,
+    Docker and a network). A gap above 10% on a compared node fails."""
+    sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.catalog.loader import load_catalog
+    from cloudforge.generate.bundle import build
+    from cloudforge.generate.snapshot import CASES, snapshot_name
+    from cloudforge.ir.models import ArchitectureIR
+    from cloudforge.pricing.crosscheck import COMPARED, crosscheck
+
+    if not os.environ.get("INFRACOST_API_KEY"):
+        raise SystemExit("INFRACOST_API_KEY is not set: the cross-check needs an Infracost key")
+    catalog = load_catalog(ROOT / "packages" / "catalog")
+    failed = []
+    for cloud, path in CASES:
+        if cloud not in COMPARED:
+            continue
+        label = snapshot_name(cloud, path)
+        ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
+        step = crosscheck(build(cloud, ir, catalog), ir, catalog, cloud)
+        if step is None:
+            print(f"{label}: no price book for {cloud}; skipped")
+            continue
+        print(f"== {label}\n{step.output}")
+        if not step.passed:
+            failed.append(label)
+    if failed:
+        raise SystemExit("cost cross-check failed: " + ", ".join(failed))
+
+
 def lab_test() -> None:
     """Run each golden design's lab on kind: probe, then drain a zone (needs Docker, kind, bash).
 
@@ -521,6 +551,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "db-rehearsal": db_rehearsal,
     "sandbox-build": sandbox_build,
     "golden": golden,
+    "infracost": infracost,
     "lab-test": lab_test,
     "journey": journey,
     "converge": converge,

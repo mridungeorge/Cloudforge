@@ -22,6 +22,7 @@ from cloudforge.agent.api import NO_CREDENTIALS, LLMDep
 from cloudforge.assist import call_row, sections
 from cloudforge.auth import EDITOR, VIEWER, CurrentUser, check_role
 from cloudforge.blueprint.document import Section
+from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import ROOT, CatalogDep
 from cloudforge.engines_api import outlook
 from cloudforge.generate.bundle import build
@@ -29,7 +30,9 @@ from cloudforge.generate.common import GenerationError
 from cloudforge.generate.pipeline import SandboxError, run_pipeline
 from cloudforge.generate.preview import failed_nodes
 from cloudforge.generate.stamp import STAMP, compare, load_upgrades, upgrade_notes
+from cloudforge.ir.models import ArchitectureIR
 from cloudforge.lab_evidence import Attached, Evidence
+from cloudforge.pricing.crosscheck import crosscheck
 from cloudforge.projects import StoreDep
 from cloudforge.store import NotFound
 
@@ -66,6 +69,9 @@ class _Job:
     files: dict[str, str] = field(default_factory=dict)
     node_ids: set[str] = field(default_factory=set)
     suppressed: list[str] = field(default_factory=list)  # check ids the design accepts
+    ir: ArchitectureIR | None = None
+    catalog: Catalog | None = None
+    crosscheck: str = "not run: no Infracost key is configured"
 
 
 _jobs: "OrderedDict[str, _Job]" = OrderedDict()
@@ -88,6 +94,16 @@ def _run(job: _Job) -> None:
             for r in results
         ]
         passed = bool(results) and all(r.passed for r in results)
+        if passed and job.ir is not None and job.catalog is not None:
+            # Step 11 of brief section 12. It needs Infracost's API, so it runs only with a key.
+            check = crosscheck(job.files, job.ir, job.catalog, status.cloud)
+            if check is not None:
+                job.crosscheck = check.output
+                status.steps.append(
+                    Step(name=check.name, passed=check.passed,
+                         output="" if check.passed else check.output[-4000:])
+                )  # fmt: skip
+                passed = check.passed
         if passed:  # the rendered blueprint diagrams join the files that passed
             job.files |= {k: v for k, v in rendered.items() if k.startswith("blueprint/")}
         status.status = "passed" if passed else "failed"
@@ -158,7 +174,10 @@ def start_export(
             id=uuid.uuid4().hex, version=project.version, cloud=cloud, status="running"
         )
         accepted = [s.check for s in project.ir.suppressions]
-        job = _Job(status, project_id, files, {n.id for n in project.ir.nodes}, accepted)
+        job = _Job(
+            status, project_id, files, {n.id for n in project.ir.nodes}, accepted,
+            project.ir, catalog,
+        )  # fmt: skip
         _jobs[job.status.id] = job
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)
@@ -178,8 +197,11 @@ def bundle_files(job: _Job) -> dict[str, str]:
         "",
         *(f"{s.name}: passed" for s in job.status.steps),
         *(f"suppressed {check}" for check in job.suppressed),
+        "",
+        f"Cost cross-check: {job.crosscheck.splitlines()[0] if job.crosscheck else 'not run'}",
     ]
-    return job.files | {"VALIDATION.txt": "\n".join(report) + "\n"}
+    extra = {"COST_CROSSCHECK.txt": job.crosscheck} if "\n" in job.crosscheck else {}
+    return job.files | extra | {"VALIDATION.txt": "\n".join(report) + "\n"}
 
 
 def _job(job_id: str) -> _Job:

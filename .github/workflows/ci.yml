@@ -56,6 +56,24 @@ jobs:
       - run: pip install -e ".[dev,research]"
       - run: make sandbox-build golden journey converge
 
+  infracost:
+    # Brief section 10: Infracost against the engine, a gap above 10% fails. Needs the
+    # INFRACOST_API_KEY secret; without it the job is skipped.
+    runs-on: ubuntu-latest
+    env:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.INFRACOST_API_KEY != ''
+      - uses: actions/setup-python@v7
+        if: env.INFRACOST_API_KEY != ''
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,research]"
+        if: env.INFRACOST_API_KEY != ''
+      - run: python tasks.py infracost
+        if: env.INFRACOST_API_KEY != ''
+
   lab:
     # Phase 9 done-when: each golden design starts on kind, /probe passes, a zone drain passes.
     runs-on: ubuntu-latest
