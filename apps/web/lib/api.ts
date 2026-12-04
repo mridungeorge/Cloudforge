@@ -273,6 +273,16 @@ export interface Metrics {
   alerts: string[];
 }
 
+export interface BlueprintDelta {
+  from_version: number;
+  to_version: number;
+  cloud: Cloud;
+  summary: {
+    summary?: Record<string, Record<string, number>>;
+  };
+  html: string;
+}
+
 export const api = {
   previewPriorities: (id: string, priorities: Priority[], cloud: Cloud) =>
     request<Preview>("POST", `${project(id)}/priorities/preview`, { priorities, cloud }),
@@ -285,6 +295,11 @@ export const api = {
     request<Extraction>("POST", `${project(id)}/requirements/extract`, { text }),
   critique: (id: string) => request<Critique>("POST", `${project(id)}/critique`),
   deepReview: (id: string) => request<DeepReview>("POST", `${project(id)}/deep-review`),
+  blueprintDelta: (id: string, cloud: Cloud, fromVersion: number) =>
+    request<BlueprintDelta>(
+      "GET",
+      `${project(id)}/blueprint/delta?cloud=${cloud}&from_version=${fromVersion}`,
+    ),
   bundleDiff: (id: string, cloud: Cloud, older: unknown) =>
     request<BundleDiff>("POST", `${project(id)}/bundle/diff?cloud=${cloud}`, older),
   metrics: (days = 7) => request<Metrics>("GET", `/v1/ops/metrics?days=${days}`),

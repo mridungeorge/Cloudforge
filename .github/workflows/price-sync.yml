@@ -71,3 +71,15 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: python apps/workers/price_sync.py --freshness
+
+  # Brief section 10, daily: fails, which notifies, when a provider published a newer price file
+  # or a recipe's SKU no longer appears in the feed, so a person fixes the recipe first.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: python apps/workers/price_sync.py --check

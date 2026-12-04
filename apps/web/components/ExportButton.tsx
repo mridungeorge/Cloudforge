@@ -2,7 +2,7 @@
 
 // Starts validation and offers the zip only if every step passed.
 import { useEffect, useState, type ChangeEvent } from "react";
-import { api, CLOUD_NAMES, type BundleDiff, type Cloud } from "@/lib/api";
+import { api, CLOUD_NAMES, type BlueprintDelta, type BundleDiff, type Cloud } from "@/lib/api";
 import { GitHubPush, RESUME_KEY } from "./GitHubPush";
 
 interface ExportStatus {
@@ -18,6 +18,9 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
   const [error, setError] = useState("");
   const [narrate, setNarrate] = useState(false);
   const [diff, setDiff] = useState<BundleDiff | null>(null);
+  const [since, setSince] = useState(1);
+  const [delta, setDelta] = useState<BlueprintDelta | null>(null);
+  const [comparing, setComparing] = useState(false);
   const running = job?.status === "running";
 
   // After connecting GitHub the page reloads; bring back the bundle that was about to be pushed.
@@ -69,6 +72,20 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
     }
   };
 
+  // Brief section 14: Archify's delta comparison of the architecture diagram between versions.
+  const showDelta = async () => {
+    setError("");
+    setDelta(null);
+    setComparing(true);
+    try {
+      setDelta(await api.blueprintDelta(projectId, cloud, since));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setComparing(false);
+    }
+  };
+
   return (
     <span className="flex flex-wrap items-center gap-2">
       <button className="btn" disabled={running} onClick={start}>
@@ -88,6 +105,20 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
           onChange={compare}
         />
       </label>
+      <span className="flex items-center gap-1 text-xs">
+        <label htmlFor="delta-since">Diagram changes since version</label>
+        <input
+          id="delta-since"
+          type="number"
+          min={1}
+          value={since}
+          onChange={(e) => setSince(Math.max(1, Number(e.target.value) || 1))}
+          className="w-14 rounded border px-1"
+        />
+        <button className="btn text-xs" disabled={comparing} onClick={showDelta}>
+          {comparing ? "Comparing…" : "Compare"}
+        </button>
+      </span>
       <span role="status" className="text-sm">
         {error}
         {job?.status === "passed" && (
@@ -110,6 +141,27 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
       </span>
       {job?.status === "passed" && (
         <GitHubPush projectId={projectId} jobId={job.id} version={job.version} cloud={cloud} />
+      )}
+      {delta && (
+        <details open className="w-full rounded border bg-white p-2 text-sm">
+          <summary>
+            Architecture, version {delta.from_version} → {delta.to_version}
+            {delta.summary.summary &&
+              `: components ${delta.summary.summary.components?.added ?? 0} added, ${
+                delta.summary.summary.components?.removed ?? 0
+              } removed, ${delta.summary.summary.components?.changed ?? 0} changed`}
+          </summary>
+          {/* Archify's page runs its own scripts, so it gets no access to this origin. */}
+          <iframe
+            title={`Architecture changes since version ${delta.from_version}`}
+            sandbox="allow-scripts"
+            srcDoc={delta.html}
+            className="h-[60vh] w-full border"
+          />
+          <button className="btn mt-1" onClick={() => setDelta(null)}>
+            Close
+          </button>
+        </details>
       )}
       {diff && (
         <details open className="w-full rounded border bg-white p-2 text-sm">

@@ -290,6 +290,18 @@ class Store:
             )
             return [VersionInfo(**dict(r)) for r in rows]
 
+    def version_ir(self, project_id: str, version: int) -> ArchitectureIR:
+        """The design as it was saved at one version."""
+        with self._db() as db:
+            self._project(db, project_id)
+            row = db.execute(
+                "select document from versions where project_id = ? and version = ?",
+                (project_id, version),
+            ).fetchone()
+            if row is None:
+                raise NotFound(f"{project_id} version {version}")
+            return ArchitectureIR.model_validate_json(row["document"])
+
     def append(self, project_id: str, base_version: int, ir: ArchitectureIR) -> ProjectState:
         with self._db(write=True) as db:
             head = self._project(db, project_id)["head"]

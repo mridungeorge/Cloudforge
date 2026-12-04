@@ -303,6 +303,14 @@ class SupabaseStore:
             raise NotFound(project_id)
         return [VersionInfo(**row) for row in rows]
 
+    def version_ir(self, project_id: str, version: int) -> ArchitectureIR:
+        rows = self._select(
+            "ir_versions", select="document", project_id=f"eq.{project_id}", version=f"eq.{version}"
+        )
+        if not rows:
+            raise NotFound(f"{project_id} version {version}")
+        return ArchitectureIR.model_validate(rows[0]["document"])
+
     def append(self, project_id: str, base_version: int, ir: ArchitectureIR) -> ProjectState:
         self._rpc(
             "append_version",

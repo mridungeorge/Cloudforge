@@ -21,6 +21,7 @@ from cloudforge import priorities, ratelimit
 from cloudforge.agent.api import NO_CREDENTIALS, LLMDep
 from cloudforge.assist import call_row, sections
 from cloudforge.auth import EDITOR, VIEWER, CurrentUser, check_role
+from cloudforge.blueprint import delta
 from cloudforge.blueprint.document import Section
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import ROOT, CatalogDep
@@ -280,3 +281,40 @@ def bundle_diff(
         notes=[n.model_dump() for n in diff.notes],
         markdown=upgrade_notes(diff),
     )
+
+
+class BlueprintDelta(BaseModel):
+    from_version: int
+    to_version: int
+    cloud: Cloud
+    summary: dict[str, Any]
+    html: str
+
+
+@router.get("/projects/{project_id}/blueprint/delta", dependencies=VIEWER)
+def blueprint_delta(
+    project_id: str,
+    user: CurrentUser,
+    store: StoreDep,
+    catalog: CatalogDep,
+    from_version: int,
+    to_version: int | None = None,
+    cloud: Cloud = "aws",
+) -> BlueprintDelta:
+    """Archify's delta comparison of the architecture diagram at two saved versions (brief
+    section 14). ``to_version`` defaults to the current one. No model call is made."""
+    ratelimit.check("export", user.id)
+    try:
+        head = to_version or store.get(project_id).version
+        older = store.version_ir(project_id, from_version)
+        newer = store.version_ir(project_id, head)
+    except NotFound as error:
+        raise HTTPException(404, f"not found: {error}") from error
+    try:
+        found = delta.compare(older, newer, catalog, cloud)
+    except SandboxError as error:
+        raise HTTPException(503, f"the comparison could not run: {error}") from error
+    return BlueprintDelta(
+        from_version=from_version, to_version=head, cloud=cloud, summary=found.summary,
+        html=found.html,
+    )  # fmt: skip
