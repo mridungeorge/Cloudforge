@@ -453,6 +453,18 @@ class Workspace:
             "recovery": [r.model_dump(mode="json") for r in result.recovery],
             "single_points_of_failure": result.model_dump(mode="json")["single_points_of_failure"],
             "cheapest_change": change.model_dump(mode="json", exclude={"ops"}) if change else None,
+            "paths_missing_target": [
+                {
+                    "nodes": p.nodes,
+                    "composite_pct": p.composite_pct,
+                    "weakest": p.weakest,
+                    "cheapest_change": p.cheapest_change.model_dump(mode="json", exclude={"ops"})
+                    if p.cheapest_change
+                    else None,
+                }
+                for p in result.paths
+                if p.meets_target is False
+            ],
             "caveat": result.caveat,
         }
 

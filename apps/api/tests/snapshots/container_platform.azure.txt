@@ -2573,10 +2573,10 @@ Assumptions:
 
 Composite availability 99.700% against a target of 99.95%; about 131.4 minutes a month of downtime allowed.
 
-| Request path | Composite | Weakest component |
-|---|---|---|
-| WAF -> Load balancer -> Service -> Database | 99.890% | Load balancer |
-| WAF -> Load balancer -> Service -> Events -> Audit | 99.700% | Events |
+| Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
+|---|---|---|---|---|
+| WAF -> Load balancer -> Service -> Database | 99.890% | 48.2 | Load balancer | no redundancy change improves it |
+| WAF -> Load balancer -> Service -> Events -> Audit | 99.700% | 131.4 | Events | no redundancy change improves it |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

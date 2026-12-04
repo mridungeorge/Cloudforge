@@ -43,6 +43,8 @@ class PathResult(BaseModel):
     downtime_minutes_month: Decimal | None
     weakest: str | None
     meets_target: bool | None
+    # Brief section 11: the cheapest change that brings this path to the target, when it misses.
+    cheapest_change: "Change | None" = None
 
 
 class Change(BaseModel):
@@ -304,44 +306,76 @@ def _candidates(ir: ArchitectureIR, catalog: Catalog) -> list[tuple[str, list[di
     return found
 
 
-def _cheapest(
-    ir: ArchitectureIR,
-    catalog: Catalog,
-    sla: Mapping[str, Any],
-    current: Decimal,
-    book: PriceBook | None,
-) -> Change | None:
+def _options(
+    ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any], book: PriceBook | None
+) -> list[tuple[Change, list[PathResult]]]:
+    """Every candidate change, applied once: its design-wide result and its paths after it."""
     target = Decimal(str(ir.requirements.availability_target_pct))
     base = estimate(ir, catalog, book, with_range=False) if book else None
-    options: list[Change] = []
+    options = []
     for description, ops in _candidates(ir, catalog):
         try:
             changed = apply_ops(ir, OpList.validate_python(ops), catalog)
         except OpError:
             continue
-        composite = _worst(_paths(changed, catalog, sla))
-        if composite is None or composite <= current:
+        paths = _paths(changed, catalog, sla)
+        composite = _worst(paths)
+        if composite is None:
             continue
         extra = None
         if base is not None and book is not None:
             after = estimate(changed, catalog, book, with_range=False)
             if base.complete and after.complete:
                 extra = after.totals.on_demand - base.totals.on_demand
-        options.append(
-            Change(
-                description=description,
-                ops=ops,
-                composite_pct=composite,
-                extra_usd_month=extra,
-                meets_target=composite >= target,
-            )
+        change = Change(
+            description=description,
+            ops=ops,
+            composite_pct=composite,
+            extra_usd_month=extra,
+            meets_target=composite >= target,
         )
-    if not options:
-        return None
-    meeting = [o for o in options if o.meets_target]
+        options.append((change, paths))
+    return options
+
+
+def _pick(found: list[Change]) -> Change | None:
+    """The cheapest change that meets the target; failing that, the one that gets closest."""
+    meeting = [o for o in found if o.meets_target]
     if meeting:
         return min(meeting, key=lambda o: (o.extra_usd_month is None, o.extra_usd_month or 0))
-    return max(options, key=lambda o: o.composite_pct)
+    return max(found, key=lambda o: o.composite_pct) if found else None
+
+
+def _cheapest(options: list[tuple[Change, list[PathResult]]], current: Decimal) -> Change | None:
+    return _pick([change for change, _ in options if change.composite_pct > current])
+
+
+def _per_path(
+    paths: list[PathResult], options: list[tuple[Change, list[PathResult]]], target: Decimal
+) -> list[PathResult]:
+    """Each path that misses the target gets the cheapest change judged on that path alone."""
+    results = []
+    for path in paths:
+        if path.meets_target is not False or path.composite_pct is None:
+            results.append(path)
+            continue
+        found = []
+        for change, after in options:
+            same = next((p for p in after if p.nodes == path.nodes), None)
+            if (
+                same is None
+                or same.composite_pct is None
+                or same.composite_pct <= path.composite_pct
+            ):
+                continue
+            found.append(
+                change.model_copy(
+                    update={"composite_pct": same.composite_pct,
+                            "meets_target": same.composite_pct >= target}
+                )
+            )  # fmt: skip
+        results.append(path.model_copy(update={"cheapest_change": _pick(found)}))
+    return results
 
 
 def _recovery(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> list[RecoveryCheck]:
@@ -425,6 +459,11 @@ def assess(
     target = ir.requirements.availability_target_pct
     target_pct = None if target is None else Decimal(str(target))
     meets = None if composite is None or target_pct is None else composite >= target_pct
+    options = _options(ir, catalog, sla, book) if target_pct is not None and (
+        meets is False or any(p.meets_target is False for p in paths)
+    ) else []  # fmt: skip
+    if target_pct is not None:
+        paths = _per_path(paths, options, target_pct)
     rto = ir.requirements.rto_minutes
     floor = sla["recovery"]["rto_floor_minutes"][ir.placement.dr_strategy]
     notes = ["Redundancy inside one region is already part of each published figure."]
@@ -441,7 +480,7 @@ def assess(
         downtime_minutes_month=None if composite is None else downtime_minutes(composite),
         meets_target=meets,
         paths=paths,
-        cheapest_change=_cheapest(ir, catalog, sla, composite, book)
+        cheapest_change=_cheapest(options, composite)
         if composite is not None and meets is False
         else None,
         recovery=_recovery(ir, catalog, sla),

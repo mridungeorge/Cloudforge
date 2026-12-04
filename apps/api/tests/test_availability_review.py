@@ -98,6 +98,24 @@ def test_cheapest_change_meets_the_target(catalog: Catalog, book: PriceBook) -> 
     assert assess(fixed, catalog).meets_target
 
 
+def test_each_failing_path_gets_its_own_cheapest_change(catalog: Catalog, book: PriceBook) -> None:
+    doc = golden("container_platform")
+    node(doc, "db")["props"]["multi_zone"] = False
+    node(doc, "svc")["props"] = {"min_instances": 1}
+    doc["requirements"]["availability_target_pct"] = 99.7
+    result = assess(parse(doc), catalog, book)
+    for path in result.paths:
+        if path.meets_target is not False:
+            assert path.cheapest_change is None
+            continue
+        change = path.cheapest_change
+        assert change is not None and change.composite_pct > (path.composite_pct or 0)
+        fixed = assess(apply_ops(parse(doc), OpList.validate_python(change.ops), catalog), catalog)
+        after = next(p for p in fixed.paths if p.nodes == path.nodes)
+        assert after.composite_pct == change.composite_pct
+        assert change.meets_target == after.meets_target
+
+
 def test_recovery_checks(catalog: Catalog) -> None:
     doc = golden("serverless_api")
     doc["requirements"].update(rpo_minutes=15, rto_minutes=30)

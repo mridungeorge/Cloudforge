@@ -57,6 +57,15 @@ export interface Evaluation {
     single_points_of_failure: { node_id: string; reason: string }[];
     paths: {
       nodes: string[];
+      composite_pct: string | null;
+      weakest: string | null;
+      meets_target: boolean | null;
+      cheapest_change: {
+        description: string;
+        composite_pct: string;
+        extra_usd_month: string | null;
+        meets_target: boolean;
+      } | null;
       components: {
         node_id: string;
         availability_pct: string | null;

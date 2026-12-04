@@ -2443,9 +2443,9 @@ Assumptions:
 
 Composite availability 99.800% against a target of 99.0%; about 87.6 minutes a month of downtime allowed.
 
-| Request path | Composite | Weakest component |
-|---|---|---|
-| DNS -> CDN -> Docs site | 99.800% | CDN |
+| Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
+|---|---|---|---|---|
+| DNS -> CDN -> Docs site | 99.800% | 87.6 | CDN | - |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

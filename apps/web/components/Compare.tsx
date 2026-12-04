@@ -51,6 +51,20 @@ function Column({ result }: { result: Evaluation }) {
         {availability.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
+        {availability.paths
+          .filter((path) => path.meets_target === false)
+          .map((path) => (
+            <li key={path.nodes.join(">")}>
+              {path.nodes.join(" → ")}: {path.composite_pct}%.{" "}
+              {path.cheapest_change
+                ? `Cheapest fix: ${path.cheapest_change.description}, ${path.cheapest_change.composite_pct}%` +
+                  (path.cheapest_change.extra_usd_month === null
+                    ? ""
+                    : `, ${cost?.currency ?? "USD"} ${path.cheapest_change.extra_usd_month} a month more`) +
+                  (path.cheapest_change.meets_target ? "" : " (still short of the target)")
+                : "No redundancy change improves this path."}
+            </li>
+          ))}
         {availability.single_points_of_failure.map((point) => (
           <li key={`${point.node_id}-${point.reason}`}>
             Single point of failure: {point.node_id || "placement"}, {point.reason}

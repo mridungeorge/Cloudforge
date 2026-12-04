@@ -2338,11 +2338,11 @@ Assumptions:
 
 Composite availability unknown against a target of 99.9%; about None minutes a month of downtime allowed.
 
-| Request path | Composite | Weakest component |
-|---|---|---|
-| API -> Handler -> Orders | unknown | Orders |
-| API -> Handler -> Jobs -> Worker -> Orders | unknown | Orders |
-| API -> Handler -> Config | 99.890% | API |
+| Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
+|---|---|---|---|---|
+| API -> Handler -> Orders | unknown | - | Orders | - |
+| API -> Handler -> Jobs -> Worker -> Orders | unknown | - | Orders | - |
+| API -> Handler -> Config | 99.890% | 48.2 | API | no redundancy change improves it |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

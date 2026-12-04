@@ -2528,9 +2528,9 @@ Not priced:
 
 Composite availability unknown against a target of 99.0%; about None minutes a month of downtime allowed.
 
-| Request path | Composite | Weakest component |
-|---|---|---|
-| Docs site | unknown | Docs site |
+| Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
+|---|---|---|---|---|
+| Docs site | unknown | - | Docs site | - |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

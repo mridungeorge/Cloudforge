@@ -2950,11 +2950,11 @@ Assumptions:
 
 Composite availability 99.730% against a target of 99.95%; about 118.3 minutes a month of downtime allowed.
 
-| Request path | Composite | Weakest component |
-|---|---|---|
-| DNS -> WAF -> CDN -> Load balancer -> Web -> Orders | 99.780% | CDN |
-| DNS -> WAF -> CDN -> Load balancer -> Web -> Sessions | 99.820% | CDN |
-| DNS -> WAF -> CDN -> Load balancer -> Web -> Assets | 99.730% | CDN |
+| Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
+|---|---|---|---|---|
+| DNS -> WAF -> CDN -> Load balancer -> Web -> Orders | 99.780% | 96.4 | CDN | no redundancy change improves it |
+| DNS -> WAF -> CDN -> Load balancer -> Web -> Sessions | 99.820% | 78.8 | CDN | no redundancy change improves it |
+| DNS -> WAF -> CDN -> Load balancer -> Web -> Assets | 99.730% | 118.3 | CDN | no redundancy change improves it |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

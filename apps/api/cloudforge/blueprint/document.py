@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from cloudforge.availability.engine import Availability
+from cloudforge.availability.engine import Availability, PathResult
 from cloudforge.blueprint.archify import Diagram
 from cloudforge.catalog.loader import Catalog
 from cloudforge.engines_api import CLOUDS, price_book
@@ -225,10 +225,25 @@ def _availability(ir: ArchitectureIR, found: Availability | None, cloud: str) ->
     section.p(f"Composite availability {_pct(found.composite_pct)} against a target of "
               f"{_pct(found.target_pct)}; about {found.downtime_minutes_month} minutes a month "
               "of downtime allowed.")  # fmt: skip
+
+    def fix(path: PathResult) -> str:
+        change = path.cheapest_change
+        if path.meets_target is not False:
+            return "-"
+        if change is None:
+            return "no redundancy change improves it"
+        cost = (
+            "" if change.extra_usd_month is None else f", USD {change.extra_usd_month:.2f} a month"
+        )
+        short = "" if change.meets_target else ", still short of the target"
+        return f"{change.description}: {_pct(change.composite_pct)}{cost}{short}"
+
     section.table(
-        ["Request path", "Composite", "Weakest component"],
+        ["Request path", "Composite", "Downtime minutes a month", "Weakest component",
+         "Cheapest change to meet the target"],
         [[" -> ".join(names[n] for n in path.nodes), _pct(path.composite_pct),
-          names.get(path.weakest or "", "-")] for path in found.paths],
+          "-" if path.downtime_minutes_month is None else str(path.downtime_minutes_month),
+          names.get(path.weakest or "", "-"), fix(path)] for path in found.paths],
     )  # fmt: skip
     section.table(
         ["Component", "Recovery mechanism", "RPO minutes", "RPO met", "Source"],
