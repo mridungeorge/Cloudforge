@@ -953,6 +953,8 @@ terraform {
   }
 }
 
+==> config/roles/baseline/README.md
+
 ==> config/roles/baseline/defaults/main.yml
 
 ==> config/roles/baseline/handlers/main.yml
@@ -961,13 +963,13 @@ terraform {
 
 ==> config/roles/baseline/meta/main.yml
 
-==> config/roles/baseline/README.md
-
 ==> config/roles/baseline/tasks/main.yml
 
 ==> config/roles/baseline/templates/sshd_hardening.conf.j2
 
 ==> config/roles/baseline/tasks/logs.yml
+
+==> config/roles/web/README.md
 
 ==> config/roles/web/defaults/main.yml
 
@@ -976,8 +978,6 @@ terraform {
 ==> config/roles/web/meta/argument_specs.yml
 
 ==> config/roles/web/meta/main.yml
-
-==> config/roles/web/README.md
 
 ==> config/roles/web/tasks/main.yml
 

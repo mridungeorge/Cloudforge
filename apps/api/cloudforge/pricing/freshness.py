@@ -20,7 +20,7 @@ def is_stale(book: PriceBook, now: datetime | None = None) -> bool:
 def stale_books(catalog_root: Path, now: datetime | None = None) -> list[str]:
     """Every committed price book with a SKU older than the limit, as catalog-relative paths."""
     out = []
-    for path in sorted((catalog_root / "prices").rglob("*.json")):
+    for path in sorted((catalog_root / "prices").rglob("*.json"), key=lambda p: p.parts):
         book = PriceBook.model_validate_json(path.read_text("utf-8"))
         if is_stale(book, now):
             out.append(path.relative_to(catalog_root).as_posix())

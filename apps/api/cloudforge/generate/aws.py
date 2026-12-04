@@ -834,7 +834,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
 
     templates = catalog.root / "templates" / "aws"
     for module in used:
-        for path in sorted((templates / "modules" / module).glob("*.tf")):
+        for path in sorted((templates / "modules" / module).glob("*.tf"), key=lambda p: p.parts):
             text = path.read_text("utf-8")
             if module == "data":
                 lifecycle = (

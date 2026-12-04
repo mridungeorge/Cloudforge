@@ -120,7 +120,9 @@ def load_catalog(root: Path) -> Catalog:
     except (OSError, ValueError) as error:
         raise CatalogError(f"{root}: {error}") from error
 
-    loaded = [_load_kind(path) for path in sorted((root / "kinds").glob("*.yaml"))]
+    loaded = [
+        _load_kind(path) for path in sorted((root / "kinds").glob("*.yaml"), key=lambda p: p.parts)
+    ]
     if not loaded:
         raise CatalogError(f"{root}: no kinds found")
     return Catalog(

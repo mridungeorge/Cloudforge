@@ -47,7 +47,7 @@ class PatternError(Exception):
 @lru_cache
 def load_patterns(catalog_root: Path) -> Mapping[str, Pattern]:
     found = {}
-    for path in sorted((catalog_root / "patterns").glob("*.yaml")):
+    for path in sorted((catalog_root / "patterns").glob("*.yaml"), key=lambda p: p.parts):
         pattern = Pattern.model_validate(yaml.safe_load(path.read_text("utf-8")))
         if pattern.id != path.stem:
             raise ValueError(f"{path.name}: file name does not match id '{pattern.id}'")

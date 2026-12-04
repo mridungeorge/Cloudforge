@@ -62,7 +62,7 @@ def records(root: Path) -> dict[str, dict[str, Any]]:
 def rows(root: Path) -> list[Row]:
     out = {rid: Row(rid, title) for rid, title in requirements(root).items()}
     for pattern in SOURCES:
-        for path in sorted(root.glob(pattern)):
+        for path in sorted(root.glob(pattern), key=lambda p: p.parts):
             for rid in sorted(set(ID.findall(path.read_text("utf-8")))):
                 if rid in out:
                     out[rid].tests.append(path.relative_to(root).as_posix())

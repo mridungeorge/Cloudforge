@@ -102,7 +102,7 @@ def db_test() -> None:
             raise SystemExit("postgres did not start")
         files = [
             ROOT / "supabase" / "tests" / "auth_shim.sql",
-            *sorted((ROOT / "supabase" / "migrations").glob("*.sql")),
+            *sorted((ROOT / "supabase" / "migrations").glob("*.sql"), key=lambda p: p.parts),
             ROOT / "supabase" / "tests" / "rls_test.sql",
         ]
         psql = ["docker", "exec", "-i", name, "psql", "-h", "127.0.0.1", "-U", "postgres"]
@@ -129,7 +129,7 @@ def db_rehearsal() -> None:
         *("-e", "POSTGRES_HOST_AUTH_METHOD=trust", POSTGRES_IMAGE),
     )
     tests = ROOT / "supabase" / "tests"
-    migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
+    migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"), key=lambda p: p.parts)
 
     def psql(database: str, path: Path) -> None:
         run(
@@ -304,7 +304,9 @@ def lab_test() -> None:
     catalog = load_catalog(ROOT / "packages" / "catalog")
     environment = os.environ | {"LAB_PROFILE": "small", "MSYS_NO_PATHCONV": "1"}
     failed = []
-    for path in sorted((ROOT / "apps" / "api" / "tests" / "golden").glob("*.json")):
+    for path in sorted(
+        (ROOT / "apps" / "api" / "tests" / "golden").glob("*.json"), key=lambda p: p.parts
+    ):
         ir = ArchitectureIR.model_validate_json(path.read_text(encoding="utf-8"))
         files = lab.generate(ir, catalog)
         with tempfile.TemporaryDirectory() as folder:

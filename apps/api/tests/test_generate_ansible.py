@@ -114,3 +114,13 @@ def test_ssh_is_not_opened_to_the_internet(catalog: Catalog) -> None:
         assert "0.0.0.0/0" not in group.get("baseline_ssh_sources", [])
     gcp = build("gcp", named("three_tier"), catalog)
     assert "35.235.240.0/20" in gcp["infra/envs/prod/locals.tf"]  # Identity-Aware Proxy only
+
+
+@pytest.mark.parametrize("cloud", CLOUDS)
+def test_file_order_is_the_same_on_every_os(cloud: str, catalog: Catalog) -> None:
+    """Files come out in case-sensitive order, so a bundle is identical on Windows and Linux."""
+    names = [name for name in config(cloud, catalog) if name.startswith("config/roles/baseline/")]
+    copied = [n for n in names if not n.startswith("config/roles/baseline/tasks/logs")]
+    assert copied.index("config/roles/baseline/README.md") < copied.index(
+        "config/roles/baseline/defaults/main.yml"
+    )

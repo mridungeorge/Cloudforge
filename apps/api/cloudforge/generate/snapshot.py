@@ -13,7 +13,10 @@ from cloudforge.ir.models import ArchitectureIR
 TESTS = Path(__file__).resolve().parents[2] / "tests"
 GOLDEN = TESTS / "golden"
 SNAPSHOTS = TESTS / "snapshots"
-DESIGNS = [*sorted(GOLDEN.glob("*.json")), *sorted((TESTS / "coverage").glob("*.json"))]
+DESIGNS = [
+    *sorted(GOLDEN.glob("*.json"), key=lambda p: p.parts),
+    *sorted((TESTS / "coverage").glob("*.json"), key=lambda p: p.parts),
+]
 # Which designs each cloud can build. A cloud gains golden designs as its kinds land.
 CASES = [("aws", path) for path in DESIGNS] + [
     (cloud, GOLDEN / f"{name}.json")

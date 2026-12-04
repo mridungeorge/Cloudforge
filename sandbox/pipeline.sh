@@ -3,6 +3,10 @@
 # Each step prints "@@step name" and "@@exit code" so the caller can report them separately.
 set -u
 
+# What this script leaves in /out belongs to the sandbox user. On Linux that is not the caller's
+# uid, and the caller could not delete the folder afterwards, so leave it writable on the way out.
+trap 'chmod -R a+rwX /out 2>/dev/null || true' EXIT
+
 rm -rf /tmp/w && cp -r /work/infra /tmp/w && cd /tmp/w
 
 step() {

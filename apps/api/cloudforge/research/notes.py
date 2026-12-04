@@ -22,7 +22,7 @@ _CHANGE = re.compile(
 def service_names(catalog_root: Path, cloud: str) -> dict[str, str]:
     """Each service name the catalog uses on a cloud, and the kind it belongs to."""
     names: dict[str, str] = {}
-    for path in sorted((catalog_root / "kinds").glob("*.yaml")):
+    for path in sorted((catalog_root / "kinds").glob("*.yaml"), key=lambda p: p.parts):
         kind = yaml.safe_load(path.read_text("utf-8"))
         service = ((kind.get("clouds") or {}).get(cloud) or {}).get("service", "")
         # "RDS (PostgreSQL, MySQL)" is RDS; "Pub/Sub" is one name.

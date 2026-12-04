@@ -62,7 +62,7 @@ def load_books(prices: Path) -> dict[str, PriceBook]:
         path.relative_to(prices).with_suffix("").as_posix(): PriceBook.model_validate_json(
             path.read_text("utf-8")
         )
-        for path in sorted(prices.rglob("*.json"))
+        for path in sorted(prices.rglob("*.json"), key=lambda p: p.parts)
     }
 
 

@@ -709,7 +709,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     needed: set[str] = {"google"}
     for module in used:
         folder = templates / "modules" / module
-        sources = sorted(folder.glob("*.tf"))
+        sources = sorted(folder.glob("*.tf"), key=lambda p: p.parts)
         for source in sources:
             text = source.read_text("utf-8")
             if "# stateful" in text:
@@ -744,7 +744,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         f"{env}/tests/plan.tftest.hcl": _tests(maps, mock_vars, "google-beta" in needed),
     }
     files.update(module_files)
-    for source in sorted((templates / "bootstrap").glob("*.tf")):
+    for source in sorted((templates / "bootstrap").glob("*.tf"), key=lambda p: p.parts):
         files[f"infra/bootstrap/{source.name}"] = source.read_text("utf-8")
     files["infra/bootstrap/tags.tf"] = bootstrap_tags(
         slug(ir.project.name), environment, slug(ir.project.owner), "labels"

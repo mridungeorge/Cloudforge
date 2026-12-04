@@ -103,7 +103,7 @@ def run_pipeline(
             subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
             raise SandboxError(f"validation took longer than {TIMEOUT_SECONDS}s") from error
         if outputs is not None:
-            for path in sorted(out.rglob("*")):
+            for path in sorted(out.rglob("*"), key=lambda p: p.parts):
                 if path.is_file() and not path.is_symlink():
                     outputs[path.relative_to(out).as_posix()] = path.read_text("utf-8")
     steps = parse_steps(done.stdout)

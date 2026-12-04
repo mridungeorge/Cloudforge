@@ -61,7 +61,7 @@ def load_settings(catalog_root: Path) -> Settings:
     )
     allowed = frozenset(h.lower() for h in data["allowed_hosts"])
     sources: list[Source] = []
-    for path in sorted((catalog_root / "sla").glob("*.yaml")):
+    for path in sorted((catalog_root / "sla").glob("*.yaml"), key=lambda p: p.parts):
         sla = yaml.safe_load(path.read_text(encoding="utf-8"))
         by_url: dict[str, list[Service]] = {}
         for key, entry in sla["services"].items():

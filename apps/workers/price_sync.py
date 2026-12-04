@@ -37,7 +37,9 @@ def propose(before_root: Path, body: Path) -> bool:
     now = datetime.now(UTC)
     if not changes.is_needed(before, found, now):
         return False
-    designs = sorted((ROOT / "apps" / "api" / "tests" / "golden").glob("*.json"))
+    designs = sorted(
+        (ROOT / "apps" / "api" / "tests" / "golden").glob("*.json"), key=lambda p: p.parts
+    )
     totals = changes.sample_totals(catalog, before, after, designs)
     version = changes.bump_version(catalog.root, len(found), now)
     body.write_text(
