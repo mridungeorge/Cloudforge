@@ -1,8 +1,8 @@
 {
   "design": "three_tier",
-  "catalog_version": "0.31.0",
+  "catalog_version": "0.31.1",
   "currency": "USD",
-  "prices_fetched": "2026-12-03",
+  "prices_fetched": "2026-12-17",
   "parts": 16,
   "target_pct": "99.95",
   "clouds": {

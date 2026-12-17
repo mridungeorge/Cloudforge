@@ -128,3 +128,6 @@
     - Google Cloud blueprints carry an availability section; their cost section says prices need a
       Cloud Billing API key.
   action: None. Regenerate a Google Cloud bundle to get the availability section.
+- version: 0.31.1
+  notes: ['Prices refreshed on 2026-12-17; 0 changed.']
+  action: Estimates may differ. Generated infrastructure is unchanged.
