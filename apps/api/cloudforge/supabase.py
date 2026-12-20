@@ -316,6 +316,13 @@ class SupabaseStore:
         in_domain(project_id, state["ir"], kind)
         return kind.model_validate(state)
 
+    def _same_domain(self, project_id: str, kind: type[BaseModel]) -> None:
+        """The other domain's routes cannot change a project. A project the caller cannot see is
+        left for the database to refuse, so row level security is what keeps strangers out."""
+        state = self._rpc("project_state", p_project=project_id)
+        if state is not None:
+            in_domain(project_id, state["ir"], kind)
+
     def versions(self, project_id: str) -> list[VersionInfo]:
         rows = self._select(
             "ir_versions",
@@ -351,7 +358,7 @@ class SupabaseStore:
     def _append(
         self, project_id: str, base_version: int, ir: BaseModel, kind: type[State]
     ) -> State:
-        self._get(project_id, kind)  # the other domain's routes cannot write to it
+        self._same_domain(project_id, kind)
         self._rpc(
             "append_version",
             p_project=project_id,
@@ -373,7 +380,7 @@ class SupabaseStore:
         return self._move("redo_version", project_id, AiProjectState)
 
     def _move(self, function: str, project_id: str, kind: type[State]) -> State:
-        self._get(project_id, kind)
+        self._same_domain(project_id, kind)
         self._rpc(function, p_project=project_id)
         return self._get(project_id, kind)
 
