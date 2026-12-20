@@ -6,6 +6,15 @@ fails when it falls behind the catalogue, so the page never shows a hand-typed n
 import json
 from typing import Any, Literal
 
+from cloudforge.ai.catalog import load_ai_catalog
+from cloudforge.ai.graph import Design
+from cloudforge.ai.lenses import load_lens
+from cloudforge.ai.library import load_ai_library
+from cloudforge.ai.models import LENSES, AiIR
+from cloudforge.ai.patterns import load_ai_patterns
+from cloudforge.ai.priorities import load_ai_profiles
+from cloudforge.ai.review import evaluate as evaluate_ai
+from cloudforge.ai.review import load_rules
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import ROOT
 from cloudforge.engines_api import price_book
@@ -13,6 +22,7 @@ from cloudforge.ir.models import ArchitectureIR
 from cloudforge.review.engine import evaluate_design
 
 DESIGN = ROOT / "apps" / "api" / "tests" / "golden" / "three_tier.json"
+AI_DESIGN = ROOT / "apps" / "api" / "tests" / "fixtures" / "ai" / "rag_chatbot.json"
 FIGURES = ROOT / "apps" / "web" / "lib" / "landing-figures.json"
 # Google Cloud has no price book yet; the page shows it as pending until it does.
 CLOUDS: tuple[Literal["aws", "azure"], ...] = ("aws", "azure")
@@ -55,6 +65,43 @@ def figures(catalog: Catalog) -> dict[str, Any]:
             "medium": severities.count("medium"),
             "low": severities.count("low"),
             "top": [{"severity": f.severity, "title": f.title} for f in review.findings[:3]],
+        },
+        "ai": ai_figures(),
+    }
+
+
+def ai_figures() -> dict[str, Any]:
+    """The AI section: catalog counts, and the sample design on the direct lens. The priced total
+    leaves out parts with no list price, so the count of those parts goes with it."""
+    catalog = load_ai_catalog(ROOT / "packages" / "catalog")
+    ir = AiIR.model_validate_json(AI_DESIGN.read_text(encoding="utf-8"))
+    direct = load_lens(catalog, "direct")
+    found = evaluate_ai(Design(ir, catalog), direct)
+    budget = ir.requirements.budget_monthly_usd
+    return {
+        "catalog_version": catalog.version,
+        "kinds": len(catalog.kinds),
+        "lenses": [load_lens(catalog, lens).info.title for lens in LENSES],
+        "rules": len(load_rules(catalog.root / "rules" / "review.yaml")),
+        "patterns": len(load_ai_patterns(catalog.root)),
+        "profiles": len(load_ai_profiles(catalog)),
+        "principles": len(load_ai_library(catalog)),
+        "sample": {
+            "design": AI_DESIGN.stem,
+            "lens": direct.info.title,
+            "parts": len(ir.nodes),
+            "priced_monthly_usd": str(found.cost.monthly_usd),
+            "complete": found.cost.complete,
+            "unpriced": len(found.cost.unpriced),
+            "budget_usd": str(budget) if budget is not None else None,
+            "findings": {
+                "high": found.review.high,
+                "medium": found.review.medium,
+                "low": found.review.low,
+                "top": [
+                    {"severity": f.severity, "title": f.title} for f in found.review.findings[:3]
+                ],
+            },
         },
     }
 

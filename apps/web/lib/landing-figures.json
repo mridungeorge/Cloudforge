@@ -43,5 +43,47 @@
         "title": "Alerts go to a placeholder address"
       }
     ]
+  },
+  "ai": {
+    "catalog_version": "0.32.0",
+    "kinds": 26,
+    "lenses": [
+      "Claude API",
+      "AWS",
+      "Azure",
+      "Google Cloud"
+    ],
+    "rules": 55,
+    "patterns": 8,
+    "profiles": 6,
+    "principles": 33,
+    "sample": {
+      "design": "rag_chatbot",
+      "lens": "Claude API",
+      "parts": 13,
+      "priced_monthly_usd": "8346.33",
+      "complete": false,
+      "unpriced": 3,
+      "budget_usd": "4000",
+      "findings": {
+        "high": 2,
+        "medium": 3,
+        "low": 1,
+        "top": [
+          {
+            "severity": "high",
+            "title": "The estimate is over budget"
+          },
+          {
+            "severity": "high",
+            "title": "Data must stay in a region but the model is called on the provider's own API"
+          },
+          {
+            "severity": "medium",
+            "title": "The estimate is incomplete because a price is unavailable"
+          }
+        ]
+      }
+    }
   }
 }

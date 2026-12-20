@@ -27,3 +27,20 @@ def test_the_figures_carry_their_sources(catalog: Catalog) -> None:
     assert sum(counts[s] for s in ("high", "medium", "low")) >= len(counts["top"]) > 0
     # Prices are strings so no float rounding reaches the page.
     assert all(isinstance(aws[k], str) for k in ("low", "on_demand", "high", "availability_pct"))
+
+
+def test_the_ai_figures_come_from_the_ai_catalog_and_engines(catalog: Catalog) -> None:
+    """The landing page's AI section (AFR-05): counts read from the catalog, and a sample cost
+    that says which parts have no list price instead of hiding them in a total."""
+    ai = figures(catalog)["ai"]
+    assert ai["catalog_version"] == catalog.version
+    assert ai["kinds"] == 26 and ai["rules"] == 55 and ai["patterns"] == 8 and ai["profiles"] == 6
+    assert ai["principles"] >= 30
+    assert ai["lenses"] == ["Claude API", "AWS", "Azure", "Google Cloud"]
+    sample = ai["sample"]
+    assert sample["lens"] == "Claude API" and sample["parts"] == 13
+    assert sample["unpriced"] > 0 and sample["complete"] is False
+    assert float(sample["priced_monthly_usd"]) > float(sample["budget_usd"])
+    counts = sample["findings"]
+    assert sum(counts[s] for s in ("high", "medium", "low")) >= len(counts["top"]) > 0
+    assert all(isinstance(sample[k], str) for k in ("priced_monthly_usd", "budget_usd"))

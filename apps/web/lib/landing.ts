@@ -28,7 +28,31 @@ export type Figures = {
     low: number;
     top: { severity: string; title: string }[];
   };
+  ai: {
+    catalog_version: string;
+    kinds: number;
+    lenses: string[];
+    rules: number;
+    patterns: number;
+    profiles: number;
+    principles: number;
+    sample: {
+      design: string;
+      lens: string;
+      parts: number;
+      priced_monthly_usd: string;
+      complete: boolean;
+      unpriced: number;
+      budget_usd: string | null;
+      findings: Figures["findings"];
+    };
+  };
 };
+
+/** "A, B, C and D" */
+export function listOf(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
 
 export function money(value: string | number): string {
   return `$${Number(value).toLocaleString("en-US", {

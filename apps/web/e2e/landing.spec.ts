@@ -20,6 +20,10 @@ test("the story plays through to the export and the call to action signs you in"
     money(figures.clouds.aws.on_demand),
   );
 
+  // The AI section sits after the story and is visible even while the story is animated.
+  await page.getByRole("heading", { name: "AI systems, designed the same way." }).scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("ai-sample")).toBeVisible();
+
   await page.getByRole("link", { name: "Start a design" }).last().click();
   await expect(page).toHaveURL(/\/signin$/);
 });
@@ -40,6 +44,11 @@ test.describe("reduced motion on a phone", () => {
     await expect(page.getByTestId("cost-gcp")).toContainText(
       "gcp" in figures.clouds ? "$" : "Price data pending",
     );
+    // The AI section reads the same engine figures (AFR-05): unpriced parts are counted, not hidden.
+    await expect(page.getByRole("heading", { name: "AI systems, designed the same way." })).toBeVisible();
+    const sample = page.getByTestId("ai-sample");
+    await expect(sample).toContainText(money(figures.ai.sample.priced_monthly_usd));
+    await expect(sample).toContainText(`${figures.ai.sample.unpriced} of ${figures.ai.sample.parts} parts`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(wide).toBe(false);
   });

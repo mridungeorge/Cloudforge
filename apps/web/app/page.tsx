@@ -7,9 +7,9 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "CloudForge: design, price and export cloud architecture",
+  title: "CloudForge: design, price and export cloud and AI architecture",
   description:
-    "Describe a system and get a cloud design priced on AWS, Azure and Google Cloud, checked against your uptime target, and exported as validated Terraform and Ansible.",
+    "Describe a system and get a cloud design priced on AWS, Azure and Google Cloud, checked against your uptime target, and exported as validated Terraform and Ansible. Design AI systems the same way: priced per platform, reviewed, and exported as a starter project.",
 };
 
 export default function Home() {

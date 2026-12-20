@@ -50,7 +50,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | AFR-02 | AI IR validates, versions, undoes and diffs like the cloud IR | `apps/api/tests/test_ai_ir.py`, `apps/api/tests/test_ai_projects_api.py` | tested |
 | AFR-03 | Architect runs the nine-part use-case interview and proposes a design | `apps/api/tests/test_ai_agent.py` | tested |
 | AFR-04 | Canvas edits AI designs with the AI palette | `apps/web/lib/ai.test.ts` | tested |
-| AFR-05 | Cost per month and per request, with range, assumptions and sources | `apps/api/tests/test_ai_cost.py` | tested |
+| AFR-05 | Cost per month and per request, with range, assumptions and sources | `apps/api/tests/test_ai_cost.py`, `apps/api/tests/test_landing_figures.py`, `apps/web/e2e/landing.spec.ts` | tested |
 | AFR-06 | Context budget per model node | `apps/api/tests/test_ai_engines.py` | tested |
 | AFR-07 | Latency budget per request path, "unknown" when unsourced | `apps/api/tests/test_ai_engines.py` | tested |
 | AFR-08 | Review findings in six lenses with one-click fixes | `apps/api/tests/test_ai_review.py` | tested |

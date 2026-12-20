@@ -9,6 +9,7 @@ import {
   CLOUD_ROWS,
   downtime,
   LINES,
+  listOf,
   meterPct,
   money,
   STATIONS,
@@ -41,6 +42,30 @@ const PROMISES = [
     colour: "var(--lp-green)",
     promise: "Nothing is deployed for you",
     proof: "No cloud credentials are stored and apply never runs. You ship the bundle through your pipeline.",
+  },
+];
+const AI = F.ai;
+const AI_SAMPLE = AI.sample;
+const AI_FEATURES = [
+  {
+    colour: "var(--lp-blue)",
+    title: "Priced on each platform, gaps left visible",
+    proof: `Token and service costs from list prices on ${listOf(AI.lenses)}. A part with no published price is marked unpriced, never guessed.`,
+  },
+  {
+    colour: "var(--lp-red)",
+    title: `Reviewed against ${AI.rules} rules`,
+    proof: "Quality, safety, privacy, cost and latency findings, each with a fix. Your priorities can raise a finding, never switch a protection off.",
+  },
+  {
+    colour: "var(--lp-amber)",
+    title: "Quality measured, not promised",
+    proof: "Every design carries an eval suite. A live run’s result is attached as evidence; the model never predicts accuracy.",
+  },
+  {
+    colour: "var(--lp-green)",
+    title: "A starter project, and somewhere to run it",
+    proof: "Export a Python project with prompts, guardrails and evals, checked before download. Host it as a linked cloud design on AWS, Azure or Google Cloud.",
   },
 ];
 const ASK = `A web shop for customers in Australia. It has to stay up ${F.target_pct}% of the time.`;
@@ -211,6 +236,7 @@ export default function Landing() {
         </Link>
         <nav aria-label="Main">
           <a href="#how">How it works</a>
+          <a href="#ai">AI systems</a>
           <a href="#rules">What it promises</a>
         </nav>
         <Link className="signin" href="/signin">
@@ -226,7 +252,7 @@ export default function Landing() {
           <div className="stage">
             <div className="copy">
               <div className="panel p0">
-                <h1>Design, price and ship cloud architecture.</h1>
+                <h1>Design, price and ship cloud and AI architecture.</h1>
                 <p>
                   Describe or draw a system and get it priced, checked and exported.
                 </p>
@@ -367,6 +393,67 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="band ai" id="ai" aria-labelledby="ai-title">
+          <div className="inner">
+            <div className="lead">
+              <h2 id="ai-title">AI systems, designed the same way.</h2>
+              <p>
+                Describe an assistant, an agent or a retrieval app. The architect draws it from{" "}
+                {AI.kinds} kinds of AI component, then prices, reviews and exports it.
+              </p>
+            </div>
+            <div className="ai-grid">
+              <ul className="ledger">
+                {AI_FEATURES.map((row) => (
+                  <li key={row.title} style={{ "--c": row.colour } as CSSProperties}>
+                    <h3>{row.title}</h3>
+                    <p>{row.proof}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="sample" data-testid="ai-sample">
+                <h3>A support assistant on the {AI_SAMPLE.lens}</h3>
+                <div className="row">
+                  <span>Priced parts, a month</span>
+                  <span className="v">{money(AI_SAMPLE.priced_monthly_usd)}</span>
+                  <small>
+                    {AI_SAMPLE.unpriced} of {AI_SAMPLE.parts} parts have no list price, so they
+                    are shown as unpriced and left out.
+                  </small>
+                </div>
+                {AI_SAMPLE.budget_usd && (
+                  <div className="row">
+                    <span>Budget</span>
+                    <span className="v">{money(AI_SAMPLE.budget_usd)}</span>
+                  </div>
+                )}
+                <ul className="find">
+                  {AI_SAMPLE.findings.top.map((f) => (
+                    <li key={f.title}>
+                      <span className={`sev ${f.severity}`}>
+                        {f.severity[0].toUpperCase() + f.severity.slice(1)}
+                      </span>
+                      {f.title}
+                    </li>
+                  ))}
+                </ul>
+                <p className="total">
+                  {AI_SAMPLE.findings.high} high, {AI_SAMPLE.findings.medium} medium and{" "}
+                  {AI_SAMPLE.findings.low} low findings in all
+                </p>
+              </div>
+            </div>
+            <p className="credit">
+              {AI.patterns} starting patterns, {AI.profiles} priority profiles and{" "}
+              {AI.principles} design principles, each linked to lessons from{" "}
+              <a href="https://github.com/rohitg00/ai-engineering-from-scratch">
+                AI Engineering from Scratch
+              </a>
+              .
+            </p>
+          </div>
+        </section>
+
         <section className="band" id="rules">
           <div className="inner">
             <div className="lead">
@@ -403,10 +490,12 @@ export default function Landing() {
       <footer>
         <span data-testid="source">
           Sample figures: the three-tier reference design, catalogue {F.catalog_version}, list prices
-          fetched {FETCHED}, in US dollars, excluding tax.
+          fetched {FETCHED}, in US dollars, excluding tax. AI sample: the support assistant reference
+          design, AI catalogue {AI.catalog_version}.
         </span>
         <nav aria-label="Footer">
           <a href="#how">How it works</a>
+          <a href="#ai">AI systems</a>
           <a href="#rules">What it promises</a>
           <Link href="/signin">Sign in</Link>
         </nav>
