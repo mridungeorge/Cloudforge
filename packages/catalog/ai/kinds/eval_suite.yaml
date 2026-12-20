@@ -1,0 +1,53 @@
+kind: eval_suite
+title: Eval suite
+group: quality
+summary: The examples, graders and thresholds that say whether the system is good enough.
+props:
+  dataset_source:
+    type: string
+    default: none
+    enum:
+    - none
+    - hand_labelled
+    - production_samples
+    - synthetic
+  cases:
+    type: integer
+    default: 0
+    min: 0
+    max: 1000000
+  graders:
+    type: string
+    default: code
+    enum:
+    - code
+    - model_judge
+    - both
+  threshold:
+    type: number
+    default: 0.9
+    min: 0
+    max: 1
+  ci_gate:
+    type: boolean
+    default: false
+    description: A prompt or model change cannot ship below the threshold.
+  adversarial_cases:
+    type: integer
+    default: 0
+    min: 0
+    max: 100000
+connects_to:
+- api_endpoint
+- voice_gateway
+- chat_model
+- workflow
+- agent_loop
+- retriever
+- input_guardrail
+- output_guardrail
+on_request_path: false
+lessons:
+- 11-10
+- 14-30
+- 05-27

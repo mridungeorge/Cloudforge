@@ -1,0 +1,30 @@
+id: tool_assistant
+title: Tool-using assistant with approvals
+summary: An agent that looks things up and proposes actions; a person agrees before anything changes.
+use_when: Requests need live lookups and occasional actions, and the steps cannot be fixed in advance.
+avoid_when: The steps are always the same; a fixed workflow is cheaper and easier to test.
+lesson: "19-06"
+open_decision: List which actions need approval and who may approve them.
+nodes:
+  - {id: chat, kind: api_endpoint, name: Assistant API}
+  - {id: screen, kind: input_guardrail, name: Input checks}
+  - {id: agent, kind: agent_loop, name: Assistant, props: {max_steps: 12, max_spend_usd_per_run: 1}}
+  - {id: brain, kind: chat_model, name: Assistant model, props: {prompt_caching: true, tools_tokens: 1500}, usage: {input_tokens_per_call: 4000}}
+  - {id: lookup, kind: tool, name: Look up record}
+  - {id: act, kind: tool, name: Change record, props: {effect: action, idempotent: true}}
+  - {id: approve, kind: human_approval, name: Approval}
+  - {id: memory, kind: memory_store, name: Conversation memory}
+  - {id: check, kind: output_guardrail, name: Output checks}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: chat, carries: request}
+  - {from: chat, to: screen, carries: request}
+  - {from: screen, to: agent, carries: request}
+  - {from: agent, to: brain, carries: request}
+  - {from: agent, to: lookup, carries: tool_call}
+  - {from: agent, to: act, carries: tool_call}
+  - {from: act, to: approve, carries: request}
+  - {from: agent, to: memory, carries: context}
+  - {from: agent, to: check, carries: request}
+  - {from: evals, to: agent, carries: evaluates}

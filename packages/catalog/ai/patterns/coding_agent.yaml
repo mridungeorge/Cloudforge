@@ -1,0 +1,28 @@
+id: coding_agent
+title: Coding agent, sandboxed
+summary: An agent that reads a repository, edits it and runs tests inside a sandbox with no network.
+use_when: Well-specified changes to a repository with tests that tell the agent when it is done.
+avoid_when: There are no tests or the task cannot be checked automatically.
+lesson: "19-01"
+open_decision: Decide who reviews the agent's changes before they merge.
+nodes:
+  - {id: api, kind: api_endpoint, name: Task API, props: {streaming: false}}
+  - {id: agent, kind: agent_loop, name: Coding agent, props: {max_steps: 50, max_spend_usd_per_run: 5, timeout_s: 1800, checkpoints: true}}
+  - {id: brain, kind: chat_model, name: Coding model, props: {tier: strongest, prompt_caching: true, tools_tokens: 2000, max_output_tokens: 8000}, usage: {input_tokens_per_call: 20000, output_tokens_per_call: 1500}}
+  - {id: repo, kind: tool, name: Read and edit files}
+  - {id: run, kind: tool, name: Run commands}
+  - {id: sandbox, kind: code_sandbox, name: Sandbox, props: {network: false, persistent_files: true}}
+  - {id: propose, kind: tool, name: Open change request, props: {effect: action}}
+  - {id: approve, kind: human_approval, name: Review}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: api, carries: request}
+  - {from: api, to: agent, carries: request}
+  - {from: agent, to: brain, carries: request}
+  - {from: agent, to: repo, carries: tool_call}
+  - {from: agent, to: run, carries: tool_call}
+  - {from: run, to: sandbox, carries: tool_call}
+  - {from: agent, to: propose, carries: tool_call}
+  - {from: propose, to: approve, carries: request}
+  - {from: evals, to: agent, carries: evaluates}

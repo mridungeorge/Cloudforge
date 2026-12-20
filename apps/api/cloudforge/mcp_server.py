@@ -31,6 +31,12 @@ Api = Callable[[str, str, Any], Any]
 _PROJECT = {"type": "string", "description": "The project id, from list_projects."}
 _CLOUD = {"type": "string", "enum": ["aws", "azure"], "default": "aws"}
 _EXPORT_CLOUD = {"type": "string", "enum": ["aws", "azure", "gcp"], "default": "aws"}
+_LENS = {
+    "type": "string",
+    "enum": ["direct", "aws", "azure", "gcp"],
+    "default": "direct",
+    "description": "Where the models run: the provider's own API, or a cloud platform.",
+}
 
 
 def _schema(**properties: Any) -> dict[str, Any]:
@@ -71,6 +77,25 @@ TOOLS: list[dict[str, Any]] = [
         "description": "The rule engine's review findings (availability, reliability, "
         "confidentiality, identity, cost, operations) for a project's current design.",
         "inputSchema": _schema(project_id=_PROJECT, cloud=_CLOUD),
+    },
+    {
+        "name": "get_ai_design",
+        "description": "Read an AI project's current design (the AI IR) and its version. AI "
+        "projects show domain 'ai' in list_projects.",
+        "inputSchema": _schema(project_id=_PROJECT),
+    },
+    {
+        "name": "get_ai_evaluation",
+        "description": "For an AI project's current design on one hosting option: the cost "
+        "estimate with price sources, context and latency budgets, availability from published "
+        "SLAs, and the review findings. Quality is not predicted; it is measured by the evals.",
+        "inputSchema": _schema(project_id=_PROJECT, lens=_LENS),
+    },
+    {
+        "name": "get_ai_learning_path",
+        "description": "The lessons of the open curriculum AI Engineering from Scratch behind an "
+        "AI project's components and findings, in order, as links.",
+        "inputSchema": _schema(project_id=_PROJECT),
     },
     {
         "name": "start_generation",
@@ -135,6 +160,18 @@ class Server:
             return self._evaluate(arguments)["availability"]
         if name == "get_findings":
             return self._evaluate(arguments)["review"]
+        if name == "get_ai_design":
+            return self.api("GET", f"/v1/ai/projects/{_id(arguments, 'project_id')}", None)
+        if name == "get_ai_evaluation":
+            project = _id(arguments, "project_id")
+            lens = arguments.get("lens", "direct")
+            if lens not in _LENS["enum"]:
+                raise ToolInputError(f"lens must be one of {', '.join(_LENS['enum'])}")
+            design = self.api("GET", f"/v1/ai/projects/{project}", None)
+            return self.api("POST", f"/v1/ai/engines/evaluate?lens={lens}", design["ir"])
+        if name == "get_ai_learning_path":
+            project = _id(arguments, "project_id")
+            return self.api("GET", f"/v1/ai/projects/{project}/learning-path", None)
         if name == "start_generation":
             project = _id(arguments, "project_id")
             cloud = _cloud(arguments, _EXPORT_CLOUD["enum"])

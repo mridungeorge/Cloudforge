@@ -1,0 +1,19 @@
+id: safety_first
+title: Safety first
+optimises_for: Nothing acts without a check
+guidance: >-
+  Keep untrusted text away from anything that can act, ask a person before every action, limit
+  loops by steps and spend, and check text on the way in and on the way out.
+severity: {SA05: high, SA08: high, SA09: high, SA10: high, SA11: high, SA13: medium}
+blockers: [SA01, SA02, SA03, SA04, SA05, SA06, SA07, SA08, SA12]
+changes:
+  - {kind: input_guardrail, set: {injection_check: true}}
+  - {kind: output_guardrail, set: {policy_check: true}}
+  - {kind: tool, set: {strict_schema: true}}
+  - {kind: code_sandbox, set: {network: false}}
+  - {kind: api_endpoint, set: {auth_required: true}}
+  - {kind: voice_gateway, set: {auth_required: true}}
+not_covered:
+  - Approval steps and guardrails are not added; use the fixes on the review findings.
+  - Adversarial eval examples are not written for you.
+  - No setting makes a design safe; the checks reduce what can go wrong.

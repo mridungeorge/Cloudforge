@@ -1,0 +1,27 @@
+kind: document_source
+title: Document source
+group: knowledge
+summary: Where the content comes from.
+props:
+  type:
+    type: string
+    default: files
+    enum:
+    - files
+    - web
+    - database
+    - tickets
+    - wiki
+    - code
+  contains_personal_data:
+    type: boolean
+    default: false
+  trusted:
+    type: boolean
+    default: true
+    description: Written only by people you trust. Web pages and inbound mail are not.
+connects_to:
+- ingestion_pipeline
+on_request_path: false
+lessons:
+- 11-06

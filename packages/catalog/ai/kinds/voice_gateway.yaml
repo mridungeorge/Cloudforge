@@ -1,0 +1,26 @@
+kind: voice_gateway
+title: Voice gateway
+group: interface
+summary: Real-time audio in and out, with turn-taking and interruption.
+props:
+  barge_in:
+    type: boolean
+    default: true
+    description: The caller can interrupt the reply.
+  auth_required:
+    type: boolean
+    default: true
+  public:
+    type: boolean
+    default: false
+connects_to:
+- speech_to_text
+- text_to_speech
+- input_guardrail
+- workflow
+- agent_loop
+accepts_user: true
+lessons:
+- 06-12
+- 06-14
+- 14-22

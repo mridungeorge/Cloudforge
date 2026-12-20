@@ -1,0 +1,91 @@
+kind: chat_model
+title: Chat model
+group: model
+summary: A text or multimodal generation model, chosen by tier and mapped to a model per lens.
+props:
+  tier:
+    type: string
+    default: balanced
+    enum:
+    - fast
+    - balanced
+    - strongest
+  max_output_tokens:
+    type: integer
+    default: 1024
+    min: 1
+    max: 128000
+  streaming:
+    type: boolean
+    default: true
+  prompt_caching:
+    type: boolean
+    default: false
+    description: Cache the static start of the prompt.
+  batch:
+    type: boolean
+    default: false
+    description: Sent through the provider's batch interface; answers are not live.
+  structured_output:
+    type: boolean
+    default: false
+  timeout_s:
+    type: integer
+    default: 60
+    min: 1
+    max: 3600
+  max_retries:
+    type: integer
+    default: 2
+    min: 0
+    max: 10
+  system_prompt_tokens:
+    type: integer
+    default: 800
+    min: 0
+    max: 200000
+  tools_tokens:
+    type: integer
+    default: 0
+    min: 0
+    max: 200000
+    description: Tool definitions sent with every call.
+  independent_endpoint:
+    type: boolean
+    default: false
+    description: Runs on a different provider or region from the model it backs up.
+usage:
+  input_tokens_per_call:
+    type: integer
+    default: 2000
+    min: 0
+    max: 2000000
+  output_tokens_per_call:
+    type: integer
+    default: 400
+    min: 0
+    max: 128000
+  calls_per_request:
+    type: number
+    default: 1
+    min: 0
+    max: 1000
+  request_share:
+    type: number
+    default: 1
+    min: 0
+    max: 1
+    description: Share of requests that reach this model.
+  cached_input_share:
+    type: number
+    default: 0
+    min: 0
+    max: 1
+    description: Share of input tokens read from the prompt cache.
+connects_to:
+- chat_model
+- self_hosted_inference
+lessons:
+- 11-01
+- 11-03
+- 11-15

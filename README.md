@@ -83,6 +83,37 @@ the sandbox validates and renders each one, and a diagram that fails blocks the 
 failed Terraform check. The rendered pages are added to the zip only after every step passed.
 `blueprint/blueprint.pdf` holds the same document with the diagrams drawn on landscape pages.
 
+## AI designs
+
+A project can be a cloud design or an **AI design** (choose when creating it on `/projects`).
+An AI design is drawn and edited at `/ai/<id>`: the same guided chat, then a canvas of AI
+components (endpoints, models, retrievers, vector indexes, tools, agent loops, guardrails, eval
+suites and others, 26 kinds) checked by its own engines. The brief is
+[`docs/BUILD_PROMPT_AI.md`](docs/BUILD_PROMPT_AI.md) (requirements AFR-01 to AFR-16, ANFR-01 to
+ANFR-06).
+
+- **Lenses:** direct (Anthropic API), AWS, Azure and Google Cloud. Each gives a list-price cost
+  estimate with a source per figure, context and latency budgets, and availability. A model with
+  no published price shows as unpriced. Answer quality is not predicted: it comes from the
+  design's eval suite, and a live run's result line can be pasted in as evidence.
+- **Review and guidance:** 55 review rules with fixes; eight starting patterns; six priority
+  profiles (which can raise severities but never switch a protection off); a library of design
+  principles; and a learning path of lessons for the design.
+- **Export:** a starter Python project (prompts, guardrails, evals, Anthropic SDK) and a
+  blueprint, checked in the sandbox (`sandbox/ai_pipeline.sh`). Export is refused while high
+  safety findings remain.
+- **Hosting:** for an AWS, Azure or Google Cloud lens, **Host on the cloud** creates a linked
+  cloud design to run the app.
+- **MCP:** `get_ai_design`, `get_ai_evaluation` and `get_ai_learning_path`.
+
+Offline checks: `python evals/ai_run.py` replays the AI interviews and adversarial cases.
+
+Credits: the topic map and lesson links come from
+[AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) (MIT).
+The Agent team workspace pattern takes its idea from
+[OpenBot](https://github.com/openbot-hub/openbot); OpenBot is under the PolyForm Noncommercial
+licence, so none of its code or text is used here.
+
 ## Bundle versions
 
 Every bundle has a `cloudforge.json` with the catalog and template versions it was built from and

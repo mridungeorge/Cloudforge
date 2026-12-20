@@ -1,0 +1,29 @@
+kind: ai_gateway
+title: AI gateway
+group: platform
+summary: One place for model routing, fallback, keys, rate limits and spend limits.
+props:
+  fallback:
+    type: boolean
+    default: true
+  semantic_cache:
+    type: boolean
+    default: false
+  rate_limits:
+    type: boolean
+    default: true
+  spend_limit_usd_month:
+    type: number
+    default: 0
+    min: 0
+    max: 10000000
+    description: 0 means no limit.
+connects_to:
+- chat_model
+- embedding_model
+- reranker
+- self_hosted_inference
+lessons:
+- 17-19
+- 17-16
+- 13-21

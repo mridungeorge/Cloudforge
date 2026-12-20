@@ -1,0 +1,17 @@
+kind: speech_to_text
+title: Speech to text
+group: model
+summary: Transcribes audio.
+props:
+  streaming:
+    type: boolean
+    default: true
+usage:
+  audio_minutes_per_request:
+    type: number
+    default: 1
+    min: 0
+    max: 600
+lessons:
+- 06-04
+- 06-05

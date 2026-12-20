@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "AiPatternNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": true,
+          "title": "Props",
+          "type": "object"
+        },
+        "usage": {
+          "additionalProperties": true,
+          "title": "Usage",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "AiPatternNode",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "description": "A product or project whose shape informed a pattern. Linked and credited, never copied.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "read": {
+          "title": "Read",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "licence",
+        "read"
+      ],
+      "title": "Reference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "use_when": {
+      "title": "Use When",
+      "type": "string"
+    },
+    "avoid_when": {
+      "title": "Avoid When",
+      "type": "string"
+    },
+    "lesson": {
+      "title": "Lesson",
+      "type": "string"
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Reference"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "open_decision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Open Decision"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/AiPatternNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Edges",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "summary",
+    "use_when",
+    "avoid_when",
+    "lesson",
+    "nodes",
+    "edges"
+  ],
+  "title": "AiPattern",
+  "type": "object"
+}

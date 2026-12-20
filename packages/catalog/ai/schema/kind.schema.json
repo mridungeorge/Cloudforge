@@ -1,0 +1,267 @@
+{
+  "$defs": {
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "integer",
+            "number",
+            "string",
+            "boolean",
+            "cidr"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Default"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "type",
+        "default"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    },
+    "LensMapping": {
+      "additionalProperties": false,
+      "description": "The service a lens uses for a kind. Written only from a page that was read.",
+      "properties": {
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "docs_url": {
+          "title": "Docs Url",
+          "type": "string"
+        },
+        "checked": {
+          "title": "Checked",
+          "type": "string"
+        },
+        "sla_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sla Key"
+        },
+        "price_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Key"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "service",
+        "docs_url",
+        "checked"
+      ],
+      "title": "LensMapping",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "group": {
+      "enum": [
+        "interface",
+        "model",
+        "knowledge",
+        "agent",
+        "safety",
+        "platform",
+        "quality",
+        "operations"
+      ],
+      "title": "Group",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "props": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "title": "Props",
+      "type": "object"
+    },
+    "usage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "title": "Usage",
+      "type": "object"
+    },
+    "ordered": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Ordered",
+      "type": "array"
+    },
+    "connects_to": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Connects To",
+      "type": "array"
+    },
+    "accepts_user": {
+      "default": false,
+      "title": "Accepts User",
+      "type": "boolean"
+    },
+    "on_request_path": {
+      "default": true,
+      "title": "On Request Path",
+      "type": "boolean"
+    },
+    "lenses": {
+      "additionalProperties": {
+        "$ref": "#/$defs/LensMapping"
+      },
+      "propertyNames": {
+        "enum": [
+          "direct",
+          "aws",
+          "azure",
+          "gcp"
+        ]
+      },
+      "title": "Lenses",
+      "type": "object"
+    },
+    "lessons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Lessons",
+      "type": "array"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "kind",
+    "title",
+    "group",
+    "summary"
+  ],
+  "title": "AiKindEntry",
+  "type": "object"
+}

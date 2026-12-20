@@ -1,0 +1,17 @@
+id: latency_first
+title: Latency first
+optimises_for: Fast first words and fast answers
+guidance: >-
+  Stream everything a person waits for, cache the fixed start of the prompt and avoid extra
+  model calls on the request path. Missing the latency target is a blocker.
+severity: {RL06: medium, QU05: medium}
+blockers: [RL05]
+changes:
+  - {kind: chat_model, set: {streaming: true, prompt_caching: true}}
+  - {kind: api_endpoint, set: {streaming: true}}
+  - {kind: speech_to_text, set: {streaming: true}}
+  - {kind: text_to_speech, set: {streaming: true}}
+  - {kind: retriever, set: {query_rewrite: false}}
+not_covered:
+  - Model tiers are not changed; a faster tier may answer worse, so check it with the evals.
+  - Latency figures are budgets from stated numbers; measure the running system.

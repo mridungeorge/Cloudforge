@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type ProjectSummary } from "@/lib/api";
+import { aiApi } from "@/lib/ai";
 
 export default function Home() {
   const router = useRouter();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [name, setName] = useState("");
+  const [domain, setDomain] = useState<"cloud" | "ai">("cloud");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -34,8 +36,13 @@ export default function Home() {
         onSubmit={async (event) => {
           event.preventDefault();
           try {
-            const project = await api.createProject(name.trim());
-            router.push(`/p/${project.id}`);
+            if (domain === "ai") {
+              const made = await aiApi.create(name.trim());
+              router.push(`/ai/${made.id}`);
+            } else {
+              const project = await api.createProject(name.trim());
+              router.push(`/p/${project.id}`);
+            }
           } catch (e) {
             setError((e as Error).message);
           }
@@ -52,6 +59,18 @@ export default function Home() {
           maxLength={200}
           onChange={(e) => setName(e.target.value)}
         />
+        <label className="sr-only" htmlFor="domain">
+          What to design
+        </label>
+        <select
+          id="domain"
+          className="field w-auto"
+          value={domain}
+          onChange={(e) => setDomain(e.target.value as "cloud" | "ai")}
+        >
+          <option value="cloud">Cloud system</option>
+          <option value="ai">AI system</option>
+        </select>
         <button className="btn-primary whitespace-nowrap" disabled={!name.trim()}>
           New design
         </button>
@@ -64,8 +83,12 @@ export default function Home() {
       <ul className="divide-y rounded border bg-white">
         {projects.map((p) => (
           <li key={p.id}>
-            <Link className="block px-3 py-2 hover:bg-slate-100" href={`/p/${p.id}`}>
+            <Link
+              className="flex justify-between px-3 py-2 hover:bg-slate-100"
+              href={p.domain === "ai" ? `/ai/${p.id}` : `/p/${p.id}`}
+            >
               {p.name}
+              <span className="text-xs text-slate-500">{p.domain === "ai" ? "AI" : "Cloud"}</span>
             </Link>
           </li>
         ))}

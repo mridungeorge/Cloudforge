@@ -1,0 +1,45 @@
+kind: agent_loop
+title: Agent loop
+group: agent
+summary: The model chooses its own next step and tools, inside limits.
+props:
+  max_steps:
+    type: integer
+    default: 12
+    min: 0
+    max: 1000
+    description: 0 means no limit.
+  max_spend_usd_per_run:
+    type: number
+    default: 1
+    min: 0
+    max: 10000
+    description: 0 means no limit.
+  timeout_s:
+    type: integer
+    default: 300
+    min: 1
+    max: 86400
+  checkpoints:
+    type: boolean
+    default: false
+    description: Save state so a long run can resume or roll back.
+connects_to:
+- chat_model
+- ai_gateway
+- retriever
+- tool
+- mcp_server
+- output_guardrail
+- memory_store
+- human_approval
+- embedding_model
+- reranker
+- code_sandbox
+- agent_loop
+- speech_to_text
+- text_to_speech
+lessons:
+- 14-01
+- 14-26
+- 15-13

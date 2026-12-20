@@ -1,0 +1,121 @@
+# Lessons of the open curriculum that the AI catalog refers to. Titles and folder names only,
+# read from the repository's README and folder listing on 2026-12-20; no lesson text is stored.
+source:
+  title: AI Engineering from Scratch
+  author: Rohit Ghumare
+  licence: MIT
+  url: https://github.com/rohitg00/ai-engineering-from-scratch
+  read: "2026-12-20"
+phases:
+  "05": {folder: 05-nlp-foundations-to-advanced, title: "NLP: Foundations to Advanced"}
+  "06": {folder: 06-speech-and-audio, title: Speech & Audio}
+  "10": {folder: 10-llms-from-scratch, title: LLMs from Scratch}
+  "11": {folder: 11-llm-engineering, title: LLM Engineering}
+  "13": {folder: 13-tools-and-protocols, title: Tools & Protocols}
+  "14": {folder: 14-agent-engineering, title: Agent Engineering}
+  "15": {folder: 15-autonomous-systems, title: Autonomous Systems}
+  "17": {folder: 17-infrastructure-and-production, title: Infrastructure & Production}
+  "18": {folder: 18-ethics-safety-alignment, title: "Ethics, Safety & Alignment"}
+  "19": {folder: 19-capstone-projects, title: Capstone Projects}
+lessons:
+  "05-14": {folder: 14-information-retrieval-search, title: "Information Retrieval & Search"}
+  "05-20": {folder: 20-structured-outputs-constrained-decoding, title: "Structured Outputs & Constrained Decoding"}
+  "05-22": {folder: 22-embedding-models-deep-dive, title: Embedding Models Deep Dive}
+  "05-23": {folder: 23-chunking-strategies-rag, title: Chunking Strategies for RAG}
+  "05-27": {folder: 27-llm-evaluation-frameworks, title: "LLM Evaluation: RAGAS, DeepEval, G-Eval"}
+  "06-04": {folder: 04-speech-recognition-asr, title: Speech Recognition (ASR)}
+  "06-05": {folder: 05-whisper-architecture-finetuning, title: "Whisper: Architecture & Fine-Tuning"}
+  "06-07": {folder: 07-text-to-speech, title: Text-to-Speech (TTS)}
+  "06-12": {folder: 12-voice-assistant-pipeline, title: Build a Voice Assistant Pipeline}
+  "06-14": {folder: 14-voice-activity-detection-turn-taking, title: "Voice Activity Detection & Turn-Taking"}
+  "10-06": {folder: 06-instruction-tuning-sft, title: Instruction Tuning — SFT}
+  "10-11": {folder: 11-quantization, title: "Quantization: INT8, GPTQ, AWQ, GGUF"}
+  "11-01": {folder: 01-prompt-engineering, title: "Prompt Engineering: Techniques & Patterns"}
+  "11-02": {folder: 02-few-shot-cot, title: "Few-Shot, CoT, Tree-of-Thought"}
+  "11-03": {folder: 03-structured-outputs, title: Structured Outputs}
+  "11-04": {folder: 04-embeddings, title: "Embeddings & Vector Representations"}
+  "11-05": {folder: 05-context-engineering, title: Context Engineering}
+  "11-06": {folder: 06-rag, title: "RAG: Retrieval-Augmented Generation"}
+  "11-07": {folder: 07-advanced-rag, title: "Advanced RAG: Chunking, Reranking"}
+  "11-08": {folder: 08-fine-tuning-lora, title: "Fine-Tuning with LoRA & QLoRA"}
+  "11-09": {folder: 09-function-calling, title: "Function Calling & Tool Use"}
+  "11-10": {folder: 10-evaluation, title: "Evaluation & Testing"}
+  "11-11": {folder: 11-caching-cost, title: "Caching, Rate Limiting & Cost"}
+  "11-12": {folder: 12-guardrails, title: "Guardrails & Safety"}
+  "11-13": {folder: 13-production-app, title: Building a Production LLM App}
+  "11-14": {folder: 14-model-context-protocol, title: Model Context Protocol (MCP)}
+  "11-15": {folder: 15-prompt-caching, title: "Prompt Caching & Context Caching"}
+  "11-16": {folder: 16-langgraph-state-machines, title: "Agent State Machines — Graphs, Nodes, Checkpoints"}
+  "11-17": {folder: 17-agent-framework-tradeoffs, title: Agent Framework Tradeoffs}
+  "13-01": {folder: 01-the-tool-interface, title: The Tool Interface}
+  "13-02": {folder: 02-function-calling-deep-dive, title: Function Calling Deep Dive}
+  "13-04": {folder: 04-structured-output, title: Structured Output}
+  "13-05": {folder: 05-tool-schema-design, title: Tool Schema Design}
+  "13-06": {folder: 06-mcp-fundamentals, title: "MCP Fundamentals: Stateless Requests and JSON-RPC"}
+  "13-07": {folder: 07-building-an-mcp-server, title: "Building an MCP Server: Stateless Python and TypeScript"}
+  "13-15": {folder: 15-mcp-security-tool-poisoning, title: "MCP Security: Poisoned Metadata, Routing, and MRTR State"}
+  "13-16": {folder: 16-mcp-security-oauth-2-1, title: "MCP Authorization: CIMD, Issuer Binding, PKCE, and Step-Up"}
+  "13-17": {folder: 17-mcp-gateways-and-registries, title: Stateless MCP Gateways and Registry Admission}
+  "13-20": {folder: 20-opentelemetry-genai, title: OpenTelemetry GenAI}
+  "13-21": {folder: 21-llm-routing-layer, title: LLM Routing Layer}
+  "14-01": {folder: 01-the-agent-loop, title: The Agent Loop}
+  "14-06": {folder: 06-tool-use-and-function-calling, title: Tool Use and Function Calling}
+  "14-07": {folder: 07-memory-virtual-context-memgpt, title: "Agent Memory — Virtual Context and Memory Paging"}
+  "14-09": {folder: 09-hybrid-memory-mem0, title: "Hybrid Memory — Vector + Graph + KV"}
+  "14-12": {folder: 12-anthropic-workflow-patterns, title: Anthropic's Workflow Patterns}
+  "14-13": {folder: 13-langgraph-stateful-graphs, title: "Stateful Graph Orchestration — Durable Execution and Checkpoints"}
+  "14-21": {folder: 21-computer-use-agents, title: "Computer Use — Claude, OpenAI CUA, Gemini"}
+  "14-22": {folder: 22-voice-agents-pipecat-livekit, title: "Voice Agents — Pipecat and LiveKit"}
+  "14-24": {folder: 24-agent-observability-platforms, title: "Agent Observability — Langfuse, Phoenix, Opik"}
+  "14-26": {folder: 26-failure-modes-agentic, title: "Failure Modes — Why Agents Break"}
+  "14-27": {folder: 27-prompt-injection-defense, title: Prompt Injection and the PVE Defense}
+  "14-28": {folder: 28-orchestration-patterns, title: "Orchestration Patterns — Supervisor, Swarm, Hierarchical"}
+  "14-30": {folder: 30-eval-driven-agent-development, title: Eval-Driven Agent Development}
+  "15-10": {folder: 10-claude-code-permission-modes, title: Permission Modes for Autonomous Agents}
+  "15-11": {folder: 11-browser-agents, title: Browser Agents and Indirect Prompt Injection}
+  "15-12": {folder: 12-durable-execution, title: Durable Execution for Long-Running Agents}
+  "15-13": {folder: 13-cost-governors, title: "Action Budgets, Iteration Caps, Cost Governors"}
+  "15-14": {folder: 14-kill-switches-canaries, title: "Kill Switches, Circuit Breakers, Canary Tokens"}
+  "15-15": {folder: 15-propose-then-commit, title: "HITL: Propose-Then-Commit"}
+  "15-16": {folder: 16-checkpoints-rollback, title: Checkpoints and Rollback}
+  "15-18": {folder: 18-llama-guard, title: Llama Guard and Input/Output Classification}
+  "17-01": {folder: 01-managed-llm-platforms, title: "Managed LLM Platforms — Bedrock, Azure OpenAI, Vertex AI"}
+  "17-04": {folder: 04-vllm-serving-internals, title: "Serving Engine Internals — PagedAttention, Continuous Batching, Chunked Prefill"}
+  "17-08": {folder: 08-inference-metrics-goodput, title: "Inference Metrics — TTFT, TPOT, ITL, Goodput, P99"}
+  "17-13": {folder: 13-llm-observability, title: LLM Observability Stack Selection}
+  "17-14": {folder: 14-prompt-semantic-caching, title: Prompt Caching and Semantic Caching Economics}
+  "17-15": {folder: 15-batch-apis, title: "Batch APIs — the 50% Discount as Industry Standard"}
+  "17-16": {folder: 16-model-routing, title: Model Routing as a Cost-Reduction Primitive}
+  "17-19": {folder: 19-ai-gateways, title: "AI Gateways — LiteLLM, Portkey, Kong, Bifrost"}
+  "17-20": {folder: 20-shadow-canary-progressive, title: "Shadow, Canary, and Progressive Deployment"}
+  "17-22": {folder: 22-load-testing-llm-apis, title: "Load Testing LLM APIs — k6, LLMPerf, GenAI-Perf"}
+  "17-25": {folder: 25-security-secrets-audit, title: "Security — Secrets, PII Scrubbing, Audit Logs"}
+  "17-26": {folder: 26-compliance-frameworks, title: "Compliance — SOC 2, HIPAA, GDPR, EU AI Act, ISO 42001"}
+  "17-27": {folder: 27-finops-llms, title: "FinOps for LLMs — Unit Economics and Multi-Tenant Attribution"}
+  "17-28": {folder: 28-self-hosted-serving-selection, title: "Self-Hosted Serving Selection — Matching Engine to Hardware and Scale"}
+  "18-12": {folder: 12-red-teaming-pair-automated-attacks, title: "Red-Teaming: PAIR & Automated Attacks"}
+  "18-15": {folder: 15-indirect-prompt-injection, title: Indirect Prompt Injection}
+  "18-16": {folder: 16-red-team-tooling-garak-llamaguard-pyrit, title: "Red-Team Tooling: Garak, Llama Guard, PyRIT"}
+  "18-20": {folder: 20-bias-representational-harm, title: "Bias & Representational Harm"}
+  "18-22": {folder: 22-differential-privacy-for-llms, title: Differential Privacy for LLMs}
+  "18-24": {folder: 24-regulatory-frameworks-eu-us-uk-korea, title: "Regulatory Frameworks: EU, US, UK, Korea"}
+  "18-26": {folder: 26-model-system-dataset-cards, title: "Model, System & Dataset Cards"}
+  "18-27": {folder: 27-data-provenance-training-governance, title: "Data Provenance & Training-Data Governance"}
+  "18-29": {folder: 29-moderation-systems-openai-perspective-llamaguard, title: "Moderation Systems: OpenAI, Perspective, Llama Guard"}
+  "19-01": {folder: 01-terminal-native-coding-agent, title: Terminal-Native Coding Agent}
+  "19-03": {folder: 03-realtime-voice-assistant, title: "Real-Time Voice Assistant (ASR → LLM → TTS)"}
+  "19-04": {folder: 04-multimodal-document-qa, title: Multimodal Document QA (Vision-First)}
+  "19-06": {folder: 06-devops-troubleshooting-agent, title: DevOps Troubleshooting Agent for Kubernetes}
+  "19-07": {folder: 07-end-to-end-fine-tuning-pipeline, title: End-to-End Fine-Tuning Pipeline}
+  "19-08": {folder: 08-production-rag-chatbot, title: Production RAG Chatbot (Regulated Vertical)}
+  "19-13": {folder: 13-mcp-server-with-registry, title: Stateless MCP Server with Registry and Governance}
+  "19-26": {folder: 26-sandbox-runner-denylist, title: Sandbox Runner with Denylist and Path Jail}
+  "19-27": {folder: 27-eval-harness-fixture-tasks, title: Eval Harness with Fixture Tasks}
+  "19-64": {folder: 64-chunking-strategies-advanced, title: "Chunking Strategies, Compared"}
+  "19-65": {folder: 65-hybrid-retrieval-bm25-dense, title: Hybrid Retrieval with BM25 and Dense Embeddings}
+  "19-66": {folder: 66-reranker-cross-encoder, title: Cross-Encoder Reranker}
+  "19-67": {folder: 67-query-rewriting-hyde, title: "Query Rewriting: HyDE, Multi-Query, and Decomposition"}
+  "19-68": {folder: 68-rag-eval-precision-recall, title: "RAG Evaluation: Precision, Recall, MRR, nDCG, Faithfulness, Answer Relevance"}
+  "19-69": {folder: 69-end-to-end-rag-system, title: End-to-End RAG System}
+  "19-83": {folder: 83-prompt-injection-detector, title: Prompt Injection Detector}
+  "19-87": {folder: 87-end-to-end-safety-gate, title: End-to-End Safety Gate}

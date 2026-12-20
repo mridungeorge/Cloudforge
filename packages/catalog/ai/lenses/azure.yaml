@@ -1,0 +1,75 @@
+# What each AI component is called on this platform. Every row was read from the
+# provider's own page; the quotes are in ../research/facts-2026-12-20.yaml.
+# A kind in neither list is your own code on every platform.
+lens: azure
+title: Azure
+platform: Microsoft Foundry
+checked: '2026-12-20'
+services:
+  chat_model:
+    service: Foundry Models
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/capabilities
+    note: 'Two categories: ''Foundry Models sold by Azure'' (incl. all Azure OpenAI models) and ''Foundry
+      Models from partners and community'' (incl. Claude). Source https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+      : "Microsoft Foundry…'
+  embedding_model:
+    service: Foundry Models (Azure OpenAI embeddings; Cohere embed models)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+  reranker:
+    service: Foundry IQ (Azure AI Search) semantic ranker
+    docs_url: https://learn.microsoft.com/en-us/azure/search/semantic-search-overview
+  speech_to_text:
+    service: Azure Speech in Foundry Tools (speech to text)
+    docs_url: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+  text_to_speech:
+    service: Azure Speech in Foundry Tools (text to speech)
+    docs_url: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+  vector_index:
+    service: Foundry IQ (Azure AI Search)
+    docs_url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+    note: 'Agent Service also has managed ''Vector stores'' for the file search tool (capability reference:
+      "| Vector stores | Managed storage and indexing for file search. |", https://learn.microsoft.com/en-us/azure/foundry/concepts/capability-reference).'
+  keyword_index:
+    service: Foundry IQ (Azure AI Search) full-text search
+    docs_url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+  input_guardrail:
+    service: Guardrails and controls in Microsoft Foundry (User input intervention point; classifiers
+      from Azure AI Content Safety)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
+    note: SLA document names the standalone service 'Foundry Content Safety'; the guardrails page still
+      links it as 'Azure AI Content Safety'.
+  output_guardrail:
+    service: Guardrails and controls in Microsoft Foundry (Output intervention point)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
+  ai_gateway:
+    service: Azure AI Gateway (separate resource type) or AI gateway capabilities in Azure API Management
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/configuration/enable-ai-api-management-gateway-portal
+    note: Azure AI Gateway's own overview page (/azure/ai-gateway/overview) was not fetched; GA/preview
+      status unverified. Foundry UI integration is 'rolling out gradually'.
+  fine_tune_job:
+    service: Training in Microsoft Foundry — Managed Training (fine-tuning via SFT, DPO, RFT); Programmed
+      Training (preview)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview
+    note: Supported-models table on this page lists no Claude model (OpenAI gpt-4o/4.1/o4-mini/gpt-5,
+      gpt-oss, Llama, Qwen, Ministral, MAI, etc.). Page title was 'Fine-tuning'-era URL; heading is now
+      'Training in Microsoft Foundry'.
+  tracing:
+    service: Foundry Observability — Tracing (OpenTelemetry, Azure Monitor Application Insights)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/observability
+  eval_suite:
+    service: Foundry Observability — Evaluations (built-in and custom evaluators)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/observability
+  code_sandbox:
+    service: Code Interpreter tool (Foundry Agent Service), backed by Azure Container Apps dynamic sessions
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter
+  agent_loop:
+    service: Foundry Agent Service (prompt agents, hosted agents, Responses API)
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/overview
+    note: 'Hosted agents may be built with the Claude Agent SDK: "Hosted agents are code-based agents
+      you build with Agent Framework, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your
+      own code."'
+  mcp_server:
+    service: MCP tool in Foundry Agent Service (connects to remote MCP servers) + Toolbox (managed MCP
+      endpoint); no first-party MCP *hosting* runtime — self-host on Azure…
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol
+absent: {}

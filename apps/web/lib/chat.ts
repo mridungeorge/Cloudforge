@@ -46,8 +46,10 @@ export async function sendMessage(
   projectId: string,
   message: string,
   onEvent: (event: ChatEvent) => void,
+  domain: "cloud" | "ai" = "cloud",
 ): Promise<void> {
-  const response = await fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/chat`, {
+  const base = domain === "ai" ? "/api/v1/ai/projects" : "/api/v1/projects";
+  const response = await fetch(`${base}/${encodeURIComponent(projectId)}/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ message }),

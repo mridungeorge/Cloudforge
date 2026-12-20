@@ -67,7 +67,7 @@ def test_a_turn_saves_one_version_and_the_history(
     assert history[1]["text"] == "Added a static site."
     calls = store.llm_calls(pid)
     assert [c["task"] for c in calls] == ["intent_router", "architect_turn", "architect_turn"]
-    assert calls[0]["prompt_version"] == "intent_router.v1"
+    assert calls[0]["prompt_version"] == "intent_router.v2"
     assert calls[1]["prompt_version"] == "architect_turn.v1"
     assert (calls[1]["ir_version_before"], calls[1]["ir_version_after"]) == (1, 2)
     assert len({c["trace_id"] for c in calls}) == 1

@@ -1,0 +1,98 @@
+# Models on this platform, each row read from the provider's page on the date given.
+# prices are USD per million tokens, as strings; a model without prices has none on
+# a page that was read, and its cost shows as unavailable. Never fill one from memory.
+lens: direct
+checked: '2026-12-20'
+tiers:
+  fast: claude-haiku-5-5
+  balanced: claude-sonnet-5-5
+  strongest: claude-opus-5-5
+chat:
+- id: claude-fable-5-2
+  family: claude-fable-5-2
+  title: Claude Fable 5.2
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '8'
+    output: '40'
+    cache_write: '10'
+    cache_read: '0.2'
+    batch_input: '4'
+    batch_output: '20'
+  source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+  price_url: https://platform.claude.com/docs/en/about-claude/pricing
+  quote: '| Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 /
+    MTok |'
+- id: claude-opus-5-5
+  family: claude-opus-5-5
+  title: Claude Opus 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '4'
+    output: '20'
+    cache_write: '5'
+    cache_read: '0.2'
+    batch_input: '2'
+    batch_output: '10'
+  source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+  price_url: https://platform.claude.com/docs/en/about-claude/pricing
+  quote: '| Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok<sup>2</sup> | $20 / MTok
+    |'
+- id: claude-sonnet-5-5
+  family: claude-sonnet-5-5
+  title: Claude Sonnet 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '2'
+    output: '10'
+    cache_write: '2.5'
+    cache_read: '0.1'
+    batch_input: '1'
+    batch_output: '5'
+  source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+  price_url: https://platform.claude.com/docs/en/about-claude/pricing
+  quote: '| Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok<sup>2</sup> | $10
+    / MTok |'
+- id: claude-haiku-5-5
+  family: claude-haiku-5-5
+  title: Claude Haiku 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '0.1'
+    output: '0.5'
+    cache_write: '0.125'
+    cache_read: '0.01'
+    batch_input: '0.05'
+    batch_output: '0.25'
+  long_prompt:
+    over_tokens: 100000
+    prices:
+      input: '0.5'
+      output: '2.5'
+      cache_write: '0.625'
+      cache_read: '0.05'
+      batch_input: '0.25'
+      batch_output: '1.25'
+  source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+  price_url: https://platform.claude.com/docs/en/about-claude/pricing
+  quote: '| Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20
+    / MTok | $0.01 / MTok | $0.50 / MTok |'
+embedding: []
+notes:
+- Anthropic offers no embedding model of its own; its page names a third party.

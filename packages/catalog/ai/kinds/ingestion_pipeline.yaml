@@ -1,0 +1,53 @@
+kind: ingestion_pipeline
+title: Ingestion pipeline
+group: knowledge
+summary: Parses, chunks, embeds and indexes documents.
+props:
+  chunk_tokens:
+    type: integer
+    default: 500
+    min: 50
+    max: 8000
+  overlap_tokens:
+    type: integer
+    default: 50
+    min: 0
+    max: 2000
+  schedule:
+    type: string
+    default: daily
+    enum:
+    - once
+    - monthly
+    - weekly
+    - daily
+    - hourly
+    - live
+  vision_parsing:
+    type: boolean
+    default: false
+    description: Read scanned pages and diagrams with a vision model.
+usage:
+  documents_per_month:
+    type: integer
+    default: 1000
+    min: 0
+    max: 100000000
+  tokens_per_document:
+    type: integer
+    default: 2000
+    min: 1
+    max: 10000000
+ordered:
+- - overlap_tokens
+  - chunk_tokens
+connects_to:
+- vector_index
+- keyword_index
+- embedding_model
+- chat_model
+on_request_path: false
+lessons:
+- 05-23
+- 11-07
+- 19-64

@@ -1,0 +1,1201 @@
+# AI system design catalog facts. Checked 2026-12-20 against official provider pages fetched during the task.
+# `unverified` = could not be confirmed on a fetched official page. Quotes marked quote_truncated / [truncated] are fragments
+# (the page fetcher capped quotation length); table-row quotes may have link targets shortened.
+meta:
+  checked: 2026-12-20
+  lenses: [direct, aws, azure, gcp]
+  platform_names:
+    azure:
+      current_name: Microsoft Foundry
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/what-is-foundry
+      quote: "Microsoft Foundry unifies agents, models, and tools under a single management grouping with built-in enterprise-readiness capabilities including tracing, monitoring, evaluations, and customizable enterprise setup configurations."
+      renames:
+        - quote: "| Brand | Azure AI Studio / Azure AI Foundry | Microsoft Foundry |"
+        - quote: "| Brand | Azure AI Services | Foundry Tools |"
+        - quote: "| Agent API | Assistants API (Agents v0.5/v1) | Responses API (Agents v2) |"
+        - quote: "| Resource model | Hub + Azure OpenAI + Azure AI Services | Foundry resource (single, with projects) |"
+        - note: "Azure AI Search docs are now titled 'Foundry IQ (Azure AI Search)' (see vector_index)."
+        - note: "Learn URLs moved from /azure/ai-foundry/... to /azure/foundry/... (canonicalUrl on fetched pages)."
+
+    gcp:
+      current_name: "Gemini Enterprise Agent Platform"   # also written "Gemini platform" and "Agent Platform" on the same doc set
+      formerly: "Vertex AI"
+      naming_note: >-
+        Google's pages use three names interchangeably: "Gemini Enterprise Agent Platform" (SLA title, breadcrumbs),
+        "Gemini platform" (pricing/SLA page titles, doc body text) and "Agent Platform" (rename table). Old
+        cloud.google.com/vertex-ai/... URLs still resolve or 301 to docs.cloud.google.com.
+      sources:
+        - url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes
+          quote: "Vertex AI Platform | Agent Platform"
+          note: 'Release note dated April 22, 2026, titled "Vertex AI to Gemini Enterprise Agent Platform naming changes". Other rows relayed: "Vertex AI Studio | Agent Studio", "Vertex AI Search | Agent Search", "Vertex AI Vector Search | Vector Search", "Vertex AI Agent Engine | Agent Runtime".'
+        - url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview
+          quote: "is a unified platform to build, deploy, govern, and optimize enterprise-grade AI agents and model-based solutions."
+          note: "[truncated: subject of sentence not relayed]"
+
+  lens_unverified_summary:
+    azure:
+      - "Claude per-million-token prices on any Microsoft page (Microsoft defers to Anthropic's pricing + Marketplace CCU price)."
+      - "CCU unit price (stated only as 'published on the Claude offer on Azure Marketplace'; offer page not fetched)."
+      - "Cohere embedding model prices."
+      - "Embedding prices on the named page domains (only verified via prices.azure.com Retail Prices API)."
+      - "Azure AI Gateway GA/preview status and its own overview page."
+      - "Time-to-first-token figures for any model; any latency figure for Claude."
+      - "Claude per-model quotas/rate limits page (claude-models-quotas-limits) not fetched."
+services:
+  direct:
+    chat_model:
+      name: "Claude API (Messages API) on the Claude Developer Platform"
+      docs_url: https://platform.claude.com/docs/en/managed-agents/overview
+      quote: "| **What it is** | Direct model prompting access | Pre-built, configurable agent harness that runs in managed infrastructure |"
+      note: "Row is from the 'Messages API | Claude Managed Agents' comparison table; the Messages API column is the direct LLM API."
+    embedding_model:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/build-with-claude/embeddings
+      quote: "Anthropic does not offer its own embedding model. One embeddings provider with a wide variety of models and capabilities is Voyage AI by MongoDB."
+      note: "No first-party service. Anthropic's page points to Voyage AI (a third party, MongoDB's Atlas Embedding and Reranking API)."
+    reranker:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/build-with-claude/embeddings
+      quote: "Voyage AI also offers rerankers, which take a query and a list of documents and return them ranked by relevance to the query."
+      note: "No first-party reranker; the only rerankers named on Anthropic's docs are Voyage AI's (third party): rerank-3, rerank-3-lite, rerank-2.5, rerank-2.5-lite."
+    speech_to_text:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/about-claude/models/overview
+      quote: "All current models support text and image input, text output, multilingual capabilities, vision, and tool use."
+      note: "No speech/audio transcription page exists in the docs index (https://platform.claude.com/llms.txt, searched for speech|audio|voice). Absence is inferred from the index, not stated by Anthropic."
+    text_to_speech:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/about-claude/models/overview
+      quote: "All current models support text and image input, text output, multilingual capabilities, vision, and tool use."
+      note: "No text-to-speech page in the docs index (https://platform.claude.com/llms.txt). Absence inferred from the index."
+    vector_index:
+      name: null
+      docs_url: https://platform.claude.com/llms.txt
+      quote: null
+      note: "No managed vector store/search page found in the docs index (searched for vector|file-search). Absence inferred; no sentence states it."
+    keyword_index:
+      name: null
+      docs_url: https://platform.claude.com/llms.txt
+      quote: null
+      note: "No managed lexical/full-text search service found in the docs index. Absence inferred; no sentence states it."
+    input_guardrail:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks
+      quote: "**Harmlessness screens:** Use a lightweight model such as Claude Haiku 5.5 to pre-screen user input before it reaches your main conversation."
+      note: "No standalone managed guardrail product; Anthropic documents a do-it-yourself screening pattern with a small Claude model, plus model-side safety classifiers that can return stop_reason \"refusal\"."
+    output_guardrail:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks
+      quote: "**Screen tool outputs before Claude acts on them.** Apply the same lightweight-model screening pattern you use for user input to the content your tools return."
+      note: "No standalone managed output-guardrail product; documented pattern only."
+    ai_gateway:
+      name: null
+      docs_url: https://platform.claude.com/llms.txt
+      quote: null
+      note: "No managed LLM gateway/routing product found in the docs index (searched for gateway). Absence inferred."
+    fine_tune_job:
+      name: null
+      docs_url: https://platform.claude.com/llms.txt
+      quote: null
+      note: "No fine-tuning page found in the docs index (searched for fine-tun). Absence inferred; no sentence states it."
+    tracing:
+      name: "OpenTelemetry tracing for the Claude API (plus the session viewer in the Claude Console for Managed Agents)"
+      docs_url: https://platform.claude.com/docs/en/manage-claude/opentelemetry
+      quote: "Trace your Messages API requests, tool uses, and Managed Agents sessions with OpenTelemetry spans from the Anthropic SDK and the Claude API."
+      status: stable
+      second_source:
+        docs_url: https://platform.claude.com/docs/en/managed-agents/session-observability
+        quote: "Use the session viewer in the Claude Console to inspect what an agent did in a session, without writing any code."
+      note: "Emits OpenTelemetry spans to your own observability backend; it is not a hosted trace store."
+    eval_suite:
+      name: null
+      docs_url: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests
+      quote: "Building a successful LLM-based application starts with clearly defining your success criteria and then designing evaluations to measure performance against them."
+      note: "This page is guidance for building your own evaluations. No managed evaluation service page was found in the docs index; a Console evaluation tool is unverified."
+    code_sandbox:
+      name: "Code execution tool"
+      docs_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
+      quote: "The code execution tool allows Claude to run Bash commands and manipulate files, including writing code, in a secure, sandboxed environment."
+      status: stable
+      pricing_quote: "Additional usage beyond 1,550 hours is billed at **$0.05 USD per hour, per container**."
+      pricing_url: https://platform.claude.com/docs/en/about-claude/pricing
+    agent_loop:
+      name: "Claude Managed Agents"
+      docs_url: https://platform.claude.com/docs/en/managed-agents/overview
+      quote: "Claude Managed Agents provides the harness and infrastructure for running Claude as an autonomous agent."
+      status: "beta (beta header managed-agents-2026-04-01)"
+      pricing_quote: "| Session runtime | $0.08 USD per session-hour | `running` status duration |"
+      pricing_url: https://platform.claude.com/docs/en/about-claude/pricing
+      also_available_quote: "Claude Managed Agents is also available on [Amazon Bedrock], [Claude Platform on AWS], and [Claude Models on Google Cloud (Anthropic managed)]."
+    mcp_server:
+      name: "MCP connector"
+      docs_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+      quote: "Connect to remote MCP servers directly from the Messages API without an MCP client, and allowlist, denylist, or configure individual tools."
+      status: "beta (beta header mcp-client-2026-11-21)"
+      note: "This is connector support for remote MCP servers that you or a vendor host; it is not MCP server hosting. The docs index also lists 'MCP tunnels' pages (https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview), not fetched - details unverified."
+
+  aws:
+    chat_model:
+      name: Amazon Bedrock
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+      quote: "Amazon Bedrock is a fully managed service that provides secure, enterprise-grade access to high-performing foundation models from leading AI companies, enabling you to build and scale generative AI applications."
+      note: >-
+        Same page shows Messages, Responses, Chat Completions, Converse and Invoke APIs and says
+        "For new applications, we recommend the `bedrock-runtime` endpoint." A second endpoint,
+        `bedrock-mantle`, appears on model cards.
+    embedding_model:
+      name: Amazon Bedrock (Amazon Titan Text Embeddings V2 / Amazon Nova Multimodal Embeddings / Cohere Embed v4)
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-text-embeddings-v2.html
+      quote: "Titan Text Embeddings V2 is Amazon's second-generation text embeddings model with configurable output dimensions and improved accuracy for retrieval tasks."
+    reranker:
+      name: Amazon Bedrock Rerank API (models Amazon Rerank 1.0, Cohere Rerank 3.5)
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html
+      quote: "A reranker model calculates the relevance of chunks to a query and reorders the results based on the scores that it calculates."
+      models:
+        - row_quote: "| Amazon | Rerank 1.0 | amazon.rerank-v1:0 | ap-northeast-1<br />ca-central-1<br />eu-central-1<br />us-west-2 |"
+          source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html
+        - row_quote: "| Cohere | Rerank 3.5 | cohere.rerank-v3-5:0 | ap-northeast-1<br />ca-central-1<br />eu-central-1<br />us-east-1<br />us-west-2 |"
+          source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html
+      note: "Amazon Rerank 1.0 is NOT listed on the 'Models at a glance' page (model-cards.html); only Cohere Rerank 3.5 has a model card there."
+    speech_to_text:
+      name: Amazon Transcribe
+      docs_url: https://aws.amazon.com/transcribe/
+      quote: "Amazon Transcribe is a fully managed, automatic speech recognition (ASR) service that makes it easy for developers"
+      quote_truncated: true
+      note: "Product page, not docs. Speech-to-speech models (Nova 2 Sonic, Nova 2.5 Sonic) are also listed on Bedrock's model-cards page; not investigated further."
+    text_to_speech:
+      name: Amazon Polly
+      docs_url: https://aws.amazon.com/polly/
+      quote: "Amazon Polly is a fully-managed service that generates voice on demand, converting any text to an audio stream."
+    vector_index:
+      name: Amazon S3 Vectors
+      docs_url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html
+      quote: "Amazon S3 Vectors delivers purpose-built, cost-optimized vector storage for AI agents, inference, RAG, and semantic search."
+      alternatives:
+        - name: Amazon OpenSearch Serverless (vector search collection)
+          docs_url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html
+          quote: "With the vector search collection type in OpenSearch Serverless, you can perform scalable, high-performing similarity searches."
+        - name: Amazon Bedrock Knowledge Bases (managed RAG on top of a vector store)
+          docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+          quote: "With Amazon Bedrock Knowledge Bases, you can integrate proprietary information into your generative-AI applications."
+          vector_store_tab_headings_verbatim: ["OpenSearch Serverless", "Amazon OpenSearch Service Managed Clusters", "Amazon S3 Vectors", "Amazon Aurora (RDS)", "Neptune Analytics graphs (GraphRAG)", "Pinecone", "Redis Enterprise Cloud", "MongoDB Atlas"]
+          vector_store_source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html
+      note: >-
+        S3 Vectors page also states latency design targets: "delivers sub-second latency for
+        infrequent queries and as low as 100 milliseconds for more frequent queries." and
+        "S3 Vectors is ideal for workloads where queries are less frequent." GA-vs-preview status
+        is not stated on the page: unverified.
+    keyword_index:
+      name: Amazon OpenSearch Service
+      docs_url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+      quote: "Amazon OpenSearch Service is a managed service that makes it easy to deploy, operate, and scale OpenSearch clusters in the AWS Cloud."
+      note: >-
+        The what-is page does not itself use the words "full-text search". Surprise: S3 Vectors now
+        also does lexical search — "Full-text search matches the exact terms in a query against the
+        text in those fields, using BM25 (Best Matching 25) scoring." and "Beyond vector similarity
+        search, S3 Vectors also supports full-text search and hybrid search, so you can combine
+        exact keyword matching with semantic similarity in a single query."
+        (https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html)
+    input_guardrail:
+      name: Amazon Bedrock Guardrails
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+      quote: "If a guardrail is used, it will evaluate the input prompts and the FM completions against the defined filters."
+      note: 'Standalone use: "Guardrails can also be used directly through the `ApplyGuardrail` API without invoking the foundation models." Content-filter categories quoted: "Hate, Insults, Sexual, Violence, Misconduct and Prompt Attack".'
+    output_guardrail:
+      name: Amazon Bedrock Guardrails
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+      quote: "Amazon Bedrock Guardrails provides configurable safeguards to help you build safe generative AI applications."
+      note: 'Output-specific filters: "Contextual grounding checks – This filter helps you detect hallucinations in model responses if they are not grounded (factually inaccurate or add new information) in the source or are irrelevant to to the user''s query." (typo "to to" is in the source). Coverage excludes reasoning blocks: "user inputs or model responses (excluding reasoning content blocks)".'
+      pricing_quotes:   # from https://aws.amazon.com/bedrock/pricing/ (fragments)
+        - "$0.15 per 1,000 text units"   # content filters and denied topics (attribution per summariser, not quoted)
+        - "$0.10 per 1,000 text units"   # sensitive information filters and contextual grounding checks (attribution per summariser)
+    ai_gateway:
+      name: Amazon Bedrock Gateway   # gated preview
+      status: gated preview (announced 2026-12-01)
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/gateway.html
+      quote: "A Regional Amazon Bedrock resource that governs inference."
+      supporting:
+        - url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+          quote: "Use Gateway to control model access, enforce spending limits, and monitor inference across Amazon Bedrock and supported external model providers."
+        - url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+          quote: "Both previews are available to select customers."
+        - url: https://docs.aws.amazon.com/bedrock/latest/userguide/gateway.html
+          quote: "During preview, manage gateways with signed Amazon Bedrock control plane API requests."
+      ga_alternative:
+        name: Amazon Bedrock intelligent prompt routing
+        docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html
+        quote: "Amazon Bedrock intelligent prompt routing provides a single serverless endpoint to efficiently route requests between different foundational models within the same model family."
+        caveat: 'Claude Fable 5.2 model card lists "Intelligent prompt routing — No".'
+      note: "Do not confuse with Amazon Bedrock AgentCore Gateway, which is an MCP tool gateway (see mcp_server), not an LLM gateway."
+    fine_tune_job:
+      name: Amazon Bedrock model customization (custom models)
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html
+      quote: "Amazon Bedrock currently provides the following customization methods."
+      methods_named_on_page: ["Supervised fine-tuning", "Reinforcement fine-tuning", "Distillation"]
+      note: "Continued pre-training is NOT named on the current custom-models page (an image alt-text on the overview page still mentions it). Which models support fine-tuning (incl. any Claude model): unverified."
+    tracing:
+      name: Amazon Bedrock AgentCore Observability (powered by Amazon CloudWatch)
+      docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html
+      quote: "AgentCore emits telemetry data in a standardized OpenTelemetry (OTEL)-compatible format, so you can integrate it with your existing monitoring and observability stack."
+      supporting:
+        - name: Amazon CloudWatch generative AI observability
+          url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html
+          quote: "With Amazon CloudWatch, you can observe generative AI workloads, including Amazon Bedrock AgentCore agents, and gain insights into AI performance, health, and accuracy."
+        - name: Amazon Bedrock model invocation logging
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+          quote: "You can use model invocation logging to collect invocation logs, model input data, and model output data for all invocations in your AWS account used in Amazon Bedrock in a Region."
+    eval_suite:
+      name: Amazon Bedrock evaluations   # agent-level: Amazon Bedrock AgentCore Evaluations
+      docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+      quote: "Use Amazon Bedrock evaluations to evaluate the performance and effectiveness of Amazon Bedrock models and knowledge bases, as well as models and Retrieval Augmented Generation (RAG) sources outside of Amazon Bedrock."
+      supporting:
+        - name: Amazon Bedrock AgentCore Evaluations
+          url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+          quote: "A purpose-built evaluation service for automated, consistent, and data-driven agent assessment."
+    code_sandbox:
+      name: Amazon Bedrock AgentCore Code Interpreter
+      docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html
+      quote: "The Amazon Bedrock AgentCore Code Interpreter enables AI agents to write and execute code securely in sandbox environments, enhancing their accuracy and expanding their ability to solve complex end-to-end tasks."
+      languages_quote: "Multiple languages including Python, JavaScript and TypeScript"
+      price_quote: "$0.0895 per vCPU-hour"   # fragment, https://aws.amazon.com/bedrock/agentcore/pricing/
+    agent_loop:
+      name: Amazon Bedrock AgentCore (Harness = managed agent loop; Runtime = serverless agent hosting)
+      docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+      quote: "A managed agent loop that lets you define and invoke AI agents with a single API call."
+      supporting:
+        - name: AgentCore Runtime
+          quote: "A secure, serverless runtime environment purpose-built for deploying and scaling dynamic AI agents and tools."
+          price_quote: "$0.1276 per vCPU-hour (consumption)"   # fragment, https://aws.amazon.com/bedrock/agentcore/pricing/
+        - name: Claude Managed Agents for Amazon Bedrock (preview, 2026-12-01)
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+          quote: "Build long-running Claude agents that call tools and execute code in your AWS account."
+      note: 'Older "Agents" feature (agents.html) is still linked from model cards ("Agents — Yes"); its current product name was not verified.'
+    mcp_server:
+      name: Amazon Bedrock AgentCore Runtime (host MCP servers) + AgentCore Gateway (expose APIs/Lambda as MCP tools)
+      docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html
+      quote: "Amazon Bedrock AgentCore Runtime lets you deploy and run Model Context Protocol (MCP) servers in the AgentCore Runtime."
+      supporting:
+        - name: AgentCore Gateway
+          url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+          quote: "A secure way to convert your APIs, Lambda functions, and existing services into Model Context Protocol (MCP)-compatible tools and also connect to pre-existing MCP servers, making them available to AI agents through Gateway endpoints with just a few lines of code."
+          price_quote: "$0.005 per 1,000 invocations"   # fragment, agentcore pricing page
+        - name: AgentCore Registry
+          url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+          quote: "A centralized catalog for discovering and managing agents, MCP servers, tools, skills and custom resources across your organization."
+
+  azure:
+    chat_model:
+      name: Foundry Models
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/capabilities
+      quote: "| Foundry Models | Catalog of models from Microsoft, OpenAI, Anthropic, Meta, and others. | Use to choose and deploy the model behind your app or agent."
+      note: "Two categories: 'Foundry Models sold by Azure' (incl. all Azure OpenAI models) and 'Foundry Models from partners and community' (incl. Claude). Source https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure : \"Microsoft Foundry Models in the model catalog comprise two main categories, namely Foundry Models sold by Azure and Foundry Models from partners and community.\""
+    embedding_model:
+      name: Foundry Models (Azure OpenAI embeddings; Cohere embed models)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+      quote: "`text-embedding-3-large` is the latest and most capable embedding model."
+    reranker:
+      name: Foundry IQ (Azure AI Search) semantic ranker
+      docs_url: https://learn.microsoft.com/en-us/azure/search/semantic-search-overview
+      quote: "In Foundry IQ (Azure AI Search), semantic ranker is a feature that measurably improves search relevance by using Microsoft's language understanding models to rerank search results."
+      alternative:
+        name: Cohere rerank models in Foundry Models (Cohere-rerank-v5-pro, Cohere-rerank-v5-fast, Cohere-rerank-v4.0-pro, Cohere-rerank-v4.0-fast)
+        docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `Cohere-rerank-v5-pro` | text classification (rerank) |"
+    speech_to_text:
+      name: Azure Speech in Foundry Tools (speech to text)
+      docs_url: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+      quote: "Azure Speech in Foundry Tools provides speech to text, text to speech, and other capabilities through a Microsoft Foundry resource."
+      quote_2: "Use speech to text to convert audio into text."
+    text_to_speech:
+      name: Azure Speech in Foundry Tools (text to speech)
+      docs_url: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+      quote: "With text to speech, you can convert input text into humanlike synthesized speech."
+    vector_index:
+      name: Foundry IQ (Azure AI Search)
+      docs_url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+      quote: "Foundry IQ (Azure AI Search) is a fully managed, cloud-hosted service that connects your data to AI."
+      quote_2: "Internally, inbound text is tokenized and stored in inverted indexes, while inbound vectors are stored in vector indexes."
+      note: "Agent Service also has managed 'Vector stores' for the file search tool (capability reference: \"| Vector stores | Managed storage and indexing for file search. |\", https://learn.microsoft.com/en-us/azure/foundry/concepts/capability-reference)."
+    keyword_index:
+      name: Foundry IQ (Azure AI Search) full-text search
+      docs_url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+      quote: "Full-text, vector, hybrid, and multimodal queries over local (indexed) and remote content."
+      quote_2: "Combine full-text search with vector search (hybrid search) to balance precision and recall."
+    input_guardrail:
+      name: Guardrails and controls in Microsoft Foundry (User input intervention point; classifiers from Azure AI Content Safety)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
+      quote: "User input — The prompt sent to a model or agent."
+      quote_2: "Guardrails leverage classification models from Azure AI Content Safety to detect harmful content across supported risk categories."
+      caveat_claude: "The guardrail system applies to all Foundry Models sold by Azure, except for prompts and completions processed by audio transcription models."
+      caveat_claude_2:
+        docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+        quote: "Configure AI content safety during model inference, because Foundry doesn't provide built-in content filtering for Claude models at deployment time."
+      note: "SLA document names the standalone service 'Foundry Content Safety'; the guardrails page still links it as 'Azure AI Content Safety'."
+    output_guardrail:
+      name: Guardrails and controls in Microsoft Foundry (Output intervention point)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
+      quote: "Output — The final completion returned to the user."
+      quote_2: "Microsoft Foundry provides safety and security guardrails that you can apply to core models and agents."
+    ai_gateway:
+      name: Azure AI Gateway (separate resource type) or AI gateway capabilities in Azure API Management
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/configuration/enable-ai-api-management-gateway-portal
+      quote: "Microsoft Foundry can consume models through either Azure AI Gateway or Azure API Management."
+      quote_2: "Azure AI Gateway has its own resource type and management experience, separate from API Management."
+      quote_3: "API Management isn't deprecated."
+      related:
+        name: Model router (in-catalog routing model)
+        docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/capability-reference
+        quote: "| Model router | Route requests automatically to the best model for cost and quality. |"
+      note: "Azure AI Gateway's own overview page (/azure/ai-gateway/overview) was not fetched; GA/preview status unverified. Foundry UI integration is 'rolling out gradually'."
+    fine_tune_job:
+      name: "Training in Microsoft Foundry — Managed Training (fine-tuning via SFT, DPO, RFT); Programmed Training (preview)"
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview
+      quote: "Microsoft Foundry provides two training approaches. Managed Training runs a training job from your data and settings. Programmed Training (preview) lets you control training steps in Python."
+      note: "Supported-models table on this page lists no Claude model (OpenAI gpt-4o/4.1/o4-mini/gpt-5, gpt-oss, Llama, Qwen, Ministral, MAI, etc.). Page title was 'Fine-tuning'-era URL; heading is now 'Training in Microsoft Foundry'."
+    tracing:
+      name: Foundry Observability — Tracing (OpenTelemetry, Azure Monitor Application Insights)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/observability
+      quote: "Built on OpenTelemetry standards and integrated with Azure Monitor Application Insights, tracing enables debugging complex agent behaviors, identifying performance bottlenecks, and understanding multi-step reasoning chains."
+    eval_suite:
+      name: Foundry Observability — Evaluations (built-in and custom evaluators)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/concepts/observability
+      quote: "Evaluation measures the quality, safety, and reliability of model and agent outputs throughout development and production."
+      quote_2: "| Evaluations | Score generative AI apps and agents from the portal, SDK, or CI/CD. |  (https://learn.microsoft.com/en-us/azure/foundry/concepts/capability-reference)"
+    code_sandbox:
+      name: Code Interpreter tool (Foundry Agent Service), backed by Azure Container Apps dynamic sessions
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter
+      quote: "Code Interpreter enables a Microsoft Foundry agent to run Python code in a sandboxed execution environment."
+      quote_2: "The sandbox is designed for running untrusted code and uses dynamic sessions (code interpreter sessions) in Azure Container Apps. Each session is isolated by a Hyper-V boundary."
+      quote_3: "Each session is active by default for one hour with an idle timeout of 30 minutes."
+    agent_loop:
+      name: Foundry Agent Service (prompt agents, hosted agents, Responses API)
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/overview
+      quote: "Foundry Agent Service is a managed platform for building, deploying, and scaling AI agents."
+      quote_2: "| Agent Runtime | Hosts and scales prompt agents and Hosted agents. Manages conversations, tool calls, and agent lifecycle. |"
+      note: "Hosted agents may be built with the Claude Agent SDK: \"Hosted agents are code-based agents you build with Agent Framework, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your own code.\""
+    mcp_server:
+      name: MCP tool in Foundry Agent Service (connects to remote MCP servers) + Toolbox (managed MCP endpoint); no first-party MCP *hosting* runtime — self-host on Azure Container Apps or Azure Functions
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol
+      quote: "Connect your Foundry agents to Model Context Protocol (MCP) servers by using the MCP tool."
+      quote_2: "The Agent Service runtime only accepts a remote MCP server endpoint. If you want to add tools from a local MCP server, you need to self-host it on Azure Container Apps or Azure Functions to get a remote MCP server endpoint."
+      toolbox:
+        docs_url: https://learn.microsoft.com/en-us/azure/foundry/agents/overview
+        quote: "You curate the tools once, and Foundry exposes them behind one managed MCP-compatible endpoint that any agent or runtime can consume, regardless of framework."
+
+  gcp:
+    chat_model:
+      name: "Gemini API on Gemini Enterprise Agent Platform (generateContent / streamGenerateContent); partner models incl. Claude via Model Garden"
+      docs_url: https://docs.cloud.google.com/gemini/platform/models/capabilities/send-chat-prompts-gemini.md.txt
+      quote: "To send prompts programmatically to the model, you can use the REST API, Google Gen AI SDK, Gemini platform SDK"
+      note: "[truncated]. Method names come from the SLA page row: \"generateContent and streamGenerateContent methods of Gemini platform API when used with Gemini models\" (https://cloud.google.com/vertex-ai/generative-ai/sla)."
+    embedding_model:
+      name: "Gemini platform Text embeddings API (models gemini-embedding-001, gemini-embedding-2, text-embedding-005, text-multilingual-embedding-002)"
+      docs_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+      quote: "This document describes how to create a text embedding using the Gemini platform Text embeddings API."
+    reranker:
+      name: "Ranking API (Agent Search, formerly Vertex AI Search); surfaced in Agent Retrieval as VertexRanker"
+      docs_url: https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking
+      quote: "The ranking API takes a list of documents and reranks those documents based on how relevant the documents are to a query."
+      note: "Models listed on page: semantic-ranker-default-005 (semantic-ranker-default@latest), semantic-ranker-fast-005 (semantic-ranker-fast@latest), -004, -003, -002 variants. 'VertexRanker' name seen only in a search-result title (https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/query-search/reranking), page not fetched."
+    speech_to_text:
+      name: "Cloud Speech-to-Text"
+      docs_url: https://docs.cloud.google.com/speech-to-text/docs/overview
+      quote: "Cloud Speech-to-Text is an API that lets you integrate Google's speech recognition technologies"
+      note: "[truncated]. Current model name (e.g. Chirp) unverified — not stated on the fetched page."
+    text_to_speech:
+      name: "Cloud Text-to-Speech"
+      docs_url: https://docs.cloud.google.com/text-to-speech/docs/basics
+      quote: "Cloud Text-to-Speech is an API that lets you create natural-sounding, synthetic human speech as playable audio."
+      note: "https://docs.cloud.google.com/text-to-speech/docs/overview returned HTTP 404; /docs/basics used instead."
+    vector_index:
+      name: "Vector Search (formerly Vertex AI Vector Search); the newer generation at .../vector-search-2/ is called Agent Retrieval in page text"
+      docs_url: https://docs.cloud.google.com/gemini/platform/build/vector-search/overview
+      quote: "Vector Search is a powerful vector search engine built on groundbreaking technology developed by Google Research."
+      note: 'Overview page also relays: "AI-native search engine for storing, searching, and managing data for AI applications." (https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview). "Vector Search 2.0" appears only in URL paths/search titles; the fetched vector-search-2 page body says "Agent Retrieval".'
+    keyword_index:
+      name: "Agent Retrieval (Vector Search 2.0) full-text search"
+      docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/query-search/search
+      quote: "The Search API offers a variety of ways to search for Data Objects: vector search, full text search, and semantic search."
+      note: 'Also: "This performs full-text search without sparse vectors." and "Additionally, multiple searches of any type can be combined together to achieve hybrid search." Agent Search (formerly Vertex AI Search) as a lexical engine: unverified (not fetched).'
+    input_guardrail:
+      name: "Model Armor"
+      docs_url: https://docs.cloud.google.com/model-armor/overview
+      quote: "Model Armor is a Google Cloud service designed to enhance the security and safety of your AI applications."
+    output_guardrail:
+      name: "Model Armor"
+      docs_url: https://docs.cloud.google.com/model-armor/overview
+      quote: "It works by proactively screening LLM prompts and responses"
+      note: "[truncated]. Same service screens both prompts (input) and responses (output)."
+    ai_gateway:
+      name: "Agent Gateway"
+      docs_url: https://docs.cloud.google.com/gemini/platform/govern/gateways/agent-gateway-overview.md.txt
+      quote: "Agent Gateway is the governance and security enforcement layer for Google Cloud agent governance."
+      note: 'It is an agent/tool-call governance gateway, not a classic multi-provider LLM router. LLM-related feature relayed: "Policies that monitor and attribute large language model (LLM) token usage." (stated as Preview). Stage varies: "Agent Gateway for GKE is in Preview." / "Agent Gateway for cross-cloud is available in Limited Preview." Model routing / failover capability: unverified.'
+    fine_tune_job:
+      name: "Model tuning on Gemini platform (supervised fine-tuning, preference tuning, reinforcement learning fine-tuning)"
+      docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning
+      quote: "The Gemini platform supports supervised fine-tuning, preference tuning, and reinforcement learning fine-tuning"
+      note: "[truncated]. Page covers Gemini models only; no mention of tuning Claude/partner models."
+    tracing:
+      name: "Agent observability in the Gemini platform (traces in Cloud Trace, OpenTelemetry format)"
+      docs_url: https://docs.cloud.google.com/gemini/platform/optimize/observability.md.txt
+      quote: "Agent observability in the Gemini platform provides comprehensive visibility into the performance"
+      note: '[truncated]. Also relayed: "Distributed traces in Cloud Trace" and "emit telemetry in the OpenTelemetry format". Overview page mentions "Comprehensive monitoring, logging, and tracing tools, including the Unified Trace Viewer". Launch stage not stated.'
+    eval_suite:
+      name: "Gen AI evaluation service (plus agent evaluation)"
+      docs_url: https://docs.cloud.google.com/gemini/platform/optimize/evaluation/agent-evaluation.md.txt
+      quote: "Systematically assess agent quality with tools like Multi-Turn AutoRaters and Online Evaluation for live traffic."
+      note: 'Quote is from https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview (evaluation bullet). The agent-evaluation page refers readers to the "Gen AI evaluation service overview" for model evaluation; that overview page itself was not fetched, so its definition and launch stage are unverified.'
+    code_sandbox:
+      name: "Code Execution (Agent Platform sandboxes)"
+      docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sandbox/code-execution-overview
+      quote: "Code Execution lets your agent run code in a secure, isolated, and managed sandbox environment."
+      note: 'Sandbox overview (https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sandbox): "Code executed inside a sandbox runs in a Google-managed tenant project inside a gVisor-isolated container" [truncated]. Sandbox types listed there: Code execution, Computer use, Custom containers. Launch stage: unverified (not stated on fetched pages). Separate model-side tool also exists: https://docs.cloud.google.com/gemini/platform/models/tools/code-execution.md.txt (not fetched).'
+    agent_loop:
+      name: "Agent Runtime (formerly Vertex AI Agent Engine)"
+      docs_url: https://docs.cloud.google.com/gemini/platform/scale.md.txt
+      quote: "Deploy, operate, and scale agentic applications."
+      note: 'Overview page: "High-performance, scalable runtime environment for deploying and managing agents". Frameworks listed: ADK, LangChain, LangGraph, LlamaIndex Query Pipeline, A2A, AG2, custom. Related: Sessions ("Store individual interactions between users and agents."), Memory Bank. A "Managed Agents API" was seen only in a search-result summary — unverified.'
+    mcp_server:
+      name: "Google Cloud remote MCP servers (Google-run); self-hosted MCP servers via Cloud Run or Apigee; catalogued in Agent Registry"
+      docs_url: https://docs.cloud.google.com/mcp/overview
+      quote: "You can also publish your own remote MCP servers using Apigee or Cloud Run."
+      note: 'Also: "Remote Model Context Protocol (MCP) servers let you use Google and Google Cloud services in your AI applications" [truncated]; "Remote MCP servers run on the service''s infrastructure and offer an HTTP endpoint to AI applications" [truncated]; "You can manage MCP servers in Agent Registry."; "Model Armor helps secure your agentic AI applications by sanitizing MCP requests and responses."'
+
+models:
+  direct:
+    claude_models:
+      source_urls:
+        overview: https://platform.claude.com/docs/en/about-claude/models/overview
+        pricing: https://platform.claude.com/docs/en/about-claude/pricing
+      checked: 2026-12-20
+      modalities_quote: "All current models support text and image input, text output, multilingual capabilities, vision, and tool use."
+      batch_discount_quote: "The Batch API allows asynchronous processing of large volumes of requests with a 50 percent discount on both input and output tokens."
+      cache_multiplier_quotes:
+        - "| 5-minute cache write | 1.25x base input price | Cache valid for 5 minutes |"
+        - "| Cache read (hit) | 0.025x to 0.1x base input price | Same duration as the preceding write |"
+      long_context_quote: "Claude 4.6 and later models (except Claude Haiku 5.5) and [Claude Mythos Preview] include the full [1M token context window] at standard pricing."
+      current:   # the four models in the 'Latest models' table of the overview page
+        - id: claude-fable-5-2
+          display_name: "Claude Fable 5.2"
+          context_window_tokens: 1000000
+          max_output_tokens: 128000
+          modalities: {input: [text, image], output: [text]}
+          usd_per_mtok: {input: 8, output: 40, cache_write_5m: 10, cache_write_1h: 16, cache_read: 0.20, batch_input: 4, batch_output: 20}
+          batch_discount_pct: 50
+          source_url: https://platform.claude.com/docs/en/about-claude/pricing
+          quote: "| Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 / MTok |"
+          limits_quote: "| [Claude Fable 5.2] | 1M tokens | 128K tokens | $8 / MTok | $40 / MTok |"
+          checked: 2026-12-20
+        - id: claude-opus-5-5
+          display_name: "Claude Opus 5.5"
+          context_window_tokens: 1000000
+          max_output_tokens: 128000
+          modalities: {input: [text, image], output: [text]}
+          usd_per_mtok: {input: 4, output: 20, cache_write_5m: 5, cache_write_1h: 8, cache_read: 0.20, batch_input: 2, batch_output: 10}
+          batch_discount_pct: 50
+          source_url: https://platform.claude.com/docs/en/about-claude/pricing
+          quote: "| Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok<sup>2</sup> | $20 / MTok |"
+          limits_quote: "| [Claude Opus 5.5] | 1M tokens | 128K tokens | $4 / MTok | $20 / MTok |"
+          checked: 2026-12-20
+        - id: claude-sonnet-5-5
+          display_name: "Claude Sonnet 5.5"
+          context_window_tokens: 1000000
+          max_output_tokens: 128000
+          modalities: {input: [text, image], output: [text]}
+          usd_per_mtok: {input: 2, output: 10, cache_write_5m: 2.50, cache_write_1h: 4, cache_read: 0.10, batch_input: 1, batch_output: 5}
+          batch_discount_pct: 50
+          source_url: https://platform.claude.com/docs/en/about-claude/pricing
+          quote: "| Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok<sup>2</sup> | $10 / MTok |"
+          limits_quote: "| [Claude Sonnet 5.5] | 1M tokens | 128K tokens | $2 / MTok | $10 / MTok |"
+          checked: 2026-12-20
+        - id: claude-haiku-5-5
+          display_name: "Claude Haiku 5.5"
+          context_window_tokens: 1000000
+          max_output_tokens: 128000
+          modalities: {input: [text, image], output: [text]}
+          usd_per_mtok:
+            prompts_up_to_100k_tokens: {input: 0.10, output: 0.50, cache_write_5m: 0.125, cache_write_1h: 0.20, cache_read: 0.01, batch_input: 0.05, batch_output: 0.25}
+            prompts_over_100k_tokens: {input: 0.50, output: 2.50, cache_write_5m: 0.625, cache_write_1h: 1, cache_read: 0.05, batch_input: 0.25, batch_output: 1.25}
+          batch_discount_pct: 50
+          source_url: https://platform.claude.com/docs/en/about-claude/pricing
+          quote: "| Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20 / MTok | $0.01 / MTok | $0.50 / MTok |"
+          quote_over_100k: "| Claude Haiku 5.5 (for prompts over 100,000 tokens) | $0.50 / MTok | $0.625 / MTok | $1 / MTok | $0.05 / MTok | $2.50 / MTok |"
+          limits_quote: "| [Claude Haiku 5.5] | 1M tokens | 128K tokens | From $0.10 / MTok | From $0.50 / MTok |"
+          checked: 2026-12-20
+      platform_ids_per_anthropic_overview:   # rows of the 'Latest models' table, order: Fable 5.2 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5
+        amazon_bedrock: "| Amazon Bedrock ID | `global.anthropic.claude-fable-5-2` | `anthropic.claude-opus-5-5` | `anthropic.claude-sonnet-5-5` | `anthropic.claude-haiku-5-5` |"
+        claude_platform_on_aws: "| Claude Platform on AWS ID | `claude-fable-5-2` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |"
+        microsoft_foundry: "| Microsoft Foundry ID | `claude-fable-5-2` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |"
+        google_cloud_google_managed: "| Claude Models on Google Cloud (Google managed) ID | `claude-fable-5-2` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |"
+        google_cloud_anthropic_managed: "| Claude Models on Google Cloud (Anthropic managed) ID | `claude-fable-5-2` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |"
+        source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+      cloud_pricing_per_anthropic:
+        source_url: https://platform.claude.com/docs/en/about-claude/pricing
+        quotes:
+          - "Regional and multi-region endpoints include a 10 percent premium over global endpoints."
+          - "Token usage rated in USD at standard per-model, per-feature rates (same as [Model pricing]), then converted to CCUs at $0.01 USD per CCU"
+        note: "Second quote appears in both the 'Claude Platform on AWS pricing' and 'Claude in Microsoft Foundry pricing' tables: those two bill at Anthropic's list rates through the marketplace. Amazon Bedrock and Google-managed Google Cloud set their own price lists."
+      other_models_still_listed:   # 'All models' table; id not shown on the fetched pages unless given, columns: context | max output | input | output
+        source_url: https://platform.claude.com/docs/en/about-claude/models/overview
+        note: "Listed below the latest models with the advice 'where possible, you should default to the latest models'. Model IDs for these were not captured (unverified) except where shown."
+        rows:
+          - "| [Claude Mythos 5.2] ([limited availability]) | 1M tokens | 128K tokens | $8 / MTok | $40 / MTok |"
+          - "| [Claude Fable 5.1] | 1M tokens | 128K tokens | $10 / MTok | $50 / MTok |"
+          - "| [Claude Mythos 5.1] ([limited availability]) | 1M tokens | 128K tokens | $10 / MTok | $50 / MTok |"
+          - "| [Claude Fable 5] | 1M tokens | 128K tokens | $10 / MTok | $50 / MTok |"
+          - "| [Claude Mythos 5] ([limited availability]) | 1M tokens | 128K tokens | $10 / MTok | $50 / MTok |"
+          - "| [Claude Opus 5] | 1M tokens | 128K tokens | $5 / MTok | $25 / MTok |"
+          - "| [Claude Opus 4.8] | 1M tokens | 128K tokens | $5 / MTok | $25 / MTok |"
+          - "| [Claude Opus 4.7] | 1M tokens | 128K tokens | $5 / MTok | $25 / MTok |"
+          - "| [Claude Opus 4.6] | 1M tokens | 128K tokens | $5 / MTok | $25 / MTok |"
+          - "| [Claude Opus 4.5] | 200K tokens | 64K tokens | $5 / MTok | $25 / MTok |"
+          - "| [Claude Sonnet 5] | 1M tokens | 128K tokens | $2 / MTok | $10 / MTok |"
+          - "| [Claude Sonnet 4.6] | 1M tokens | 128K tokens | $3 / MTok | $15 / MTok |"
+          - "| [Claude Haiku 4.5] | 200K tokens | 64K tokens | $1 / MTok | $5 / MTok |"
+        retired_on_claude_api: "Claude Opus 4.1, Claude Opus 4, Claude Sonnet 4.5 and Claude Sonnet 4 are marked 'retired, except on' specific cloud platforms."
+      quote_format_note: "Markdown link targets inside quoted table rows are shortened to [text]; cell values are verbatim."
+
+    embedding_models:
+      first_party: none
+      source_url: https://platform.claude.com/docs/en/build-with-claude/embeddings
+      quote: "Anthropic does not offer its own embedding model. One embeddings provider with a wide variety of models and capabilities is Voyage AI by MongoDB."
+      third_party_named_on_anthropic_page:   # Voyage AI (MongoDB), not an Anthropic service
+        - {name: voyage-4-large, dimensions: "1024 (default), 256, 512, 2048", context_length: 32000, price_per_mtok: unverified, quote: "| `voyage-4-large` | 32,000 | 1024 (default), 256, 512, 2048 | The best general-purpose and multilingual retrieval quality."}
+        - {name: voyage-4, dimensions: "1024 (default), 256, 512, 2048", context_length: 32000, price_per_mtok: unverified, quote: "| `voyage-4` | 32,000 | 1024 (default), 256, 512, 2048 | Optimized for general-purpose and multilingual retrieval quality."}
+        - {name: voyage-4-lite, dimensions: "1024 (default), 256, 512, 2048", context_length: 32000, price_per_mtok: unverified, quote: "| `voyage-4-lite` | 32,000 | 1024 (default), 256, 512, 2048 | Optimized for latency and cost."}
+      price_note: "The Anthropic embeddings page states no prices; Voyage/MongoDB pricing pages were not fetched (not an Anthropic page)."
+
+  aws:
+    claude_models:
+      offered_on_bedrock: true
+      evidence:
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards-anthropic.html
+        quote: "The following Anthropic models are available in Amazon Bedrock:"
+      full_list_as_displayed:   # verbatim order from https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html
+        claude_5x: [Claude Fable 5.2, Claude Mythos 5.2, Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5, Claude Sonnet 5, Claude Mythos 5, Claude Fable 5]
+        claude_4x: [Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 4.6, Claude Haiku 4.5, Claude Opus 4.5, Claude Sonnet 4.5, Claude Sonnet 4, Claude Opus 4.1]
+        claude_3x: [Claude 3 Haiku]
+      # Each row_quote is the "Programmatic Access" table row from the model card:
+      # | Endpoint | Model ID | In-Region endpoint URL | Geo inference ID | Global inference ID |
+      models:
+        - name: Claude Fable 5.2
+          model_id: anthropic.claude-fable-5-2
+          geo_inference_ids: [us.anthropic.claude-fable-5-2]
+          global_inference_id: global.anthropic.claude-fable-5-2
+          launch_date: "November 9, 2026"
+          context_window: "1M tokens"
+          max_output_tokens: "128K"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-2.html
+          row_quote: "| bedrock-runtime | anthropic.claude-fable-5-2 | N/A | us.anthropic.claude-fable-5-2 | global.anthropic.claude-fable-5-2 |"
+          notes:
+            - "No in-Region inference (In-Region endpoint URL N/A); only Standard service tier; bedrock-runtime endpoint only."
+            - 'Quota: "The burndown rate for Anthropic Claude Fable 5.2 on the `bedrock-runtime` endpoint is **10x for output tokens** (1 output token consumes 10 tokens from your quotas)."'
+            - 'Data retention: "To use this model, set your data retention mode to `aws_review` using the Data Retention API."'
+            - 'Refusals: "Customers should handle `stop_reason: "refusal"` as a primary response path."'
+            - 'Sampling: "temperature must be 1.0 or unset; top\_p must be 0.99 or unset; temperature and top\_p cannot be specified together; top\_k is not supported"'
+        - name: Claude Mythos 5.2
+          model_id: anthropic.claude-mythos-5-2
+          geo_inference_ids: [us.anthropic.claude-mythos-5-2]
+          global_inference_id: global.anthropic.claude-mythos-5-2
+          launch_date: "November 9, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-mythos-5-2.html
+          row_quote: "| bedrock-runtime | anthropic.claude-mythos-5-2 | N/A | us.anthropic.claude-mythos-5-2 | global.anthropic.claude-mythos-5-2 |"
+          note: 'Restricted: "available through Anthropic''s verification programs." (model-cards-anthropic.html)'
+        - name: Claude Opus 5.5
+          model_id: anthropic.claude-opus-5-5
+          geo_inference_ids: [us.anthropic.claude-opus-5-5, eu.anthropic.claude-opus-5-5, au.anthropic.claude-opus-5-5, jp.anthropic.claude-opus-5-5]
+          global_inference_id: global.anthropic.claude-opus-5-5
+          launch_date: "September 22, 2026"
+          context_window: "1M tokens"
+          max_output_tokens: "128K"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-opus-5-5 | https://bedrock-runtime.{region}.amazonaws.com | `us.anthropic.claude-opus-5-5`<br />`eu.anthropic.claude-opus-5-5`<br />`au.anthropic.claude-opus-5-5`<br />`jp.anthropic.claude-opus-5-5` | global.anthropic.claude-opus-5-5 |"
+        - name: Claude Sonnet 5.5
+          model_id: anthropic.claude-sonnet-5-5
+          geo_inference_ids: [us.anthropic.claude-sonnet-5-5, ca.anthropic.claude-sonnet-5-5, eu.anthropic.claude-sonnet-5-5, au.anthropic.claude-sonnet-5-5, jp.anthropic.claude-sonnet-5-5]
+          global_inference_id: global.anthropic.claude-sonnet-5-5
+          launch_date: "September 28, 2026"
+          context_window: "1M tokens"
+          max_output_tokens: "128K"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-sonnet-5-5 | https://bedrock-runtime.{region}.amazonaws.com | `us.anthropic.claude-sonnet-5-5`<br />`ca.anthropic.claude-sonnet-5-5`<br />`eu.anthropic.claude-sonnet-5-5`<br />`au.anthropic.claude-sonnet-5-5`<br />`jp.anthropic.claude-sonnet-5-5` | global.anthropic.claude-sonnet-5-5 |"
+        - name: Claude Haiku 5.5
+          model_id: anthropic.claude-haiku-5-5
+          geo_inference_ids: [us.anthropic.claude-haiku-5-5, ca.anthropic.claude-haiku-5-5, eu.anthropic.claude-haiku-5-5, au.anthropic.claude-haiku-5-5, jp.anthropic.claude-haiku-5-5, in.anthropic.claude-haiku-5-5]
+          global_inference_id: global.anthropic.claude-haiku-5-5
+          launch_date: "October 7, 2026"
+          context_window: "1M tokens"
+          max_output_tokens: "128K"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-haiku-5-5 | https://bedrock-runtime.{region}.amazonaws.com | `us.anthropic.claude-haiku-5-5`<br />`ca.anthropic.claude-haiku-5-5`<br />`eu.anthropic.claude-haiku-5-5`<br />`au.anthropic.claude-haiku-5-5`<br />`jp.anthropic.claude-haiku-5-5`<br />`in.anthropic.claude-haiku-5-5` | global.anthropic.claude-haiku-5-5 |"
+        - name: Claude Fable 5.1
+          model_id: anthropic.claude-fable-5-1
+          launch_date: "September 1, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-1.html
+          row_quote: "| bedrock-runtime | anthropic.claude-fable-5-1 | N/A | us.anthropic.claude-fable-5-1 | global.anthropic.claude-fable-5-1 |"
+        - name: Claude Opus 5
+          model_id: anthropic.claude-opus-5
+          launch_date: "July 24, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-opus-5 | N/A | `us.anthropic.claude-opus-5`<br />`eu.anthropic.claude-opus-5`<br />`au.anthropic.claude-opus-5`<br />`in.anthropic.claude-opus-5` | global.anthropic.claude-opus-5 |"
+        - name: Claude Sonnet 5
+          model_id: anthropic.claude-sonnet-5
+          launch_date: "June 30, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-sonnet-5 | N/A | `us.anthropic.claude-sonnet-5`<br />`eu.anthropic.claude-sonnet-5`<br />`au.anthropic.claude-sonnet-5`<br />`in.anthropic.claude-sonnet-5` | global.anthropic.claude-sonnet-5 |"
+        - name: Claude Fable 5
+          model_id: anthropic.claude-fable-5
+          launch_date: "June 9, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5.html
+          row_quote: "| bedrock-runtime | anthropic.claude-fable-5 | N/A | us.anthropic.claude-fable-5 | global.anthropic.claude-fable-5 |"
+        - name: Claude Opus 4.8
+          model_id: anthropic.claude-opus-4-8
+          launch_date: "May 28, 2026"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-4-8.html
+          row_quote: "| bedrock-runtime | anthropic.claude-opus-4-8 | N/A | `us.anthropic.claude-opus-4-8`<br />`eu.anthropic.claude-opus-4-8`<br />`jp.anthropic.claude-opus-4-8`<br />`au.anthropic.claude-opus-4-8` | global.anthropic.claude-opus-4-8 |"
+        - name: Claude Haiku 4.5
+          model_id: "N/A on bedrock-runtime (inference profiles only); anthropic.claude-haiku-4-5 on bedrock-mantle"
+          launch_date: "Oct 16, 2025"
+          context_window: "200K tokens"
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.html
+          row_quote: "| bedrock-runtime | N/A | N/A | `us.anthropic.claude-haiku-4-5-20251001-v1:0`<br />`eu.anthropic.claude-haiku-4-5-20251001-v1:0`<br />`au.anthropic.claude-haiku-4-5-20251001-v1:0`<br />`jp.anthropic.claude-haiku-4-5-20251001-v1:0`<br />`in.anthropic.claude-haiku-4-5-20251001-v1:0` | global.anthropic.claude-haiku-4-5-20251001-v1:0 |"
+        - name: "Claude Mythos 5.1, Claude Mythos 5, Claude Opus 4.7, Opus 4.6, Sonnet 4.6, Opus 4.5, Sonnet 4.5, Sonnet 4, Opus 4.1, Claude 3 Haiku"
+          model_id: unverified
+          note: "Listed on model-cards.html but their individual cards were not fetched. (The overview page's sample code uses `anthropic.claude-opus-4-7` / `global.anthropic.claude-opus-4-7`.)"
+      id_format_note: "Surprise: Claude 5.x / 4.8 IDs have NO date stamp and NO `-v1:0` suffix (e.g. anthropic.claude-sonnet-5-5), unlike older IDs such as us.anthropic.claude-haiku-4-5-20251001-v1:0."
+      pricing:
+        pricing_page_url: https://aws.amazon.com/bedrock/pricing/
+        prices_per_million_tokens: unverified
+        reason: >-
+          The fetched page text (153,470 chars, both halves read) contains the Anthropic section
+          headings and notes but no per-token figures for any current Claude model — the rate tables
+          appear to be rendered dynamically. Model cards only say "For pricing information, see the
+          Amazon Bedrock Pricing page." The only Claude numbers in the text are legacy worked examples
+          (Claude 2.1 / Claude Instant), which must not be used.
+        only_current_claude_pricing_sentence_found: "Starting October 7, 2026, cache read pricing for Claude Sonnet 5.5 is reduced by 50% from the prior rate."
+        billing_note:
+          url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards-anthropic.html
+          quote: "Amazon Bedrock bills a refusal before any output like any other request, at the refused model's rates."
+      claude_platform_on_aws:
+        appears_on_aws_pages: true
+        is_separate_from_bedrock: true
+        urls:
+          - https://docs.aws.amazon.com/claude-platform/latest/userguide/welcome.html
+          - https://docs.aws.amazon.com/claude-platform/latest/userguide/cpa-vs-bedrock.html
+        quotes:
+          - "Claude Platform on AWS gives you the full Anthropic platform experience, including the Messages API, Agent Skills, code execution, and beta features, accessible through your AWS account."
+          - "Unlike Amazon Bedrock, where AWS operates the inference stack, Anthropic operates Claude Platform on AWS."
+          - "AWS provides the authentication layer (SigV4 or API key), IAM-based access control, and billing integration through AWS Marketplace."
+          - "Anthropic provides Claude Platform on AWS as a third-party offering."
+        comparison_rows_verbatim:   # columns: | attribute | Claude Platform on AWS | Amazon Bedrock |
+          - "| **Who operates the stack** | Anthropic | AWS |"
+          - "| **Base URL** | `aws-external-anthropic.{region}.api.aws` | `bedrock-runtime.{region}.amazonaws.com` |"
+          - "| **Data processors** | Anthropic and AWS | AWS |"
+        unverified: "GA date (a what's-new URL .../whats-new/2026/05/claude-platform-aws/ titled 'Claude Platform on AWS is now generally available' showed up in search results but was not fetched); pricing; SLA; model list; not mentioned on the Bedrock pricing page or Bedrock SLA page."
+
+    embedding_models:
+      - name: Titan Text Embeddings V2
+        provider: Amazon (first-party)
+        model_id: "amazon.titan-embed-text-v2:0"
+        dimensions: "1,024 (default), 512, 256"
+        max_input_tokens: "8,192"
+        price_per_million_tokens: unverified   # no figure in fetched pricing-page text
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html
+        quote: "The Amazon Titan Text Embedding v2 model (`amazon.titan-embed-text-v2:0`) can intake up to 8,192 tokens or 50,000 characters and outputs a vector of 1,024 dimensions."
+        quote_2: "+ **Output vector size** – 1,024 (default), 512, 256"
+        id_row_quote: "| bedrock-runtime | amazon.titan-embed-text-v2:0 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+        id_row_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-text-embeddings-v2.html
+        note: "In-Region only (no geo/global inference profile). Launched Apr 30, 2024, lifecycle Active."
+      - name: Amazon Nova Multimodal Embeddings
+        provider: Amazon (first-party)
+        model_id: "amazon.nova-2-multimodal-embeddings-v1:0"
+        dimensions: unverified   # not on the model card; the Nova user-guide embeddings page returned no content
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-amazon-nova-multimodal-embeddings.html
+        quote: "Amazon Nova Multimodal Embeddings is Amazon's embedding model that converts text, images, and video into vector representations for search and retrieval use cases."
+        id_row_quote: "| bedrock-runtime | amazon.nova-2-multimodal-embeddings-v1:0 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+        note: "Card shows only us-east-1 and us-gov-west-1; API table shows Invoke — No, StartAsyncInvoke — Yes; Knowledge base — No. Treat as niche."
+      - name: Cohere Embed v4
+        provider: Cohere (Bedrock-hosted, billed via AWS Marketplace)
+        model_id: "cohere.embed-v4:0"
+        inference_profile_ids: ["us.cohere.embed-v4:0", "eu.cohere.embed-v4:0", "global.cohere.embed-v4:0"]
+        dimensions: "256, 512, 1024, 1536 (default 1536)"
+        context_window: "128K tokens"
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v4.html
+        quote: "The model supports various embedding types including float, int8, uint8, binary, and ubinary formats, with configurable output dimensions from 256 to 1536."
+        id_row_quote: "| bedrock-runtime | cohere.embed-v4:0 | https://bedrock-runtime.{region}.amazonaws.com | `us.cohere.embed-v4:0`<br />`eu.cohere.embed-v4:0` | global.cohere.embed-v4:0 |"
+        id_row_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-cohere-embed-v4.html
+        billing_quote: "This model is a third-party model offered and billed through AWS Marketplace."
+      - name: Cohere Embed English (v3)
+        model_id: cohere.embed-english-v3
+        dimensions: unverified
+        context_window: "512 tokens"
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-cohere-embed-english.html
+        quote: "| bedrock-runtime | cohere.embed-english-v3 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+      - name: Cohere Embed Multilingual (v3)
+        model_id: cohere.embed-multilingual-v3
+        dimensions: unverified
+        context_window: "512 tokens"
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-cohere-embed-multilingual.html
+        quote: "| bedrock-runtime | cohere.embed-multilingual-v3 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+      - name: Titan Embeddings G1 - Text
+        model_id: amazon.titan-embed-text-v1
+        dimensions: unverified
+        context_window: "8K tokens"
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-embeddings-g1---text.html
+        quote: "| bedrock-runtime | amazon.titan-embed-text-v1 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+      - name: Titan Multimodal Embeddings G1
+        model_id: amazon.titan-embed-image-v1
+        dimensions: unverified
+        price_per_million_tokens: unverified
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-multimodal-embeddings-g1.html
+        quote: "| bedrock-runtime | amazon.titan-embed-image-v1 | https://bedrock-runtime.{region}.amazonaws.com | Not supported | Not supported |"
+      - name: "TwelveLabs Marengo Embed v2.7 / Marengo Embed 3.0"
+        model_id: unverified
+        note: "Listed on model-cards.html; cards not fetched."
+    embedding_models_pricing_note: >-
+        No per-token embedding price for any named model appears in the fetched text of
+        https://aws.amazon.com/bedrock/pricing/ ("Pricing for Embedding models" and "Amazon Titan"
+        headings are present with no figures). Only hourly Provisioned Throughput rows for Cohere
+        Embed 3 and an unattributed worked example ("Total cost incurred = 10K tokens/1000 * $0.0001 = $.001")
+        were present; neither is recorded as a model price.
+
+  azure:
+    claude_models:
+      offered: true
+      docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      howto_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+      quote: "Anthropic's Claude models bring advanced conversational AI capabilities to Microsoft Foundry, providing state-of-the-art language understanding and generation for intelligent applications."
+      page_updated_at: "2026-12-16"
+      category: "Foundry Models from partners and community (Non-Microsoft Product)"
+      category_quote: "Models from partners and community that Anthropic sells and operates are Non-Microsoft Products under the Product Terms."
+      hosting_quote: "Version 1: Hosted on Anthropic infrastructure; these models run on Anthropic's infrastructure (outside of Azure). / Version 2: Hosted on Azure; these models run on Azure infrastructure end-to-end and are all Generally available (GA)."
+      model_id_format:
+        description: "Model ID is e.g. claude-opus-5-5; deployment name defaults to the model name and is passed as `model`."
+        quote: "By default, the deployment uses the model name. You can modify this name before deploying. During inference, use the deployment name in the `model` parameter to route requests to this particular deployment."
+        endpoint_quote: "The deployment endpoint follows the shape `https://<resource-name>.services.ai.azure.com/anthropic/v1/messages`, and REST and JavaScript clients use the `anthropic-version: 2023-06-01` header."
+      deployment_types_quote: "Global Standard: All Claude models (Hosted on Azure and Hosted on Anthropic infrastructure). / Data Zone Standard (US): Hosted on Azure versions of `claude-haiku-4-5`, `claude-haiku-5-5`, `claude-opus-5-5`, `claude-opus-5-5-fast`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5`, and `claude-sonnet-5-5`."
+      models:   # rows of the "Available Claude models" table: id, availability, context window / max output
+        - {id: claude-fable-5-2-fast, availability: "Hosted on Anthropic infrastructure: Preview", context_max_output: "1M / 128K"}
+        - {id: claude-fable-5-2, availability: "Hosted on Anthropic infrastructure: Preview", context_max_output: "1M / 128K"}
+        - {id: claude-fable-5-1, availability: "Hosted on Anthropic infrastructure: Preview", context_max_output: "1M / 128K"}
+        - {id: claude-fable-5, availability: "Hosted on Anthropic infrastructure: Preview", context_max_output: "1M / 128K"}
+        - {id: claude-haiku-5-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-mythos-5-2-fast, availability: "Hosted on Anthropic infrastructure: Gated research preview", context_max_output: "1M / 128K"}
+        - {id: claude-mythos-5-2, availability: "Hosted on Anthropic infrastructure: Gated research preview", context_max_output: "1M / 128K"}
+        - {id: claude-mythos-5-1, availability: "Hosted on Anthropic infrastructure: Gated research preview", context_max_output: "1M / 128K"}
+        - {id: claude-mythos-5, availability: "Hosted on Anthropic infrastructure: Gated research preview", context_max_output: "1M / 128K"}
+        - {id: claude-mythos-preview, availability: "Hosted on Anthropic infrastructure: Gated research preview", context_max_output: "1M / 128K"}
+        - {id: claude-opus-5-5-fast, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: N/A", context_max_output: "1M / 128K"}
+        - {id: claude-opus-5-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-opus-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-opus-4-8, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-opus-4-7, availability: "Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-opus-4-6, availability: "Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-opus-4-5, availability: "Hosted on Anthropic infrastructure: GA", context_max_output: "200K / 64K"}
+        - {id: claude-sonnet-5-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-sonnet-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-sonnet-4-6, availability: "Hosted on Anthropic infrastructure: GA", context_max_output: "1M / 128K"}
+        - {id: claude-sonnet-4-5, availability: "Hosted on Anthropic infrastructure: GA", context_max_output: "200K / 64K"}
+        - {id: claude-haiku-4-5, availability: "Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA", context_max_output: "200K / 64K"}
+      notes:
+        - "Fable 5.x is Preview and only on Anthropic infrastructure (not Azure-hosted, no Data Zone)."
+        - "Auth quote: \"Claude Mythos 5-1, Mythos 5, and Mythos Preview support Microsoft Entra ID authentication only.\""
+        - "Fine-tuning of Claude: not listed in the Foundry supported-models table (see fine_tune_job)."
+      pricing:
+        pricing_page_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+        pricing_page_note: "This Learn billing page is the Microsoft source; it defers rates to Anthropic via https://aka.ms/ccu-pricing ('Claude pricing', a non-Microsoft page — not fetched) and to the 'Claude Platform on Foundry' Azure Marketplace offer."
+        billing_unit: Claude Consumption Unit (CCU)
+        quote: "Token usage on Claude models is converted to CCU using Anthropic's published per-model token rates at Claude pricing, after applying any contractual discounts."
+        quote_2: "CCU has a fixed price, published on the Claude offer on Azure Marketplace."
+        quote_3: "No. CCU is a change in billing format, not in price."
+        prices_per_million_tokens: unverified
+        unverified_reason: "No official Microsoft page fetched states Claude $/1M-token rates. Checked: claude-models-billing (defers to Anthropic), https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/ (no Claude rows), https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/anthropic/ (HTTP 404), https://azure.microsoft.com/en-us/pricing/details/azure-openai/ (no Claude rows; all prices render as '$-')."
+
+    embedding_models:
+      - name: text-embedding-3-large
+        dimensions: 3072
+        max_request_tokens: 8192
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `text-embedding-3-large` | 8,192 | 3,072 | Sep 2021 |"
+        price_per_million_tokens_usd: 0.13   # derived: 0.00013 per 1K tokens x 1000 (Global, eastus)
+        price_source_url: "https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType eq 'Consumption' and armRegionName eq 'eastus'"
+        price_quote: '{"productName": "Azure OpenAI", "skuName": "text-embedding-3-large-glbl", "meterName": "text-embedding-3-large-glbl Tokens", "unitOfMeasure": "1K", "retailPrice": 0.00013, "currencyCode": "USD", "armRegionName": "eastus", "effectiveStartDate": "2024-06-01T00:00:00Z"}'
+        price_regional_quote: '{"skuName": "text-embedding-3-large-regional", "unitOfMeasure": "1K", "retailPrice": 0.000143}'
+      - name: text-embedding-3-small
+        dimensions: 1536
+        max_request_tokens: 8192
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `text-embedding-3-small` | 8,192 | 1,536 | Sep 2021 |"
+        price_per_million_tokens_usd: 0.02   # derived: 0.00002 per 1K tokens x 1000 (Global, eastus)
+        price_source_url: "https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType eq 'Consumption' and armRegionName eq 'eastus'"
+        price_quote: '{"productName": "Azure OpenAI", "skuName": "text-embedding-3-small-glbl", "meterName": "text-embedding-3-small-glbl Tokens", "unitOfMeasure": "1K", "retailPrice": 2e-05, "currencyCode": "USD", "armRegionName": "eastus", "effectiveStartDate": "2024-06-01T00:00:00Z"}'
+        price_regional_quote: '{"skuName": "text-embedding-3-small-regional", "unitOfMeasure": "1K", "retailPrice": 2.2e-05}'
+      - name: text-embedding-ada-002 (version 2)
+        dimensions: 1536
+        max_request_tokens: 8192
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `text-embedding-ada-002` (version 2) | 8,192 | 1,536 | Sep 2021 |"
+        price_per_million_tokens_usd: 0.10   # derived: 0.0001 per 1K tokens x 1000 (Global, eastus)
+        price_source_url: "https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType eq 'Consumption' and armRegionName eq 'eastus'"
+        price_quote: '{"productName": "Azure OpenAI", "skuName": "embedding-ada-glbl", "meterName": "embedding-ada-glbl Tokens", "unitOfMeasure": "1K", "retailPrice": 0.0001, "currencyCode": "USD", "armRegionName": "eastus", "effectiveStartDate": "2026-12-01T00:00:00Z"}'
+      - name: Cohere-Embed-V5-Pro
+        dimensions: "2048, 1536, 1024, 768, 512, 256"
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `Cohere-Embed-V5-Pro` | embeddings | - Input: text, images, fused text + image - Output: Vector (2048, 1536, 1024, 768, 512, 256 dim.)"
+        price_per_million_tokens_usd: unverified
+      - name: Cohere-Embed-V5-Fast
+        dimensions: "2048, 1536, 1024, 768, 512, 256"
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `Cohere-Embed-V5-Fast` | embeddings | - Input: text, images, fused text + image - Output: Vector (2048, 1536, 1024, 768, 512, 256 dim.)"
+        price_per_million_tokens_usd: unverified
+      - name: embed-v-4-0
+        dimensions: "256, 512, 1024, 1536"
+        source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+        quote: "| `embed-v-4-0` | embeddings | - Input: text (512 tokens) and images (2MM pixels) - Output: Vector (256, 512, 1024, 1536 dim.)"
+        price_per_million_tokens_usd: unverified
+      - _pricing_caveat: "Embedding prices come from the Azure Retail Prices API (prices.azure.com — an official Microsoft endpoint, but NOT one of the learn/azure/microsoft.com page domains named in the brief; fetched via WebFetch and re-read as raw JSON with curl). The human pricing page https://azure.microsoft.com/en-us/pricing/details/azure-openai/ renders every price as '$-' in fetched text. Treat as unverified if only the named domains are acceptable. Per-1M values are derived (x1000) from the quoted per-1K retailPrice; eastus, USD, pay-as-you-go."
+
+  gcp:
+    claude_models:
+      offered: true
+      offering_name: "Anthropic Claude models on Google Cloud (partner models in Model Garden)"
+      docs_url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/claude   # 301 target of cloud.google.com/vertex-ai/generative-ai/docs/partner-models/claude
+      quote: "The Anthropic Claude models on Google Cloud offer fully managed and serverless models as APIs."
+      quote_2: "The following models are available from Anthropic to use in the Gemini platform."
+      models_listed_on_page: ["Claude Fable 5.2", "Claude Fable 5.1", "Claude Fable 5", "Claude Opus 5.5", "Claude Opus 5", "Claude Opus 4.8", "Claude Opus 4.7", "Claude Opus 4.6", "Claude Opus 4.5", "Claude Sonnet 5.5", "Claude Sonnet 5", "Claude Sonnet 4.6", "Claude Haiku 5.5", "Claude Haiku 4.5"]
+      model_id_format: "plain hyphenated id, no @date suffix on the model cards fetched (e.g. claude-fable-5-2)"
+      model_ids:
+        - {model: "Claude Fable 5.2",  model_id: "claude-fable-5-2",  stage: GA, url: "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2.md.txt", quote: "claude-fable-5-2",
+           extra: 'Relayed: "Maximum input tokens: 1,000,000", "Maximum output tokens: 128,000"; availability "us (US multi-region)", "eu (Europe multi-region)", "global (global endpoint)"; "Fast mode is priced at 2x the standard-speed token rates across all token types".'}
+        - {model: "Claude Opus 5.5",   model_id: "claude-opus-5-5",   stage: GA, url: "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/opus-5-5.md.txt",  quote: "claude-opus-5-5"}
+        - {model: "Claude Sonnet 5.5", model_id: "claude-sonnet-5-5", stage: GA, url: "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/sonnet-5-5.md.txt", quote: "claude-sonnet-5-5"}
+        - {model: "Claude Haiku 5.5",  model_id: "claude-haiku-5-5",  stage: GA, url: "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-5-5.md.txt",  quote: "claude-haiku-5-5"}
+        - {model: "older models (Fable 5.1/5, Opus 5/4.8/4.7/4.6/4.5, Sonnet 5/4.6, Haiku 4.5)", model_id: unverified, note: "model cards not fetched"}
+      pricing:
+        requested_pricing_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+        requested_pricing_url_note: 'No redirect; page title is now "Gemini platform pricing | Google Cloud". It contains NO Claude rows (Google models only).'
+        claude_pricing_url: https://cloud.google.com/model-garden/partner-models/pricing   # title "Partner Models Pricing | Google Cloud"; linked from the Claude docs page (#anthropics-claude-models)
+        unit: "USD per 1M tokens (column header: \"Price (/1M tokens)\")"
+        scope: 'First Anthropic block, headed "Models with regional pricing", region tabs "Global / US Multi-Region (US) / EU Multi-Region (EU) / us-east5 / europe-west 1 / asia-southeast1 / asia-east1". Values below are from the first (default tab) block; the page has further blocks (some ~10% higher) whose region mapping could not be determined from the fetched text — per-region prices unverified.'
+        long_context_footnotes:
+          - "* If a query input context is longer than or equal to 200K tokens, all tokens (input and output) are charged at long context rates."
+          - "** If a query input context is longer than or equal to 100k tokens, all tokens (input and output) are charged at long context rates."
+        per_million_tokens:
+          claude-fable-5-2:
+            input: 8.00            # row: "| Claude Fable 5.2 | Input | $8.00 | $8.00 |" (<=200K | >200K)
+            output: 40.00          # "| Output | $40.00 | $40.00 |"
+            cache_write_5m: 10.00  # "| 5m Cache Write | $10.00 | $10.00 |"
+            cache_write_1h: 16.00  # "| 1h Cache Write | $16.00 | $16.00 |"
+            cache_read: 0.20       # "| Cache Hit | $0.20 | $0.20 |"
+            batch_input: 4.00      # "| Batch Input | $4.00 |"
+            batch_output: 20.00    # "| Batch Output | $20.00 |"
+          claude-opus-5-5:
+            input: 4.00            # "| Opus 5.5 | Input | $4.00 |  |" (only the <=200K cell populated)
+            output: 20.00          # "| Output | $20.00 | $20.00 |"
+            cache_write_5m: 5.00   # "| 5m Cache Write | $5.00 | $5.00 |"
+            cache_write_1h: 8.00   # "| 1h Cache Write | $8.00 | $8.00 |"
+            cache_read: 0.20       # "| Cache Hit | $0.20 | $0.20 |"
+            batch_input: 2.50      # "| Batch Input | $2.50 |"
+            batch_output: 12.50    # "| Batch Output | $12.50 |"
+            warning: "Batch input/output ($2.50/$12.50) are not 50% of on-demand ($4.00/$20.00) and equal the Opus 5/4.x batch rows — possible page or extraction error; re-check before publishing."
+          claude-sonnet-5-5:
+            input: 2.00            # "| Sonnet 5.5 | Input | $2.00 | $2.00 |"
+            output: 10.00          # "| Output | $10.00 | $10.00 |"
+            cache_write_5m: 2.50
+            cache_write_1h: 4.00
+            cache_read: 0.10       # "| Cache Hit | $0.10 | $0.10 |"
+            batch_input: 1.00
+            batch_output: 5.00
+          claude-haiku-5-5:
+            tiers: "<=100K input tokens / >100K input tokens"
+            input: {le_100k: 0.10, gt_100k: 0.50}           # "| Claude Haiku 5.5 | Input |  |  | $0.10 | $0.50 |"
+            output: {le_100k: 0.50, gt_100k: 2.50}          # "| Output |  |  | $0.50 | $2.50 |"
+            cache_write_5m: {le_100k: 0.125, gt_100k: 0.625}
+            cache_write_1h: {le_100k: 0.20, gt_100k: 1.00}
+            cache_read: {le_100k: 0.01, gt_100k: 0.05}      # "| Cache Hit |  |  | $0.01 | $0.05 |"
+            batch_input: 0.05
+            batch_output: 0.25
+        older_models_note: "Rows for Fable 5.1/5, Opus 5/4.8/4.7/4.6/4.5, Sonnet 5/4.6, Haiku 4.5 exist on the page but were relayed only as a reconstructed summary table with reported anomalies — treat as unverified."
+
+    embedding_models:
+      - model_id: gemini-embedding-001
+        output_dimensions: "up to 3072 (default 3072)"
+        max_input_tokens: 2048
+        source_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+        quote: unverified   # tool restated the table row instead of quoting it; values are as relayed
+        price: "Gemini Embedding: $0.00015 per 1,000 input tokens online (= $0.15 / 1M, derived), $0.00012 per 1,000 batch; output no charge"
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+        price_quote: "Gemini Embedding models are billed per 1,000 tokens."
+        price_note: 'The row is labelled "Gemini Embedding (price/1,000 token)" and does not name gemini-embedding-001 explicitly.'
+      - model_id: gemini-embedding-2
+        output_dimensions: "3072 default; up to 3,072 with MRL"
+        max_input_tokens: 8192
+        modalities: "text, image, audio, video input"
+        source_url: https://docs.cloud.google.com/gemini/platform/models/gemini/embedding-2.md.txt
+        quote: "The model generates a 3072-dimensional float vector, by default."
+        price_per_1m_tokens: {text_online: 0.20, text_batch: 0.10, image_online: 0.45, video_online: 12.00, audio_online: 6.50}
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+        price_quote: "Gemini Embedding 2 (Unified Multimodal, Preview) | Input text | Generate embeddings using text as input | Online requests | $0.20"
+        note: 'Pricing row says "Preview" while the model-versions page lists gemini-embedding-2 among generally available models — conflict, launch stage unverified.'
+      - model_id: text-embedding-005
+        output_dimensions: "up to 768 (default 768)"
+        max_input_tokens: 2048
+        source_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+        quote: unverified   # values relayed, row not quoted verbatim
+        price: "$0.000025 per 1,000 characters online, $0.00002 batch (billed per character, not per token; per-1M-token price not stated)"
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+        price_quote: "Non-Gemini text embedding models are billed per 1,000 characters."
+      - model_id: text-multilingual-embedding-002
+        output_dimensions: "up to 768 (default 768)"
+        max_input_tokens: 2048
+        source_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+        quote: unverified
+        price: "same 'Embeddings for Text' rate: $0.000025 per 1,000 characters online"
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+      - model_id: text-embedding-004
+        output_dimensions: unverified
+        source_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions
+        note: "Listed on the model lifecycle page only; not in the text-embeddings table that was fetched."
+      - model_id: multimodalembedding@001
+        output_dimensions: unverified
+        source_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions
+        price: "text $0.0002 / 1,000 count (as relayed); image $0.0001 / 1 count"
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+      - model_id: "multilingual-e5-small / multilingual-e5-large (open models, not Google-authored)"
+        price_per_1m_tokens: {e5_small_online: 0.015, e5_large_online: 0.025}
+        price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+        output_dimensions: unverified
+
+sla:
+  direct:
+    model_inference:
+      uptime_pct: none_published_for_standard_customers
+      sla_url: https://platform.claude.com/docs/en/api/service-tiers
+      quote: "The standard tier is the default service tier for all API requests. The API prioritizes these requests alongside all other requests with best-effort availability."
+      priority_tier:
+        target_uptime_pct: 99.5
+        quote: "Priority Tier targets 99.5 percent uptime with prioritized computational resources."
+        note: "Worded as a target for committed Priority Tier capacity, not a credit-backed SLA. No separate SLA page was found in the docs index; contractual enterprise SLAs are unverified."
+    vector_or_search_service: "not applicable - no first-party vector/search service"
+
+  aws:
+    amazon_bedrock:
+      sla_url: https://aws.amazon.com/bedrock/sla/
+      uptime_pct: 99.9
+      basis: "Derived from the first service-credit tier; the commitment sentence itself was only retrievable as a fragment and says the percentages are set out in a table."
+      quote: "Less than 99.9% but greater than or equal to 99.0%"   # service credit row -> 10%
+      commitment_quote: "AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing cycle (the \"Service Commitment\")."
+      quote_truncated: false   # full sentence re-read from the raw page HTML
+      last_updated: "Last Updated: October 4, 2023"
+      caveats: "Whether the percentage varies by Region or covers cross-Region/global inference profiles: unverified. AgentCore is not mentioned on this page; no AgentCore SLA page was checked. Claude Platform on AWS is not covered here (Anthropic-operated)."
+    amazon_opensearch_service:
+      sla_url: https://aws.amazon.com/opensearch-service/sla/
+      uptime_pct:
+        multi_az_with_standby: 99.99
+        multi_az_without_standby: 99.9
+        single_az: 99.5
+      quotes:
+        - "AWS makes three SLA commitments for Amazon OpenSearch Service."
+        - "Less than 99.99% but greater than or equal to 99.9%"   # Multi-AZ with Standby credit row -> 10%
+        - "Less than 99.9% but greater than or equal to 99.0%"    # Multi-AZ without Standby credit row -> 10%
+        - "Less than 99.5% but greater than or equal to 99.0%"    # Single-AZ credit row -> 10%
+        - "AWS will use commercially reasonable efforts to make each Multi-AZ with Standby Domain available with a Multi-AZ"
+      quote_truncated: true
+      last_updated: "Last Updated: May 3, 2023"
+      opensearch_serverless: "unverified — the word 'Serverless' does not appear in the SLA text on this page; no separate OpenSearch Serverless SLA page was found/checked."
+    amazon_s3_vectors:
+      sla_url: https://aws.amazon.com/s3/sla/
+      uptime_pct: unverified
+      finding: "The Amazon S3 SLA page does not mention 'Vectors'/S3 Vectors at all, so whether vector buckets are covered (and at what percentage) is unverified."
+      s3_general_for_reference:
+        uptime_pct_standard_classes: 99.9   # first credit tier for S3 Standard etc.
+        quote: "Less than 99.9% but greater than or equal to 99.0%"
+        commitment_quote: "AWS will use commercially reasonable efforts to make Amazon S3 available with a Monthly Uptime Percentage"
+        quote_truncated: true
+        last_updated: "Last Updated: November 28, 2023"
+      design_claim_not_sla:
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html
+        quote: "S3 Vectors is designed to provide the same elasticity, durability, and availability as Amazon S3 and delivers sub-second latency for infrequent queries and as low as 100 milliseconds for more frequent queries."
+
+  azure:
+    document:
+      title: "Service Level Agreements for Microsoft Online Services — December 2026 (English, WW)"
+      landing_url: https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services
+      document_url: "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx"
+      note: "Downloaded .docx; text extracted locally from word/document.xml. Table cells quoted with ' | ' separators."
+    model_inference:
+      service_name_in_sla: Foundry Models
+      uptime_percentage: "99.9%"   # first credit tier threshold
+      url: "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx"
+      section_heading_quote: "Uptime Calculation and Service Levels for Azure AI Foundry Models"
+      quote: "Uptime Percentage | Service Credit | < 99.9% | 10% | < 99% | 25%"
+      exceptions_quote: "Service Level Exceptions: The Service Credits are only applicable to Foundry Models Sold by Azure. The Developer tier of the Foundry Models service is not covered by this SLA."
+      definition_quote: "“Error Rate” is the total number of Requests that return an Error Code divided by the total number of Requests during a minute."
+      azure_openai_note: "The December 2026 document has no standalone 'Azure OpenAI' section; Azure OpenAI models fall under 'Foundry Models Sold by Azure'. Other sections still say \"A separate SLA applies to Azure OpenAI Service.\" Learn confirms scope: \"They include all Azure OpenAI models and specific, selected models from top providers. These models are billed through your Azure subscription, covered by Azure service-level agreements, and supported by Microsoft.\" (https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure)"
+    claude_partner_models:
+      covered_by_microsoft_sla: false
+      url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+      quote: "| SLA | Anthropic is the operator and provides any SLA. | Anthropic is the operator and provides any SLA. |"
+      quote_2: "For both hosting options, Anthropic is the seller and operator of Claude models in Microsoft Foundry. Claude models are Non-Microsoft Products under the Product Terms."
+      note: "Applies to both 'Hosted on Azure' and 'Hosted on Anthropic' columns. Consistent with the SLA doc's 'only applicable to Foundry Models Sold by Azure'. Preview Claude models (Fable 5.x) additionally: \"This preview is provided without a service-level agreement\"."
+    azure_ai_search:
+      service_name_in_sla: Azure AI Search
+      uptime_percentage: "99.9%"
+      url: "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx"
+      quote: "The following Service Levels and Service Credits are applicable to Customer’s use of a Search Service Instance in the Dedicated Pricing Model: Uptime Percentage | Service Credit | < 99.9% | 10% | < 99% | 25%"
+      replica_condition_quote: "“Total Requests” for a Search Service Instance in the Dedicated Pricing Model is the set of (i) all requests to update a Search Service Instance having three or more Replicas, plus (ii) all requests to query a Search Service Instance having two or more Replicas, other than Excluded Requests, within a one-hour interval during an Applicable Period."
+      serverless_quote: "The Service Level for the Serverless Pricing Model applies to every Search Service Instance in the Serverless Pricing Model regardless of its configuration."
+      serverless_note: "Serverless credit table has the same tiers (< 99.9% → 10%, < 99% → 25%)."
+    other_foundry_services_same_tiers:   # each "< 99.9% | 10% | < 99% | 25%" in the same document
+      - Foundry Agent Service
+      - Foundry Content Safety
+      - "Foundry Observability (\"Service Level Exceptions: Job completion of long-running jobs are excluded.\")"
+      - Azure AI Services / Foundry Tools APIs (covers Speech)
+    not_checked: "https://azure.microsoft.com/support/legal/sla/ summary page was not fetched (the authoritative document was obtained directly)."
+
+  gcp:
+    model_inference:
+      url: https://cloud.google.com/vertex-ai/generative-ai/sla
+      page_title: "Gemini Online Inference API on Gemini Enterprise Agent Platform Service Level Agreement (SLA) | Google Cloud"
+      uptime: "99.5% (95% for models designated for shorter availability)"
+      quote: "generateContent and streamGenerateContent methods of Gemini platform API when used with Gemini models | 99.5%*"
+      claude_partner_models_covered: "not stated — the covered service is limited to Gemini models; the page has no sentence on partner/Anthropic models, and the Claude docs page and model cards mention no SLA. Treat Claude-on-Google-Cloud uptime SLA as unverified / none published on pages checked."
+    platform_general:
+      url: https://cloud.google.com/vertex-ai/sla
+      page_title: "Gemini Platform Service Level Agreement (SLA) | Google Cloud"
+      rows:
+        - "Training, Deployment, and Batch Prediction | >= 99.9%"
+        - "Custom Model Online Prediction for models deployed on 2 or more nodes | >= 99.5%"
+        - "pipelines in Gemini platform (formerly Vertex Pipelines) | >= 99.5%"
+      note: "No rows for Vector Search, Agent Runtime, Anthropic or Claude on this page."
+    vector_search:
+      url: https://cloud.google.com/terms/vector-search/sla
+      uptime: "99.9%"
+      quote: "Vector Search in Gemini platform (formerly Vector Search on Gemini Enterprise Agent Platform) index deployed with 2 or more replicas | 99.9%"
+      note: "Applies to classic Vector Search indexes with >=2 replicas. Whether Agent Retrieval (Vector Search 2.0) collections are covered: unverified."
+    agent_search_ranking_api:
+      uptime: unverified
+      note: "https://cloud.google.com/generative-ai-app-builder/sla returned HTTP 404; no Agent Search / Ranking API SLA page was fetched. (https://cloud.google.com/terms/gemini-enterprise/sla and https://cloud.google.com/retail/sla exist per search results but were not fetched.)"
+
+latency:
+  direct:
+    status: none_published
+    pages_checked:
+      - https://platform.claude.com/docs/en/about-claude/models/overview
+      - https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency
+      - https://platform.claude.com/docs/en/build-with-claude/fast-mode
+    qualitative_only:
+      - {source_url: "https://platform.claude.com/docs/en/about-claude/models/overview", quote: "| Comparative latency | Moderate | Moderate | Fast | Fastest |", note: "Columns: Fable 5.2 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5. Relative labels, no numbers."}
+      - {source_url: "https://platform.claude.com/docs/en/build-with-claude/fast-mode", quote: "Fast mode delivers up to 2.5x higher output tokens per second at premium pricing.", note: "A relative multiplier, not an absolute tokens-per-second figure. Same page: 'Speed benefits apply to output tokens per second (OTPS), not time to first token (TTFT)'."}
+  aws:
+    model_ttft_or_tokens_per_second: none_published
+    pages_checked:
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html   # no numeric figure; only "up to 11K" token request limit
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-2.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-mythos-5-2.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-4-8.html
+      - https://aws.amazon.com/bedrock/pricing/
+    qualitative_only:
+      - url: https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html
+        quote: "Latency-optimized inference for foundation models in Amazon Bedrock delivers faster response times and improved responsiveness for AI applications."
+        note: "Page names only older models (Amazon Nova Pro, Claude 3.5 Haiku, Llama 3.1 405B/70B) — none of the current Claude 5.x models."
+      - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-2.html
+        quote: "**Priority** delivers the fastest response times for a price premium (set `\"service_tier\": \"priority\"`)."
+        note: "Fable 5.2 card shows Priority — No, Flex — No, Reserved — No (Standard only)."
+    non_model_latency_figure:   # vector store, not an LLM figure
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html
+      quote: "With S3 Vectors, you can perform queries to find the most similar vectors to a query vector, with sub-second response times for infrequent queries and as low as 100 milliseconds for more frequent queries."
+  azure:
+    status: published   # tokens-per-second latency SLA targets exist, for Azure-sold models only; no TTFT figure found
+    claude: none_published   # no Claude TPS/TTFT/latency SLA on any Microsoft page fetched; Claude has no provisioned/priority deployment type listed (Global Standard / Data Zone Standard only)
+    time_to_first_token: none_published
+    sla_terms:
+      url: "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx"
+      section_heading_quote: "Latency Calculation and Service Levels for Provisioned Managed Deployments and Priority Processing"
+      quote: "“Tokens Per Second” is a latency measurement that enumerates the generation speed for a given Azure AI Foundry Model response. The total tokens generated are divided by the time to generate the tokens. Generated tokens are counted as all tokens generated after the first token."
+      credit_quote: "Attainment Percentage | Service Credit | < 99% | 10%"
+      exceptions_quote: "Service Level Exceptions: The Service Credits are only applicable to Foundry Models Sold by Azure where the SLA Latency Target Value is defined in the product documentation. The Developer tier of the Foundry Models service is not covered by this SLA."
+    deployment_type_summary:
+      url: https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput
+      quote: "| Standard | Pay per token | None | Balanced workloads: development, testing, and production with variable or unpredictable traffic |"
+      note: "Column header is 'Latency Service Level Agreement (SLA)'; Standard and Batch = 'None'; Priority processing and Provisioned = 'Defined latency target per model'."
+    provisioned_throughput_targets:
+      url: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing
+      definition_quote: "Expressed as a percentile threshold—for example, \"99% > 50 TPS\" means 99% of requests are processed at more than 50 tokens per second."
+      measurement_quote: "Calculated as p50 request latency on a per 5-minute basis. TPS = tokens per second."
+      row_label: "Latency target value"
+      latest_azure_openai_models:   # model,version: target (row values in column order of the fetched table)
+        "gpt-6.2-sol,2026-11-17": "99% > 50 TPS"
+        "gpt-6.2-astra,2026-11-17": "99% > 40 TPS"
+        "gpt-6.1-sol,2026-09-29": "99% > 50 TPS"
+        "gpt-6-sol,2026-09-22": "99% > 80 TPS"
+        "gpt-6-luna,2026-09-22": "99% > 100 TPS"
+        "gpt-6-astra,2026-09-03": "99% > 40 TPS"
+        "gpt-5.6-luna,2026-07-09": "99% > 100 TPS"
+        "gpt-5.6-terra,2026-07-09": "99% > 70 TPS"
+        "gpt-5.6-sol,2026-07-09": "99% > 80 TPS"
+        "gpt-5.5,2026-04-24": "99% > 50 TPS"
+        "gpt-image-2.5-flare,2026-09-08": "N/A (Latency SLA not defined.)"
+        "gpt-image-2,2026-04-21": "N/A (Latency SLA not defined.)"
+        "gpt-5.4,2026-03-05": "99% > 50 TPS"
+        "gpt-5.4-mini,2026-03-17": "99% > 100 TPS"
+        "gpt-5.3-codex,2026-02-24": "99% > 50 TPS"
+        "gpt-5.2,2025-12-11": "99% > 50 TPS"
+        "gpt-5.2-codex,2026-01-14": "99% > 50 TPS"
+        "gpt-5.1,2025-11-13": "99% > 50 TPS"
+        "gpt-5.1-codex,2025-11-13": "99% > 50 TPS"
+        "gpt-5,2025-08-07": "99% > 50 TPS"
+        "gpt-5-mini,2025-08-07": "99% > 80 TPS"
+        "gpt-4.1,2025-04-14": "99% > 80 TPS"
+        "gpt-4.1-mini,2025-04-14": "99% > 90 TPS"
+        "gpt-4.1-nano,2025-04-14": "99% > 100 TPS"
+        "o3,2025-04-16": "99% > 80 TPS"
+        "o4-mini,2025-04-16": "99% > 90 TPS"
+      previous_azure_openai_models:   # footnote: "Calculated as the average request latency on a per-minute basis across the month."
+        gpt-4o: "99% > 25 TPS"
+        gpt-4o-mini: "99% > 33 TPS"
+        o3-mini: "99% > 66 TPS"
+        o1: "99% > 25 TPS"
+      other_models_sold_by_azure:
+        Llama-3.3-70B-Instruct: "99% > 50 TPS"
+      caution: "The 26-column 'latest models' row was mapped to headers by column position from the fetched markdown table; spot-check a column before relying on a single model's value."
+    priority_processing_targets:
+      url: https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing
+      quote: "The latency target value is calculated as p50 request latency on a per 5-minute basis and expressed as a percentile threshold."
+      rows:
+        - "| gpt-6-sol, 2026-09-22 | 99% > 80 TPS |"
+        - "| gpt-5.6-terra, 2026-07-09 | 99% > 70 TPS |"
+        - "| gpt-5.6-sol, 2026-07-09 | 99% > 80 TPS |"
+        - "| gpt-5.5, 2026-04-24 | 99% > 50 TPS |"
+        - "| gpt-5.4-mini, 2026-03-17 | 99% > 100 TPS |"
+        - "| gpt-5.4, 2026-03-05 | 99% > 50 TPS |"
+        - "| gpt-5.2, 2025-12-11 | 99% > 50 TPS |"
+        - "| gpt-5.1, 2025-11-13 | 99% > 50 TPS |"
+        - "| gpt-4.1, 2025-04-14 | 99% > 80 TPS |"
+    pages_checked:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+      - https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput
+      - https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing
+      - https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing
+
+  gcp:
+    status: none_published
+    pages_checked:
+      - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/claude
+      - https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2.md.txt
+      - https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/opus-5-5.md.txt
+      - https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/sonnet-5-5.md.txt
+      - https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-5-5.md.txt
+      - https://cloud.google.com/vertex-ai/generative-ai/sla
+    note: 'No time-to-first-token or tokens-per-second figure on any page checked. Only qualitative statements, e.g. "You can stream your Claude responses to reduce the end-user latency perception." Gemini model cards were not checked.'

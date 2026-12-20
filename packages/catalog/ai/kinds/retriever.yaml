@@ -1,0 +1,36 @@
+kind: retriever
+title: Retriever
+group: knowledge
+summary: 'Finds the passages for a question: query rewrite, search, merge, filter.'
+props:
+  top_k:
+    type: integer
+    default: 20
+    min: 1
+    max: 500
+  context_tokens:
+    type: integer
+    default: 3000
+    min: 0
+    max: 1000000
+    description: Tokens of retrieved text passed to the model.
+  query_rewrite:
+    type: boolean
+    default: false
+  access_filter:
+    type: boolean
+    default: false
+    description: Return only what the asking person may read.
+  citations:
+    type: boolean
+    default: true
+    description: Keep each passage's source so answers can cite it.
+connects_to:
+- vector_index
+- keyword_index
+- embedding_model
+- reranker
+lessons:
+- 11-06
+- 11-07
+- 19-67

@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "SlaRow": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pct"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "checked": {
+          "title": "Checked",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "min_replicas": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Replicas"
+        }
+      },
+      "required": [
+        "title",
+        "pct",
+        "source_url",
+        "quote",
+        "checked"
+      ],
+      "title": "SlaRow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "lens": {
+      "enum": [
+        "direct",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Lens",
+      "type": "string"
+    },
+    "rows": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SlaRow"
+      },
+      "title": "Rows",
+      "type": "object"
+    }
+  },
+  "required": [
+    "lens",
+    "rows"
+  ],
+  "title": "SlaTable",
+  "type": "object"
+}

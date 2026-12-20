@@ -1,0 +1,20 @@
+# Published uptime commitments by component. pct is null where the provider
+# publishes none that covers the models in ../models; availability is then unknown.
+lens: gcp
+rows:
+  chat_model:
+    title: Claude on Google Cloud
+    pct: null
+    source_url: https://cloud.google.com/vertex-ai/generative-ai/sla
+    quote: generateContent and streamGenerateContent methods of Gemini platform API when used with Gemini
+      models | 99.5%*
+    checked: '2026-12-20'
+    note: The agreement names Gemini models only; none was found for Claude.
+  vector_index:
+    title: Vector Search, two or more replicas
+    pct: '99.9'
+    source_url: https://cloud.google.com/terms/vector-search/sla
+    quote: Vector Search in Gemini platform (formerly Vector Search on Gemini Enterprise Agent Platform)
+      index deployed with 2 or more replicas | 99.9%
+    checked: '2026-12-20'
+    min_replicas: 2

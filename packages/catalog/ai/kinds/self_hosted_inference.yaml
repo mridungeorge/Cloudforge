@@ -1,0 +1,28 @@
+kind: self_hosted_inference
+title: Self-hosted inference
+group: model
+summary: An open-weights model served on GPUs you run.
+props:
+  gpus_per_replica:
+    type: integer
+    default: 1
+    min: 1
+    max: 16
+  replicas:
+    type: integer
+    default: 1
+    min: 1
+    max: 100
+  quantized:
+    type: boolean
+    default: false
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+lessons:
+- 17-04
+- 17-28
+- 10-11

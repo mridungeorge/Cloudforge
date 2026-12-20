@@ -31,11 +31,13 @@ locked yet (needed for NFR-17).
 | TypeScript / Tailwind | 5.9.3 / 4.3.5 | |
 | Vitest / Playwright | 5.1.2 / 1.65.2 | |
 | actions/setup-node | v7 | |
-| Catalog | 0.11.0 | `packages/catalog/VERSION` |
+| Catalog | 0.32.0 | `packages/catalog/VERSION` (AI domain added at 0.32.0) |
+| Sandbox `/opt/aitools` | ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, PyYAML 6.0.4, types-PyYAML 6.0.12.20261122 | checks generated AI projects; image not rebuilt in this session |
+| anthropic (generated AI starter) | 2.16.0 | pinned in `packages/templates/ai/project` |
 
 ## Models (`config/llm.yaml`)
 
-`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. Prompt: `architect_turn.v1`.
+`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. Prompts: `architect_turn.v1`, `ai_architect_turn.v1`, `intent_router.v2`.
 Not yet confirmed against the Models API: no credentials here.
 
 ## Sandbox image (`sandbox/Dockerfile`)

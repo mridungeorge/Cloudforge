@@ -1,0 +1,16 @@
+kind: text_to_speech
+title: Text to speech
+group: model
+summary: Speaks the reply.
+props:
+  streaming:
+    type: boolean
+    default: true
+usage:
+  characters_per_request:
+    type: integer
+    default: 500
+    min: 0
+    max: 100000
+lessons:
+- 06-07

@@ -1,0 +1,89 @@
+# Models on this platform, each row read from the provider's page on the date given.
+# prices are USD per million tokens, as strings; a model without prices has none on
+# a page that was read, and its cost shows as unavailable. Never fill one from memory.
+lens: aws
+checked: '2026-12-20'
+tiers:
+  fast: anthropic.claude-haiku-5-5
+  balanced: anthropic.claude-sonnet-5-5
+  strongest: anthropic.claude-opus-5-5
+chat:
+- id: anthropic.claude-fable-5-2
+  family: claude-fable-5-2
+  title: Claude Fable 5.2
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-2.html
+  price_url: https://aws.amazon.com/bedrock/pricing/
+  quote: '| bedrock-runtime | anthropic.claude-fable-5-2 | N/A | us.anthropic.claude-fable-5-2 | global.anthropic.claude-fable-5-2
+    |'
+  note: 'Also offered through geographic and global inference profiles: us.anthropic.claude-fable-5-2,
+    global.anthropic.claude-fable-5-2'
+- id: anthropic.claude-opus-5-5
+  family: claude-opus-5-5
+  title: Claude Opus 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html
+  price_url: https://aws.amazon.com/bedrock/pricing/
+  quote: '| bedrock-runtime | anthropic.claude-opus-5-5 | https://bedrock-runtime.{region}.amazonaws.com
+    | `us.anthropic.claude-opus-5-5`<br />`eu.anthropic.claude-opus-5-5`<br />`au.anthropic.claude-opus-5-5`<br
+    />`jp.anthropic.claude-opus-5-5` | global.anthropic.claude-opus-5-5 |'
+  note: 'Also offered through geographic and global inference profiles: us.anthropic.claude-opus-5-5,
+    eu.anthropic.claude-opus-5-5, au.anthropic.claude-opus-5-5, jp.anthropic.claude-opus-5-5, global.anthropic.claude-opus-5-5'
+- id: anthropic.claude-sonnet-5-5
+  family: claude-sonnet-5-5
+  title: Claude Sonnet 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
+  price_url: https://aws.amazon.com/bedrock/pricing/
+  quote: '| bedrock-runtime | anthropic.claude-sonnet-5-5 | https://bedrock-runtime.{region}.amazonaws.com
+    | `us.anthropic.claude-sonnet-5-5`<br />`ca.anthropic.claude-sonnet-5-5`<br />`eu.anthropic.claude-sonnet-5-5`<br
+    />`au.anthropic.claude-sonnet-5-5`<br />`jp.anthropic.claude-sonnet-5-5` | global.anthropic.claude-sonnet-5-5
+    |'
+  note: 'Also offered through geographic and global inference profiles: us.anthropic.claude-sonnet-5-5,
+    ca.anthropic.claude-sonnet-5-5, eu.anthropic.claude-sonnet-5-5, au.anthropic.claude-sonnet-5-5, jp.anthropic.claude-sonnet-5-5,
+    global.anthropic.claude-sonnet-5-5'
+- id: anthropic.claude-haiku-5-5
+  family: claude-haiku-5-5
+  title: Claude Haiku 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+  price_url: https://aws.amazon.com/bedrock/pricing/
+  quote: '| bedrock-runtime | anthropic.claude-haiku-5-5 | https://bedrock-runtime.{region}.amazonaws.com
+    | `us.anthropic.claude-haiku-5-5`<br />`ca.anthropic.claude-haiku-5-5`<br />`eu.anthropic.claude-haiku-5-5`<br
+    />`au.anthropic.claude-haiku-5-5`<br />`jp.anthropic.claude-haiku-5-5`<br />`in.anthropic.claude-haiku-5-5`
+    | global.anthropic.claude-haiku-5-5 |'
+  note: 'Also offered through geographic and global inference profiles: us.anthropic.claude-haiku-5-5,
+    ca.anthropic.claude-haiku-5-5, eu.anthropic.claude-haiku-5-5, au.anthropic.claude-haiku-5-5, jp.anthropic.claude-haiku-5-5,
+    in.anthropic.claude-haiku-5-5, global.anthropic.claude-haiku-5-5'
+embedding:
+- id: amazon.titan-embed-text-v2:0
+  title: Titan Text Embeddings V2
+  dimensions: 1024
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html
+  quote: The Amazon Titan Text Embedding v2 model (`amazon.titan-embed-text-v2:0`) can intake up to 8,192
+    tokens or 50,000 characters and outputs a vector of 1,024 dimensions.
+- id: cohere.embed-v4:0
+  title: Cohere Embed v4
+  dimensions: 1536
+  source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v4.html
+  quote: The model supports various embedding types including float, int8, uint8, binary, and ubinary
+    formats, with configurable output dimensions from 256 to 1536.
+notes:
+- The Amazon Bedrock pricing page showed no per-token figures for current Claude or embedding models in
+  the text that was read, so none are recorded.

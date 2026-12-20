@@ -1,0 +1,17 @@
+id: cost_first
+title: Cost first
+optimises_for: Lowest spend that still passes the evals
+guidance: >-
+  Cache the fixed start of every prompt, track cost per call, limit spend at the gateway and
+  treat an incomplete or over-budget estimate as something to fix. Cost never removes a
+  guardrail, an approval step or the evals.
+severity: {CT02: medium, CT03: high, CT04: medium, CT05: medium, CT06: medium, CT07: medium}
+blockers: [CT01]
+changes:
+  - {kind: chat_model, set: {prompt_caching: true}}
+  - {kind: tracing, set: {cost_tracking: true}}
+  - {kind: ai_gateway, set: {rate_limits: true}}
+  - {kind: retriever, set: {query_rewrite: false}}
+not_covered:
+  - Model tiers are not lowered; that needs eval results to show the smaller model is good enough.
+  - Batch is not turned on, because it makes answers arrive later.

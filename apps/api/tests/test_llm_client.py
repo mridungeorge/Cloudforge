@@ -11,6 +11,7 @@ from scripted_model import FakeAnthropic, reply, text, tool_use
 
 TASKS = {
     "architect_turn",
+    "ai_architect_turn",
     "deep_review",
     "intent_router",
     "requirements_extract",

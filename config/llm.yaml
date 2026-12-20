@@ -18,6 +18,17 @@ tasks:
     fallback_model: claude-sonnet-5-5
     # If a safety classifier declines, the API re-runs the request on its recommended model.
     refusal_fallbacks: default
+  # The same turn loop for AI system designs, with the AI tool set (DECISIONS.md).
+  ai_architect_turn:
+    model: claude-opus-5-5
+    effort: medium
+    max_tokens: 8000
+    stream: true
+    tool_set: ai_architect
+    tool_choice: auto
+    max_tool_rounds: 12
+    fallback_model: claude-sonnet-5-5
+    refusal_fallbacks: default
   deep_review:
     model: claude-fable-5-2
     effort: high
@@ -48,6 +59,8 @@ providers:
       # Nemotron 3 Ultra took 90 to 270 s per call and failed once, so it is not used.
       # A full design took Mistral 12 rounds live, the same as the limit, so it gets 16.
       architect_turn:       {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 16}
+      # Same models as architect_turn; not yet run live on this provider.
+      ai_architect_turn:    {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 16}
       deep_review:          {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
       intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       requirements_extract: {model: mistralai/mistral-large-4-1t-a52b}

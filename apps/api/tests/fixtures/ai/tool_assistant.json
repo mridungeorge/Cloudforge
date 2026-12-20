@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0",
+  "domain": "ai",
+  "project": {
+    "name": "ops-assistant",
+    "environment": "prod",
+    "owner": "team-x"
+  },
+  "requirements": {
+    "use_case": "assistant",
+    "interaction": "chat",
+    "modalities": [
+      "text"
+    ],
+    "autonomy": "act_with_approval",
+    "requests_per_day": 3000,
+    "peak_requests_per_second": 2.0,
+    "latency_total_ms_p95": 20000,
+    "quality_metric": "task success",
+    "quality_target": 0.85,
+    "availability_target_pct": 99.5,
+    "data_classification": "internal",
+    "personal_data": false,
+    "untrusted_input": true,
+    "budget_monthly_usd": 3000.0,
+    "team_ai_maturity": "small_team",
+    "priorities": [
+      "safety_first"
+    ]
+  },
+  "placement": {
+    "primary_region": "au_east"
+  },
+  "nodes": [
+    {
+      "id": "chat",
+      "kind": "api_endpoint",
+      "name": "Assistant API"
+    },
+    {
+      "id": "screen",
+      "kind": "input_guardrail",
+      "name": "Input checks"
+    },
+    {
+      "id": "agent",
+      "kind": "agent_loop",
+      "name": "Assistant",
+      "props": {
+        "max_steps": 12,
+        "max_spend_usd_per_run": 1
+      }
+    },
+    {
+      "id": "brain",
+      "kind": "chat_model",
+      "name": "Assistant model",
+      "props": {
+        "prompt_caching": true,
+        "tools_tokens": 1500
+      },
+      "usage": {
+        "input_tokens_per_call": 4000,
+        "calls_per_request": 4,
+        "output_tokens_per_call": 300,
+        "cached_input_share": 0.5
+      }
+    },
+    {
+      "id": "lookup",
+      "kind": "tool",
+      "name": "Look up record"
+    },
+    {
+      "id": "act",
+      "kind": "tool",
+      "name": "Change record",
+      "props": {
+        "effect": "action",
+        "idempotent": true
+      }
+    },
+    {
+      "id": "approve",
+      "kind": "human_approval",
+      "name": "Approval"
+    },
+    {
+      "id": "memory",
+      "kind": "memory_store",
+      "name": "Conversation memory"
+    },
+    {
+      "id": "check",
+      "kind": "output_guardrail",
+      "name": "Output checks"
+    },
+    {
+      "id": "evals",
+      "kind": "eval_suite",
+      "name": "Evals",
+      "props": {
+        "ci_gate": true,
+        "dataset_source": "production_samples",
+        "cases": 150,
+        "adversarial_cases": 30,
+        "threshold": 0.85
+      }
+    },
+    {
+      "id": "traces",
+      "kind": "tracing",
+      "name": "Tracing",
+      "props": {
+        "alerts": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "user",
+      "to": "chat"
+    },
+    {
+      "from": "chat",
+      "to": "screen"
+    },
+    {
+      "from": "screen",
+      "to": "agent"
+    },
+    {
+      "from": "agent",
+      "to": "brain"
+    },
+    {
+      "from": "agent",
+      "to": "lookup",
+      "carries": "tool_call"
+    },
+    {
+      "from": "agent",
+      "to": "act",
+      "carries": "tool_call"
+    },
+    {
+      "from": "act",
+      "to": "approve"
+    },
+    {
+      "from": "agent",
+      "to": "memory",
+      "carries": "context"
+    },
+    {
+      "from": "agent",
+      "to": "check"
+    },
+    {
+      "from": "evals",
+      "to": "agent",
+      "carries": "evaluates"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+# Models on this platform, each row read from the provider's page on the date given.
+# prices are USD per million tokens, as strings; a model without prices has none on
+# a page that was read, and its cost shows as unavailable. Never fill one from memory.
+lens: azure
+checked: '2026-12-20'
+tiers:
+  fast: claude-haiku-5-5
+  balanced: claude-sonnet-5-5
+  strongest: claude-opus-5-5
+chat:
+- id: claude-fable-5-2
+  family: claude-fable-5-2
+  title: Claude Fable 5.2
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  price_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+  quote: claude-fable-5-2 | 1M / 128K
+  note: 'Hosted on Anthropic infrastructure: Preview'
+- id: claude-haiku-5-5
+  family: claude-haiku-5-5
+  title: Claude Haiku 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  price_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+  quote: claude-haiku-5-5 | 1M / 128K
+  note: 'Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA'
+- id: claude-opus-5-5
+  family: claude-opus-5-5
+  title: Claude Opus 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  price_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+  quote: claude-opus-5-5 | 1M / 128K
+  note: 'Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA'
+- id: claude-sonnet-5-5
+  family: claude-sonnet-5-5
+  title: Claude Sonnet 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  price_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+  quote: claude-sonnet-5-5 | 1M / 128K
+  note: 'Hosted on Azure: GA; Hosted on Anthropic infrastructure: GA'
+embedding:
+- id: text-embedding-3-large
+  title: text-embedding-3-large
+  dimensions: 3072
+  prices:
+    input: '0.13'
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+  price_url: https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType
+    eq 'Consumption' and armRegionName eq 'eastus'
+  quote: '| `text-embedding-3-large` | 8,192 | 3,072 | Sep 2021 |'
+  note: Price is the global rate from the Azure Retail Prices API (East US row, per 1,000 tokens times
+    1,000).
+- id: text-embedding-3-small
+  title: text-embedding-3-small
+  dimensions: 1536
+  prices:
+    input: '0.02'
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+  price_url: https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType
+    eq 'Consumption' and armRegionName eq 'eastus'
+  quote: '| `text-embedding-3-small` | 8,192 | 1,536 | Sep 2021 |'
+  note: Price is the global rate from the Azure Retail Prices API (East US row, per 1,000 tokens times
+    1,000).
+- id: text-embedding-ada-002
+  title: text-embedding-ada-002 (version 2)
+  dimensions: 1536
+  prices:
+    input: '0.1'
+  source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+  price_url: https://prices.azure.com/api/retail/prices?$filter=contains(meterName,'embedding') and priceType
+    eq 'Consumption' and armRegionName eq 'eastus'
+  quote: '| `text-embedding-ada-002` (version 2) | 8,192 | 1,536 | Sep 2021 |'
+  note: Price is the global rate from the Azure Retail Prices API (East US row, per 1,000 tokens times
+    1,000).
+notes:
+- Microsoft bills Claude in Claude Consumption Units at Anthropic's published token rates and states no
+  per-token price itself, so none is recorded.

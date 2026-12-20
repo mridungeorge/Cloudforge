@@ -1,0 +1,35 @@
+id: rag_chatbot
+title: Grounded question answering
+summary: Answers questions from your own documents and cites the passages it used.
+use_when: People ask questions whose answers are written down in documents you control.
+avoid_when: The answer needs a calculation, a live system lookup or an action; add tools for those.
+lesson: "19-08"
+open_decision: Choose how the eval examples are collected and who labels them.
+nodes:
+  - {id: chat, kind: api_endpoint, name: Chat API}
+  - {id: screen, kind: input_guardrail, name: Input checks}
+  - {id: flow, kind: workflow, name: Answer flow}
+  - {id: search, kind: retriever, name: Retriever}
+  - {id: embed, kind: embedding_model, name: Embeddings}
+  - {id: vectors, kind: vector_index, name: Passages}
+  - {id: rank, kind: reranker, name: Reranker}
+  - {id: answer, kind: chat_model, name: Answer model, props: {prompt_caching: true}, usage: {input_tokens_per_call: 4500}}
+  - {id: check, kind: output_guardrail, name: Output checks, props: {grounding_check: true}}
+  - {id: docs, kind: document_source, name: Documents}
+  - {id: ingest, kind: ingestion_pipeline, name: Ingestion}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true, feedback_capture: true}}
+edges:
+  - {from: user, to: chat, carries: request}
+  - {from: chat, to: screen, carries: request}
+  - {from: screen, to: flow, carries: request}
+  - {from: flow, to: search, carries: context}
+  - {from: search, to: embed, carries: request}
+  - {from: search, to: vectors, carries: request}
+  - {from: search, to: rank, carries: request}
+  - {from: flow, to: answer, carries: request}
+  - {from: flow, to: check, carries: request}
+  - {from: docs, to: ingest, carries: documents}
+  - {from: ingest, to: embed, carries: documents}
+  - {from: ingest, to: vectors, carries: documents}
+  - {from: evals, to: flow, carries: evaluates}

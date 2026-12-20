@@ -1,0 +1,26 @@
+id: voice_assistant
+title: Real-time voice assistant
+summary: Listens, answers in speech and lets the caller interrupt.
+use_when: Callers speak rather than type and expect a reply within about a second.
+avoid_when: Answers are long or need careful reading; text suits those better.
+lesson: "19-03"
+open_decision: Measure time to first audio on your own network before promising a figure.
+nodes:
+  - {id: line, kind: voice_gateway, name: Voice line}
+  - {id: hear, kind: speech_to_text, name: Speech to text}
+  - {id: screen, kind: input_guardrail, name: Input checks}
+  - {id: flow, kind: workflow, name: Reply flow}
+  - {id: reply, kind: chat_model, name: Reply model, props: {tier: fast, max_output_tokens: 300, prompt_caching: true}}
+  - {id: speak, kind: text_to_speech, name: Text to speech}
+  - {id: memory, kind: memory_store, name: Call memory}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: line, carries: audio}
+  - {from: line, to: hear, carries: audio}
+  - {from: line, to: screen, carries: request}
+  - {from: screen, to: flow, carries: request}
+  - {from: flow, to: reply, carries: request}
+  - {from: flow, to: memory, carries: context}
+  - {from: flow, to: speak, carries: audio}
+  - {from: evals, to: flow, carries: evaluates}

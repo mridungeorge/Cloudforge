@@ -1,0 +1,36 @@
+# Published uptime commitments by component. pct is null where the provider
+# publishes none that covers the models in ../models; availability is then unknown.
+lens: azure
+rows:
+  chat_model:
+    title: Claude in Microsoft Foundry
+    pct: null
+    source_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+    quote: '| SLA | Anthropic is the operator and provides any SLA. | Anthropic is the operator and provides
+      any SLA. |'
+    checked: '2026-12-20'
+    note: Microsoft's 99.9 percent covers only Foundry Models sold by Azure.
+  embedding_model:
+    title: Foundry Models sold by Azure
+    pct: '99.9'
+    source_url: https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx
+    quote: Uptime Percentage | Service Credit | < 99.9% | 10% | < 99% | 25%
+    checked: '2026-12-20'
+  vector_index:
+    title: Azure AI Search
+    pct: '99.9'
+    source_url: https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx
+    quote: 'The following Service Levels and Service Credits are applicable to Customer’s use of a Search
+      Service Instance in the Dedicated Pricing Model: Uptime Percentage | Service Credit | < 99.9% |
+      10% | < 99% | 25%'
+    checked: '2026-12-20'
+    note: See the agreement for the replica counts this needs.
+  keyword_index:
+    title: Azure AI Search
+    pct: '99.9'
+    source_url: https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(December_2026)(CR).docx
+    quote: 'The following Service Levels and Service Credits are applicable to Customer’s use of a Search
+      Service Instance in the Dedicated Pricing Model: Uptime Percentage | Service Credit | < 99.9% |
+      10% | < 99% | 25%'
+    checked: '2026-12-20'
+    note: See the agreement for the replica counts this needs.

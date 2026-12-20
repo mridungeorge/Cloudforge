@@ -1,0 +1,65 @@
+# Published uptime commitments by component. pct is null where the provider
+# publishes none that covers the models in ../models; availability is then unknown.
+lens: aws
+rows:
+  chat_model:
+    title: Amazon Bedrock
+    pct: '99.9'
+    source_url: https://aws.amazon.com/bedrock/sla/
+    quote: AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly
+      Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing
+      cycle (the "Service Commitment").
+    checked: '2026-12-20'
+    note: 'From the first service-credit tier: Less than 99.9% but greater than or equal to 99.0%.'
+  embedding_model:
+    title: Amazon Bedrock
+    pct: '99.9'
+    source_url: https://aws.amazon.com/bedrock/sla/
+    quote: AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly
+      Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing
+      cycle (the "Service Commitment").
+    checked: '2026-12-20'
+    note: 'From the first service-credit tier: Less than 99.9% but greater than or equal to 99.0%.'
+  reranker:
+    title: Amazon Bedrock
+    pct: '99.9'
+    source_url: https://aws.amazon.com/bedrock/sla/
+    quote: AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly
+      Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing
+      cycle (the "Service Commitment").
+    checked: '2026-12-20'
+    note: 'From the first service-credit tier: Less than 99.9% but greater than or equal to 99.0%.'
+  input_guardrail:
+    title: Amazon Bedrock
+    pct: '99.9'
+    source_url: https://aws.amazon.com/bedrock/sla/
+    quote: AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly
+      Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing
+      cycle (the "Service Commitment").
+    checked: '2026-12-20'
+    note: 'From the first service-credit tier: Less than 99.9% but greater than or equal to 99.0%.'
+  output_guardrail:
+    title: Amazon Bedrock
+    pct: '99.9'
+    source_url: https://aws.amazon.com/bedrock/sla/
+    quote: AWS will use commercially reasonable efforts to make Amazon Bedrock available with the Monthly
+      Uptime Percentages set forth in the table below, for each AWS region, during any monthly billing
+      cycle (the "Service Commitment").
+    checked: '2026-12-20'
+    note: 'From the first service-credit tier: Less than 99.9% but greater than or equal to 99.0%.'
+  keyword_index:
+    title: Amazon OpenSearch Service, Multi-AZ without standby
+    pct: '99.9'
+    source_url: https://aws.amazon.com/opensearch-service/sla/
+    quote: AWS makes three SLA commitments for Amazon OpenSearch Service. Less than 99.9% but greater
+      than or equal to 99.0%
+    checked: '2026-12-20'
+    note: 99.99 with standby and 99.5 in a single zone.
+    min_replicas: 2
+  vector_index:
+    title: Amazon S3 Vectors
+    pct: null
+    source_url: https://aws.amazon.com/s3/sla/
+    quote: The Amazon S3 SLA page does not mention 'Vectors'/S3 Vectors at all, so whether vector buckets
+      are covered (and at what percentage) is unverified.
+    checked: '2026-12-20'

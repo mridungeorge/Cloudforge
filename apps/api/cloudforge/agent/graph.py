@@ -104,27 +104,48 @@ class _Reply:
 
 
 class _Turn:
+    """The design domain supplies the task, workspace, prompt, tools, summary and change list;
+    the AI domain overrides them in cloudforge.ai.agent."""
+
+    task: TaskName = TASK
+
+    def workspace(self, ir: Any) -> Any:
+        return Workspace(copy.deepcopy(ir), self.catalog)
+
+    def system_blocks(self, ir: Any) -> list[dict[str, Any]]:
+        return system_blocks(self.catalog, ir.requirements.priorities)
+
+    def tool_list(self) -> list[dict[str, Any]]:
+        return tool_definitions()
+
+    def summarise(self, ir: Any) -> str:
+        return design_summary(ir, self.catalog)
+
+    def diff(self, before: Any, after: Any) -> list[str]:
+        return changes(before, after)
+
     def __init__(
         self,
         client: LLMClient,
-        catalog: Catalog,
-        ir: ArchitectureIR,
+        catalog: Any,
+        ir: Any,
         history: Sequence[tuple[str, str]],
         message: str,
         emit: Emit,
         spend_limit: Decimal,
     ) -> None:
         self.client = client
+        self.catalog = catalog
         self.original = ir
-        self.space = Workspace(copy.deepcopy(ir), catalog)
+        self.space = self.workspace(ir)
         self.emit = emit
-        self.settings = client.config.tasks[TASK]
+        self.settings = client.config.tasks[self.task]
         self.limit = spend_limit
-        self.system = system_blocks(catalog, ir.requirements.priorities)
-        self.tools = tool_definitions()
+        self.system = self.system_blocks(ir)
+        self.tools = self.tool_list()
         self.tools[-1] = {**self.tools[-1], "cache_control": {"type": "ephemeral"}}
 
-        design = design_summary(ir, catalog)
+        design = self.summarise(ir)
         self.guard = NumberGuard()
         self.guard.allow(design)
         self.guard.allow(message)
@@ -156,7 +177,7 @@ class _Turn:
     def model(self, state: _State) -> _State:
         try:
             result = self.client.turn(
-                TASK,
+                self.task,
                 system=self.system,
                 tools=self.tools,
                 messages=self.messages,
@@ -227,7 +248,7 @@ class _Turn:
     def stop(self, state: _State) -> _State:
         """A limit or a failure: keep what was done (unless refused) and say so."""
         if self.stopped == "refusal":
-            self.space = Workspace(copy.deepcopy(self.original), self.space.catalog)
+            self.space = self.workspace(self.original)
         self.reply.release()
         if self.reply.rejected:
             self.reply.reset()
@@ -236,7 +257,7 @@ class _Turn:
             "budget": "I reached the spending limit for one turn.",
             "refusal": "The model declined this request. The design is unchanged.",
         }.get(self.stopped or "", f"I had to stop: {self.error}.")
-        done = changes(self.original, self.space.ir)
+        done = self.diff(self.original, self.space.ir)
         listed = " Done so far: " + "; ".join(done[:30]) + "." if done else " Nothing was changed."
         separator = "\n\n" if self.reply.shown else ""
         self.reply.say(separator + reason + ("" if self.stopped == "refusal" else listed))
@@ -260,7 +281,7 @@ class _Turn:
         )
         return " ".join(lines)
 
-    def run(self) -> TurnResult:
+    def invoke(self) -> None:
         graph = StateGraph(_State)
         graph.add_node("model", self.model)
         graph.add_node("tools", self.run_tools)
@@ -278,11 +299,14 @@ class _Turn:
         graph.compile().invoke(
             {"route": ""}, {"recursion_limit": 4 * self.settings.max_tool_rounds + 10}
         )
+
+    def run(self) -> TurnResult:
+        self.invoke()
         return TurnResult(
             text=self.reply.shown,
             ir=self.space.ir,
             ops=self.space.ops,
-            changes=changes(self.original, self.space.ir),
+            changes=self.diff(self.original, self.space.ir),
             calls=self.calls,
             cost_usd=self.cost,
             tool_calls=self.space.calls,

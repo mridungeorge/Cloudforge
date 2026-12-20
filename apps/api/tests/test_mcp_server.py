@@ -65,6 +65,9 @@ def test_initialize_and_list_tools() -> None:
         "get_cost",
         "get_availability",
         "get_findings",
+        "get_ai_design",
+        "get_ai_evaluation",
+        "get_ai_learning_path",
         "start_generation",
         "generation_status",
     }
@@ -145,6 +148,22 @@ def test_the_tools_match_the_real_api(tmp_path: Path) -> None:
         findings, _ = tool(server, "get_findings", project_id=pid)
         assert "findings" in findings
         _, error = tool(server, "get_design", project_id="nosuchproject")
+        assert error
+
+        # AI projects (AFR-16)
+        ai = json.loads(
+            (Path(__file__).parent / "fixtures" / "ai" / "rag_chatbot.json").read_text()
+        )
+        aid = client.post("/v1/ai/projects", json={"name": "Help", "ir": ai}).json()["id"]
+        listed, _ = tool(server, "list_projects")
+        assert {p["id"]: p["domain"] for p in listed}[aid] == "ai"
+        design, error = tool(server, "get_ai_design", project_id=aid)
+        assert not error and design["ir"]["domain"] == "ai"
+        found, error = tool(server, "get_ai_evaluation", project_id=aid, lens="aws")
+        assert not error and found["lens"] == "aws" and "findings" in found["review"]
+        path, error = tool(server, "get_ai_learning_path", project_id=aid)
+        assert not error and path["lessons"]
+        _, error = tool(server, "get_ai_evaluation", project_id=aid, lens="mars")
         assert error
     finally:
         app.dependency_overrides.clear()

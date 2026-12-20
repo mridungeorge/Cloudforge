@@ -1,0 +1,96 @@
+# What each AI component is called on this platform. Every row was read from the
+# provider's own page; the quotes are in ../research/facts-2026-12-20.yaml.
+# A kind in neither list is your own code on every platform.
+lens: gcp
+title: Google Cloud
+platform: Gemini Enterprise Agent Platform (formerly Vertex AI)
+checked: '2026-12-20'
+services:
+  chat_model:
+    service: Gemini API on Gemini Enterprise Agent Platform (generateContent / streamGenerateContent);
+      partner models incl. Claude via Model Garden
+    docs_url: https://docs.cloud.google.com/gemini/platform/models/capabilities/send-chat-prompts-gemini.md.txt
+    note: '[truncated]. Method names come from the SLA page row: "generateContent and streamGenerateContent
+      methods of Gemini platform API when used with Gemini models" (https://cloud.google.com/vertex-ai/generative-ai/sla).'
+  embedding_model:
+    service: Gemini platform Text embeddings API (models gemini-embedding-001, gemini-embedding-2, text-embedding-005,
+      text-multilingual-embedding-002)
+    docs_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+  reranker:
+    service: Ranking API (Agent Search, formerly Vertex AI Search); surfaced in Agent Retrieval as VertexRanker
+    docs_url: https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking
+    note: 'Models listed on page: semantic-ranker-default-005 (semantic-ranker-default@latest), semantic-ranker-fast-005
+      (semantic-ranker-fast@latest), -004, -003, -002 variants. ''VertexRanker'' name seen only in a search-result
+      title…'
+  speech_to_text:
+    service: Cloud Speech-to-Text
+    docs_url: https://docs.cloud.google.com/speech-to-text/docs/overview
+    note: '[truncated]. Current model name (e.g. Chirp) unverified — not stated on the fetched page.'
+  text_to_speech:
+    service: Cloud Text-to-Speech
+    docs_url: https://docs.cloud.google.com/text-to-speech/docs/basics
+    note: https://docs.cloud.google.com/text-to-speech/docs/overview returned HTTP 404; /docs/basics used
+      instead.
+  vector_index:
+    service: Vector Search (formerly Vertex AI Vector Search); the newer generation at .../vector-search-2/
+      is called Agent Retrieval in page text
+    docs_url: https://docs.cloud.google.com/gemini/platform/build/vector-search/overview
+    note: 'Overview page also relays: "AI-native search engine for storing, searching, and managing data
+      for AI applications." (https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview).
+      "Vector Search 2.0" appears only in URL paths/search titles; the fetched…'
+  keyword_index:
+    service: Agent Retrieval (Vector Search 2.0) full-text search
+    docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/query-search/search
+    note: 'Also: "This performs full-text search without sparse vectors." and "Additionally, multiple
+      searches of any type can be combined together to achieve hybrid search." Agent Search (formerly
+      Vertex AI Search) as a lexical engine: unverified (not fetched).'
+  input_guardrail:
+    service: Model Armor
+    docs_url: https://docs.cloud.google.com/model-armor/overview
+  output_guardrail:
+    service: Model Armor
+    docs_url: https://docs.cloud.google.com/model-armor/overview
+    note: '[truncated]. Same service screens both prompts (input) and responses (output).'
+  ai_gateway:
+    service: Agent Gateway
+    docs_url: https://docs.cloud.google.com/gemini/platform/govern/gateways/agent-gateway-overview.md.txt
+    note: 'It is an agent/tool-call governance gateway, not a classic multi-provider LLM router. LLM-related
+      feature relayed: "Policies that monitor and attribute large language model (LLM) token usage." (stated
+      as Preview). Stage varies: "Agent Gateway for GKE is in Preview." / "Agent…'
+  fine_tune_job:
+    service: Model tuning on Gemini platform (supervised fine-tuning, preference tuning, reinforcement
+      learning fine-tuning)
+    docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning
+    note: '[truncated]. Page covers Gemini models only; no mention of tuning Claude/partner models.'
+  tracing:
+    service: Agent observability in the Gemini platform (traces in Cloud Trace, OpenTelemetry format)
+    docs_url: https://docs.cloud.google.com/gemini/platform/optimize/observability.md.txt
+    note: '[truncated]. Also relayed: "Distributed traces in Cloud Trace" and "emit telemetry in the OpenTelemetry
+      format". Overview page mentions "Comprehensive monitoring, logging, and tracing tools, including
+      the Unified Trace Viewer". Launch stage not stated.'
+  eval_suite:
+    service: Gen AI evaluation service (plus agent evaluation)
+    docs_url: https://docs.cloud.google.com/gemini/platform/optimize/evaluation/agent-evaluation.md.txt
+    note: Quote is from https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview (evaluation
+      bullet). The agent-evaluation page refers readers to the "Gen AI evaluation service overview" for
+      model evaluation; that overview page itself was not fetched, so its definition and…
+  code_sandbox:
+    service: Code Execution (Agent Platform sandboxes)
+    docs_url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sandbox/code-execution-overview
+    note: 'Sandbox overview (https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sandbox):
+      "Code executed inside a sandbox runs in a Google-managed tenant project inside a gVisor-isolated
+      container" [truncated]. Sandbox types listed there: Code execution, Computer use,…'
+  agent_loop:
+    service: Agent Runtime (formerly Vertex AI Agent Engine)
+    docs_url: https://docs.cloud.google.com/gemini/platform/scale.md.txt
+    note: 'Overview page: "High-performance, scalable runtime environment for deploying and managing agents".
+      Frameworks listed: ADK, LangChain, LangGraph, LlamaIndex Query Pipeline, A2A, AG2, custom. Related:
+      Sessions ("Store individual interactions between users and agents."), Memory…'
+  mcp_server:
+    service: Google Cloud remote MCP servers (Google-run); self-hosted MCP servers via Cloud Run or Apigee;
+      catalogued in Agent Registry
+    docs_url: https://docs.cloud.google.com/mcp/overview
+    note: 'Also: "Remote Model Context Protocol (MCP) servers let you use Google and Google Cloud services
+      in your AI applications" [truncated]; "Remote MCP servers run on the service''s infrastructure and
+      offer an HTTP endpoint to AI applications" [truncated]; "You can manage MCP servers…'
+absent: {}

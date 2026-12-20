@@ -1,0 +1,17 @@
+id: privacy_first
+title: Privacy first
+optimises_for: Personal data goes no further than it must
+guidance: >-
+  Redact personal data before a model sees it, keep prompt bodies out of traces, filter
+  retrieval by who is asking and treat any third party that sees confidential data as a finding.
+severity: {PR02: high, PR03: high, PR04: high, PR05: medium, PR06: high, PR07: high}
+blockers: [PR01, PR02]
+changes:
+  - {kind: tracing, set: {store_prompt_bodies: false}}
+  - {kind: input_guardrail, set: {pii_redaction: true}}
+  - {kind: output_guardrail, set: {pii_check: true}}
+  - {kind: retriever, set: {access_filter: true}}
+not_covered:
+  - The hosting option is not changed; choosing a cloud platform for residency is your decision.
+  - Memory retention is not shortened.
+  - This is not legal advice and does not show compliance with any law.

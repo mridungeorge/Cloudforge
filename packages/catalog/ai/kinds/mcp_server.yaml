@@ -1,0 +1,41 @@
+kind: mcp_server
+title: MCP server
+group: agent
+summary: Tools and resources offered over the Model Context Protocol.
+props:
+  transport:
+    type: string
+    default: http
+    enum:
+    - stdio
+    - http
+  auth:
+    type: string
+    default: oauth
+    enum:
+    - none
+    - oauth
+  third_party:
+    type: boolean
+    default: false
+    description: Run by someone outside your organisation.
+  effect:
+    type: string
+    default: read
+    enum:
+    - read
+    - action
+  tool_count:
+    type: integer
+    default: 5
+    min: 1
+    max: 500
+  returns_untrusted_content:
+    type: boolean
+    default: false
+connects_to:
+- human_approval
+lessons:
+- 13-06
+- 13-15
+- 13-16

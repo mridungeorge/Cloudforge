@@ -1,0 +1,26 @@
+kind: memory_store
+title: Memory store
+group: knowledge
+summary: Keeps conversation history and longer-term facts about a person or task.
+props:
+  scope:
+    type: string
+    default: session
+    enum:
+    - session
+    - user
+    - shared
+  retention_days:
+    type: integer
+    default: 30
+    min: 1
+    max: 3650
+  history_tokens:
+    type: integer
+    default: 1000
+    min: 0
+    max: 1000000
+    description: Tokens of history sent with each call.
+lessons:
+- 14-07
+- 14-09

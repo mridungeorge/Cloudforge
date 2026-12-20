@@ -1,0 +1,317 @@
+# AI design principles (AI brief section 10). Original wording. Each entry links to the lessons
+# of the open curriculum that teach it (ids from ../curriculum.yaml) and to a primary source.
+# Links were opened on 2026-12-20. No entry promises a result; quality is measured by the evals.
+credits:
+  - {title: "AI Engineering from Scratch (Rohit Ghumare, MIT)", url: "https://github.com/rohitg00/ai-engineering-from-scratch"}
+  - {title: "OpenBot (design reference for agent teams; PolyForm Noncommercial 1.0.0)", url: "https://github.com/openbot-hub/openbot"}
+entries:
+  # Retrieval
+  - id: hybrid_search
+    title: Search by meaning and by keyword
+    group: retrieval
+    problem: Vector search alone misses exact terms such as product codes, names and error numbers.
+    avoid_when: The corpus is small enough to put in the prompt, or queries never contain exact terms.
+    impact: {cost: medium, complexity: medium, note: "A second index to build and keep fresh."}
+    in_practice: Add a keyword index beside the vector index and join both to the retriever.
+    lessons: ["19-65", "05-14"]
+    links: [{title: "Contextual Retrieval (Anthropic)", url: "https://www.anthropic.com/engineering/contextual-retrieval"}]
+  - id: rerank_before_answer
+    title: Rerank what you retrieved
+    group: retrieval
+    problem: The first passages returned are not always the most relevant, and the model reads them first.
+    avoid_when: The latency budget has no room for another call, or retrieval already scores well in the evals.
+    impact: {cost: medium, complexity: low, note: "One more model call on every request."}
+    in_practice: Retrieve widely, then let a reranker keep the best few. Use the fix on review finding QU04.
+    lessons: ["19-66", "11-07"]
+    links: [{title: "Sentence-BERT (Reimers and Gurevych, 2019)", url: "https://arxiv.org/abs/1908.10084"}]
+  - id: query_rewriting
+    title: Rewrite the question before searching
+    group: retrieval
+    problem: People ask short or vague questions that match documents badly.
+    avoid_when: Latency or cost comes first; the rewrite is an extra model call.
+    impact: {cost: medium, complexity: low, note: "An extra fast-model call per request."}
+    applies: {changes: [{kind: retriever, set: {query_rewrite: true}}]}
+    lessons: ["19-67"]
+    links: [{title: "Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE)", url: "https://arxiv.org/abs/2212.10496"}]
+  - id: cite_sources
+    title: Keep the source with every passage
+    group: retrieval
+    problem: An answer nobody can trace to a document cannot be checked by the reader or by an eval.
+    avoid_when: Never for knowledge answers; it costs a few tokens.
+    impact: {cost: low, complexity: low, note: "A few more tokens per passage."}
+    applies: {changes: [{kind: retriever, set: {citations: true}}]}
+    lessons: ["11-06", "19-68"]
+    links: [{title: "Citations (Claude documentation)", url: "https://docs.claude.com/en/docs/build-with-claude/citations"}]
+  - id: chunk_for_meaning
+    title: Split documents where the meaning breaks
+    group: retrieval
+    problem: Fixed-size pieces cut tables, steps and definitions in half, so the right passage is never whole.
+    avoid_when: Documents are already short records.
+    impact: {cost: low, complexity: medium, note: "Parsing work per document type; re-index after changing it."}
+    in_practice: Set chunk and overlap sizes on the ingestion pipeline, then compare retrieval scores in the evals.
+    lessons: ["05-23", "19-64", "11-07"]
+    links: [{title: "Contextual Retrieval (Anthropic)", url: "https://www.anthropic.com/engineering/contextual-retrieval"}]
+  - id: permission_aware_retrieval
+    title: Retrieve only what the asker may read
+    group: retrieval
+    problem: A shared index answers one person with another person's documents.
+    avoid_when: Every document is public to every user.
+    impact: {cost: low, complexity: medium, note: "Access labels must be indexed and kept in step with the source."}
+    applies: {changes: [{kind: retriever, set: {access_filter: true}}]}
+    lessons: ["19-08"]
+    links: [{title: "OWASP Top 10 for LLM Applications", url: "https://genai.owasp.org/llm-top-10/"}]
+  # Prompting and context
+  - id: cache_the_fixed_prefix
+    title: Cache the part of the prompt that never changes
+    group: prompting_context
+    problem: The same instructions and tool list are paid for and processed on every call.
+    avoid_when: The fixed part is short, or it changes on every request.
+    impact: {cost: low, complexity: low, note: "Lowers cost and first-token time when the prefix is stable."}
+    applies: {changes: [{kind: chat_model, set: {prompt_caching: true}}]}
+    lessons: ["11-15", "17-14"]
+    links: [{title: "Prompt caching (Claude documentation)", url: "https://docs.claude.com/en/docs/build-with-claude/prompt-caching"}]
+  - id: structured_output
+    title: Ask for output that code can parse
+    group: prompting_context
+    problem: Free text that code must read breaks whenever the wording changes.
+    avoid_when: A person reads the answer and no code does.
+    impact: {cost: low, complexity: low, note: "A schema to write and keep."}
+    applies: {changes: [{kind: chat_model, set: {structured_output: true}}]}
+    lessons: ["11-03", "05-20", "13-04"]
+    links: [{title: "Structured outputs (Claude documentation)", url: "https://docs.claude.com/en/docs/build-with-claude/structured-outputs"}]
+  - id: budget_the_context
+    title: Give every part of the prompt a token budget
+    group: prompting_context
+    problem: Instructions, history, passages and tool results grow until the prompt no longer fits or the model loses the middle.
+    avoid_when: Never; even a large window is finite and paid for.
+    impact: {cost: low, complexity: low, note: "Smaller prompts cost less."}
+    in_practice: Read the context budget panel; lower passage or history tokens where a model is over.
+    lessons: ["11-05"]
+    links:
+      - {title: "Effective context engineering for AI agents (Anthropic)", url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"}
+      - {title: "Lost in the Middle (Liu et al., 2023)", url: "https://arxiv.org/abs/2307.03172"}
+  - id: show_examples
+    title: Show the model examples of a good answer
+    group: prompting_context
+    problem: Instructions alone leave format and tone to chance.
+    avoid_when: Examples would leak private data, or the task varies too much for a few examples to cover.
+    impact: {cost: low, complexity: low, note: "More prompt tokens; cache them."}
+    in_practice: Put three to five varied examples in the fixed part of the prompt.
+    lessons: ["11-02", "11-01"]
+    links: [{title: "Use examples (Claude documentation)", url: "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting"}]
+  # Workflows and agents
+  - id: workflow_before_agent
+    title: Use fixed steps until you need a loop
+    group: workflows_agents
+    problem: An agent loop is harder to test, slower and more expensive than steps written in code.
+    avoid_when: The number and order of steps cannot be known in advance.
+    impact: {cost: low, complexity: low, note: "Fewer model calls and a simpler eval."}
+    in_practice: Start with a workflow node. Move to an agent loop only when an eval shows the workflow cannot do the task.
+    lessons: ["14-12", "11-17"]
+    links: [{title: "Building effective agents (Anthropic)", url: "https://www.anthropic.com/engineering/building-effective-agents"}]
+  - id: cap_the_loop
+    title: Limit every loop by steps, time and spend
+    group: workflows_agents
+    problem: A loop that cannot finish keeps calling the model and its tools.
+    avoid_when: Never.
+    impact: {cost: low, complexity: low, note: "A stopped run needs a clear message to the user."}
+    in_practice: Set max_steps, timeout_s and max_spend_usd_per_run on the agent loop. Review findings SA04 and SA05 offer the fix.
+    lessons: ["15-13", "14-26"]
+    links: [{title: "ReAct (Yao et al., 2022)", url: "https://arxiv.org/abs/2210.03629"}]
+  - id: checkpoint_long_runs
+    title: Save progress in long runs
+    group: workflows_agents
+    problem: A run of many minutes that fails near the end starts again from nothing.
+    avoid_when: Runs finish in seconds.
+    impact: {cost: low, complexity: medium, note: "State must be stored and resumed correctly."}
+    applies: {changes: [{kind: agent_loop, set: {checkpoints: true}}]}
+    lessons: ["15-12", "15-16", "14-13"]
+    links: [{title: "Building effective agents (Anthropic)", url: "https://www.anthropic.com/engineering/building-effective-agents"}]
+  - id: supervisor_and_workers
+    title: Split broad work between a lead and workers
+    group: workflows_agents
+    problem: One agent with every tool and the whole task fills its context and loses the thread.
+    avoid_when: The task is narrow; several agents multiply cost and are harder to evaluate.
+    impact: {cost: high, complexity: high, note: "Several times the tokens of one agent."}
+    in_practice: Apply the Agent team workspace pattern, give each worker few tools and let only the lead talk to the user.
+    lessons: ["14-28"]
+    links:
+      - {title: "How we built our multi-agent research system (Anthropic)", url: "https://www.anthropic.com/engineering/multi-agent-research-system"}
+      - {title: "OpenBot (design reference)", url: "https://github.com/openbot-hub/openbot"}
+  - id: memory_with_expiry
+    title: Decide what the system remembers and for how long
+    group: workflows_agents
+    problem: Memory kept for ever grows the prompt and holds personal data past its use.
+    avoid_when: Each request stands alone.
+    impact: {cost: low, complexity: medium, note: "A store to run and a retention rule to keep."}
+    in_practice: Set scope, retention_days and history_tokens on the memory store.
+    lessons: ["14-07", "14-09"]
+    links: [{title: "MemGPT (Packer et al., 2023)", url: "https://arxiv.org/abs/2310.08560"}]
+  # Tools and protocols
+  - id: strict_tool_schemas
+    title: Make tool arguments match a strict schema
+    group: tools_protocols
+    problem: A tool that accepts anything is called with wrong or invented arguments.
+    avoid_when: Never for tools that act.
+    impact: {cost: low, complexity: low, note: "Schemas must stay within what strict mode supports."}
+    applies: {changes: [{kind: tool, set: {strict_schema: true}}]}
+    lessons: ["13-05", "11-09", "13-02"]
+    links: [{title: "Tool use (Claude documentation)", url: "https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview"}]
+  - id: few_good_tools
+    title: Offer a few clear tools, not every endpoint
+    group: tools_protocols
+    problem: Many overlapping tools cost prompt tokens and make the model choose badly.
+    avoid_when: Never; the right number is the smallest that covers the task.
+    impact: {cost: low, complexity: low, note: "Design time on names and descriptions."}
+    in_practice: Give each model only the tools its step needs, with descriptions written for a newcomer.
+    lessons: ["13-05", "13-01", "14-06"]
+    links: [{title: "Writing effective tools for agents (Anthropic)", url: "https://www.anthropic.com/engineering/writing-tools-for-agents"}]
+  - id: idempotent_actions
+    title: Make actions safe to repeat
+    group: tools_protocols
+    problem: A retry after a timeout sends the refund or the email twice.
+    avoid_when: The tool only reads.
+    impact: {cost: low, complexity: medium, note: "The system behind the tool must accept a request key."}
+    in_practice: Mark a write tool idempotent only when the service behind it removes duplicates.
+    lessons: ["13-01", "11-13"]
+    links: [{title: "Tool use (Claude documentation)", url: "https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview"}]
+  - id: mcp_with_authorisation
+    title: Sign in to every MCP server and treat its text as untrusted
+    group: tools_protocols
+    problem: A server you do not run can read what you send it and return text that steers the model.
+    avoid_when: Never for third-party servers.
+    impact: {cost: low, complexity: medium, note: "Token handling and an allow-list of servers."}
+    in_practice: Set auth to oauth on the MCP server node and mark what it returns as untrusted content.
+    lessons: ["13-16", "13-15", "13-17", "11-14"]
+    links: [{title: "MCP specification: Authorization", url: "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"}]
+  # Evaluation
+  - id: evals_gate_release
+    title: Let no change ship without passing the evals
+    group: evaluation
+    problem: A prompt or model change that reads well can still make answers worse.
+    avoid_when: Never once there are examples to run.
+    impact: {cost: low, complexity: medium, note: "Eval runs cost tokens on every change."}
+    applies: {changes: [{kind: eval_suite, set: {ci_gate: true}}]}
+    lessons: ["14-30", "11-10", "17-20"]
+    links: [{title: "Create strong empirical evaluations (Claude documentation)", url: "https://docs.claude.com/en/docs/test-and-evaluate/develop-tests"}]
+  - id: adversarial_examples
+    title: Test with inputs written to break it
+    group: evaluation
+    problem: Evals built from polite questions say nothing about injected instructions or abuse.
+    avoid_when: Never for anything that reads untrusted text.
+    impact: {cost: low, complexity: medium, note: "Examples to write and to refresh as attacks change."}
+    in_practice: Set adversarial_cases on the eval suite and write them from the OWASP list.
+    lessons: ["18-12", "18-16"]
+    links: [{title: "OWASP Top 10 for LLM Applications", url: "https://genai.owasp.org/llm-top-10/"}]
+  - id: grade_retrieval_separately
+    title: Score retrieval apart from the answer
+    group: evaluation
+    problem: A wrong answer does not say whether the passages or the model were at fault.
+    avoid_when: The design has no retrieval.
+    impact: {cost: low, complexity: medium, note: "Needs examples labelled with the right passages."}
+    in_practice: Keep one grader for whether the right passages came back and one for whether the answer follows them.
+    lessons: ["19-68", "05-27"]
+    links: [{title: "RAGAS (Es et al., 2023)", url: "https://arxiv.org/abs/2309.15217"}]
+  - id: capture_feedback
+    title: Collect what people think of the answers
+    group: evaluation
+    problem: Offline examples go stale; real use shows new ways to fail.
+    avoid_when: Nobody will read the feedback.
+    impact: {cost: low, complexity: low, note: "Feedback may hold personal data; store it accordingly."}
+    applies: {changes: [{kind: tracing, set: {feedback_capture: true}}]}
+    lessons: ["14-24", "17-13"]
+    links: [{title: "G-Eval (Liu et al., 2023)", url: "https://arxiv.org/abs/2303.16634"}]
+  # Safety
+  - id: separate_untrusted_text
+    title: Keep untrusted text away from anything that can act
+    group: safety
+    problem: Text from a web page, email or document can carry instructions the model follows.
+    avoid_when: Never when the design has tools that act.
+    impact: {cost: medium, complexity: high, note: "May need a second model that reads but cannot act."}
+    in_practice: Check input for injection, and let the model that reads untrusted text have no action tools. Review finding SA01.
+    lessons: ["14-27", "18-15", "15-11"]
+    links:
+      - {title: "Not what you've signed up for (Greshake et al., 2023)", url: "https://arxiv.org/abs/2302.12173"}
+      - {title: "Defeating Prompt Injections by Design (CaMeL)", url: "https://arxiv.org/abs/2503.18813"}
+  - id: approve_before_acting
+    title: Ask a person before an action takes effect
+    group: safety
+    problem: A wrong action cannot be taken back; a wrong proposal can be refused.
+    avoid_when: The action is trivial to undo and low in value.
+    impact: {cost: low, complexity: medium, note: "People must be there to approve; runs wait."}
+    in_practice: Put a human approval node between the loop and each tool that acts. Review finding SA02 offers the fix.
+    lessons: ["15-15", "15-10"]
+    links: [{title: "Building effective agents (Anthropic)", url: "https://www.anthropic.com/engineering/building-effective-agents"}]
+  - id: sandbox_generated_code
+    title: Run generated code in a sandbox with no network
+    group: safety
+    problem: Code written by a model can read secrets, call out or delete files.
+    avoid_when: Never.
+    impact: {cost: medium, complexity: medium, note: "Packages must be installed in the image in advance."}
+    applies: {changes: [{kind: code_sandbox, set: {network: false}}]}
+    lessons: ["19-26", "15-10"]
+    links: [{title: "OWASP Top 10 for LLM Applications", url: "https://genai.owasp.org/llm-top-10/"}]
+  - id: redact_personal_data
+    title: Remove personal data before the model sees it
+    group: safety
+    problem: Names, numbers and addresses in prompts end up in logs, traces and third-party systems.
+    avoid_when: The task needs the personal data itself, in which case record that decision.
+    impact: {cost: low, complexity: medium, note: "Redaction misses some data and removes some that was needed."}
+    applies: {changes: [{kind: input_guardrail, set: {pii_redaction: true}}]}
+    lessons: ["17-25", "11-12"]
+    links: [{title: "NIST AI Risk Management Framework", url: "https://www.nist.gov/itl/ai-risk-management-framework"}]
+  - id: check_answers_on_the_way_out
+    title: Check answers before people see them
+    group: safety
+    problem: Input checks do not stop a model from producing something it should not.
+    avoid_when: Output goes only to your own code, which validates it.
+    impact: {cost: medium, complexity: low, note: "Another check on every answer; streaming may be delayed."}
+    applies: {changes: [{kind: output_guardrail, set: {policy_check: true}}]}
+    lessons: ["11-12", "18-29", "15-18", "19-87"]
+    links: [{title: "Llama Guard (Inan et al., 2023)", url: "https://arxiv.org/abs/2312.06674"}]
+  # Serving and cost
+  - id: batch_what_can_wait
+    title: Send work that can wait through the batch interface
+    group: serving_cost
+    problem: Overnight jobs pay interactive prices for speed nobody needs.
+    avoid_when: A person is waiting for the answer.
+    impact: {cost: low, complexity: low, note: "Results arrive later, within the provider's batch window."}
+    in_practice: Set batch on the chat model of a job nobody waits for. Review finding CT05.
+    lessons: ["17-15"]
+    links: [{title: "Batch processing (Claude documentation)", url: "https://docs.claude.com/en/docs/build-with-claude/batch-processing"}]
+  - id: route_by_difficulty
+    title: Send easy requests to a smaller model
+    group: serving_cost
+    problem: The strongest model answers questions a fast model would answer as well.
+    avoid_when: You have no evals to show the smaller model is good enough.
+    impact: {cost: low, complexity: medium, note: "A router to build and two models to evaluate."}
+    in_practice: Add a fast chat model for classification or simple turns and compare both in the evals.
+    lessons: ["17-16", "13-21"]
+    links: [{title: "FrugalGPT (Chen et al., 2023)", url: "https://arxiv.org/abs/2305.05176"}]
+  - id: gateway_with_fallback
+    title: Put model calls behind a gateway with a fallback
+    group: serving_cost
+    problem: One endpoint down or rate-limited stops the whole system.
+    avoid_when: One model, one team and a relaxed availability target.
+    impact: {cost: medium, complexity: medium, note: "A component on every request path."}
+    applies: {changes: [{kind: ai_gateway, set: {fallback: true, rate_limits: true}}]}
+    lessons: ["17-19", "11-11"]
+    links: [{title: "Building effective agents (Anthropic)", url: "https://www.anthropic.com/engineering/building-effective-agents"}]
+  - id: trace_every_call
+    title: Trace every model and tool call with its cost
+    group: serving_cost
+    problem: Without traces nobody can say why an answer was wrong, slow or expensive.
+    avoid_when: Never in production.
+    impact: {cost: low, complexity: low, note: "Keep prompt bodies out of traces when they hold personal data."}
+    applies: {changes: [{kind: tracing, set: {cost_tracking: true}}]}
+    lessons: ["13-20", "17-13", "17-27"]
+    links: [{title: "OpenTelemetry semantic conventions for generative AI", url: "https://opentelemetry.io/docs/specs/semconv/gen-ai/"}]
+  - id: tune_small_model_last
+    title: Fine-tune only after prompting and retrieval have been tried
+    group: serving_cost
+    problem: Training is slow to iterate, needs labelled data and must be redone when the base model changes.
+    avoid_when: Evals show a prompted model cannot reach the target, or volume makes a small tuned model much cheaper.
+    impact: {cost: high, complexity: high, note: "Training runs, a held-back test set and a model to host."}
+    in_practice: Apply the Tuned small model pattern and keep holdout_eval on.
+    lessons: ["11-08", "19-07", "10-06"]
+    links: [{title: "LoRA (Hu et al., 2021)", url: "https://arxiv.org/abs/2106.09685"}]

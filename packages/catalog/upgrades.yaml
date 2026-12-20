@@ -128,3 +128,11 @@
     - Google Cloud blueprints carry an availability section; their cost section says prices need a
       Cloud Billing API key.
   action: None. Regenerate a Google Cloud bundle to get the availability section.
+- version: 0.32.0
+  notes:
+    - "A second design domain: AI systems, in packages/catalog/ai. 26 AI component kinds, four
+      hosting options (Claude API, Amazon Bedrock, Microsoft Foundry, Google Vertex AI) with
+      sourced model prices and SLA figures, 55 review rules, eight reference patterns, six
+      priority profiles, a library of 34 principles and an index of curriculum lessons."
+    - AI designs generate a Python starter project and a blueprint, checked in the sandbox.
+  action: None for cloud bundles; their files are unchanged apart from this version.

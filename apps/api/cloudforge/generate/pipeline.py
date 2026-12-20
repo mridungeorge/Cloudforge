@@ -57,7 +57,10 @@ def parse_steps(log: str) -> list[StepResult]:
 
 
 def run_pipeline(
-    files: Mapping[str, str], root: Path, outputs: dict[str, str] | None = None
+    files: Mapping[str, str],
+    root: Path,
+    outputs: dict[str, str] | None = None,
+    script: str = "pipeline.sh",
 ) -> list[StepResult]:
     """``root`` is the repository root, which holds the pipeline script and the policies.
 
@@ -73,7 +76,7 @@ def run_pipeline(
         out = Path(folder) / "out"
         mounts = {
             work: "/work",
-            root / "sandbox" / "pipeline.sh": "/pipeline.sh",
+            root / "sandbox" / script: "/pipeline.sh",
             root / "packages" / "catalog" / "policies": "/policies",
         }
         command = [

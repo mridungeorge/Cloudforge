@@ -1,0 +1,17 @@
+kind: output_guardrail
+title: Output guardrail
+group: safety
+summary: 'Checks what goes out: grounding in the sources, policy, leaks.'
+props:
+  grounding_check:
+    type: boolean
+    default: false
+  policy_check:
+    type: boolean
+    default: true
+  pii_check:
+    type: boolean
+    default: false
+lessons:
+- 11-12
+- 18-29

@@ -1,0 +1,15 @@
+id: quality_first
+title: Quality first
+optimises_for: Answers that are right, and proof of it
+guidance: >-
+  Measure before trusting. Keep an eval suite with real examples, make it gate every change,
+  keep sources with retrieved passages and capture feedback from people.
+severity: {QU03: high, QU04: high, QU06: medium, QU09: high, QU11: high, QU12: medium}
+blockers: [QU01, QU02]
+changes:
+  - {kind: eval_suite, set: {ci_gate: true}}
+  - {kind: retriever, set: {citations: true, query_rewrite: true}}
+  - {kind: tracing, set: {feedback_capture: true}}
+not_covered:
+  - Eval examples are not written for you; quality stays unmeasured until you add them and run them.
+  - A reranker is not added; use the fix on the review finding if it appears.

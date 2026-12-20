@@ -12,10 +12,11 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
+from cloudforge.ai.models import AiIR
 from cloudforge.ir.models import ArchitectureIR
 
 SCHEMA = """
@@ -162,6 +163,7 @@ class ProjectSummary(BaseModel):
     id: str
     name: str
     created_at: str
+    domain: str = "cloud"
 
 
 class VersionInfo(BaseModel):
@@ -178,6 +180,28 @@ class ProjectState(BaseModel):
     layout: dict[str, Any]
     can_undo: bool
     can_redo: bool
+
+
+class AiProjectState(BaseModel):
+    """A project whose design is an AI system (docs/BUILD_PROMPT_AI.md)."""
+
+    id: str
+    name: str
+    version: int
+    ir: AiIR
+    layout: dict[str, Any]
+    can_undo: bool
+    can_redo: bool
+
+
+State = TypeVar("State", ProjectState, AiProjectState)
+_DOMAIN: dict[type[BaseModel], str] = {ProjectState: "cloud", AiProjectState: "ai"}
+
+
+def in_domain(project_id: str, document: dict[str, Any], kind: type[BaseModel]) -> None:
+    """A project is a cloud design or an AI design for good; the other's routes do not see it."""
+    if document.get("domain", "cloud") != _DOMAIN[kind]:
+        raise NotFound(f"{project_id} is not a {_DOMAIN[kind]} design")
 
 
 def _now() -> str:
@@ -231,23 +255,33 @@ class Store:
             raise NotFound(project_id)
         return row
 
-    def _state(self, db: sqlite3.Connection, project_id: str) -> ProjectState:
+    def _state(self, db: sqlite3.Connection, project_id: str, kind: type[State]) -> State:
         project = self._project(db, project_id)
         row = db.execute(
             "select * from versions where project_id = ? and version = ?",
             (project_id, project["head"]),
         ).fetchone()
-        return ProjectState(
-            id=project_id,
-            name=project["name"],
-            version=project["head"],
-            ir=ArchitectureIR.model_validate_json(row["document"]),
-            layout=json.loads(row["layout"]),
-            can_undo=row["parent"] is not None,
-            can_redo=bool(json.loads(project["redo"])),
+        document = json.loads(row["document"])
+        in_domain(project_id, document, kind)
+        return kind.model_validate(
+            {
+                "id": project_id,
+                "name": project["name"],
+                "version": project["head"],
+                "ir": document,
+                "layout": json.loads(row["layout"]),
+                "can_undo": row["parent"] is not None,
+                "can_redo": bool(json.loads(project["redo"])),
+            }
         )
 
     def create(self, name: str, ir: ArchitectureIR, owner: str | None = None) -> ProjectState:
+        return self._create(name, ir, owner, ProjectState)
+
+    def ai_create(self, name: str, ir: AiIR, owner: str | None = None) -> AiProjectState:
+        return self._create(name, ir, owner, AiProjectState)
+
+    def _create(self, name: str, ir: BaseModel, owner: str | None, kind: type[State]) -> State:
         project_id = uuid.uuid4().hex
         with self._db(write=True) as db:
             db.execute(
@@ -264,13 +298,15 @@ class Store:
                     "insert into project_members values (?, ?, 'owner')", (project_id, owner)
                 )
             _audit(db, project_id, "project.created", version=1)
-            return self._state(db, project_id)
+            return self._state(db, project_id, kind)
 
     def list_projects(self, user_id: str) -> list[ProjectSummary]:
         with self._db() as db:
             rows = db.execute(
-                "select p.id, p.name, p.created_at from projects p "
-                "join project_members m on m.project_id = p.id "
+                "select p.id, p.name, p.created_at, "
+                "coalesce(json_extract(v.document, '$.domain'), 'cloud') as domain "
+                "from projects p join project_members m on m.project_id = p.id "
+                "join versions v on v.project_id = p.id and v.version = 1 "
                 "where m.user_id = ? order by p.created_at desc",
                 (user_id,),
             )
@@ -278,7 +314,11 @@ class Store:
 
     def get(self, project_id: str) -> ProjectState:
         with self._db() as db:
-            return self._state(db, project_id)
+            return self._state(db, project_id, ProjectState)
+
+    def ai_get(self, project_id: str) -> AiProjectState:
+        with self._db() as db:
+            return self._state(db, project_id, AiProjectState)
 
     def versions(self, project_id: str) -> list[VersionInfo]:
         with self._db() as db:
@@ -292,6 +332,12 @@ class Store:
 
     def version_ir(self, project_id: str, version: int) -> ArchitectureIR:
         """The design as it was saved at one version."""
+        return ArchitectureIR.model_validate_json(self._document(project_id, version))
+
+    def ai_version_ir(self, project_id: str, version: int) -> AiIR:
+        return AiIR.model_validate_json(self._document(project_id, version))
+
+    def _document(self, project_id: str, version: int) -> str:
         with self._db() as db:
             self._project(db, project_id)
             row = db.execute(
@@ -300,9 +346,18 @@ class Store:
             ).fetchone()
             if row is None:
                 raise NotFound(f"{project_id} version {version}")
-            return ArchitectureIR.model_validate_json(row["document"])
+            document: str = row["document"]
+            return document
 
     def append(self, project_id: str, base_version: int, ir: ArchitectureIR) -> ProjectState:
+        return self._append(project_id, base_version, ir, ProjectState)
+
+    def ai_append(self, project_id: str, base_version: int, ir: AiIR) -> AiProjectState:
+        return self._append(project_id, base_version, ir, AiProjectState)
+
+    def _append(
+        self, project_id: str, base_version: int, ir: BaseModel, kind: type[State]
+    ) -> State:
         with self._db(write=True) as db:
             head = self._project(db, project_id)["head"]
             if head != base_version:
@@ -319,11 +374,21 @@ class Store:
                 "update projects set head = ?, redo = '[]' where id = ?", (latest + 1, project_id)
             )
             _audit(db, project_id, "ir_version.created", version=latest + 1, parent=head)
-            return self._state(db, project_id)
+            return self._state(db, project_id, kind)
 
     def undo(self, project_id: str) -> ProjectState:
+        return self._undo(project_id, ProjectState)
+
+    def ai_undo(self, project_id: str) -> AiProjectState:
+        return self._undo(project_id, AiProjectState)
+
+    def ai_redo(self, project_id: str) -> AiProjectState:
+        return self._redo(project_id, AiProjectState)
+
+    def _undo(self, project_id: str, kind: type[State]) -> State:
         with self._db(write=True) as db:
-            project = self._project(db, project_id)
+            self._state(db, project_id, kind)  # the other domain's routes cannot move it
+            project: sqlite3.Row = self._project(db, project_id)
             (parent,) = db.execute(
                 "select parent from versions where project_id = ? and version = ?",
                 (project_id, project["head"]),
@@ -335,10 +400,14 @@ class Store:
                     (parent, json.dumps(redo), project_id),
                 )
                 _audit(db, project_id, "ir_version.undone", version=parent)
-            return self._state(db, project_id)
+            return self._state(db, project_id, kind)
 
     def redo(self, project_id: str) -> ProjectState:
+        return self._redo(project_id, ProjectState)
+
+    def _redo(self, project_id: str, kind: type[State]) -> State:
         with self._db(write=True) as db:
+            self._state(db, project_id, kind)
             redo = json.loads(self._project(db, project_id)["redo"])
             if redo:
                 head = redo.pop()
@@ -347,7 +416,7 @@ class Store:
                     (head, json.dumps(redo), project_id),
                 )
                 _audit(db, project_id, "ir_version.redone", version=head)
-            return self._state(db, project_id)
+            return self._state(db, project_id, kind)
 
     def set_layout(self, project_id: str, version: int, layout: dict[str, Any]) -> None:
         with self._db(write=True) as db:

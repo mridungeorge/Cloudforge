@@ -1,0 +1,85 @@
+# What each AI component is called on this platform. Every row was read from the
+# provider's own page; the quotes are in ../research/facts-2026-12-20.yaml.
+# A kind in neither list is your own code on every platform.
+lens: aws
+title: AWS
+platform: Amazon Bedrock
+checked: '2026-12-20'
+services:
+  chat_model:
+    service: Amazon Bedrock
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+    note: Same page shows Messages, Responses, Chat Completions, Converse and Invoke APIs and says "For
+      new applications, we recommend the `bedrock-runtime` endpoint." A second endpoint, `bedrock-mantle`,
+      appears on model cards.
+  embedding_model:
+    service: Amazon Bedrock (Amazon Titan Text Embeddings V2 / Amazon Nova Multimodal Embeddings / Cohere
+      Embed v4)
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-text-embeddings-v2.html
+  reranker:
+    service: Amazon Bedrock Rerank API (models Amazon Rerank 1.0, Cohere Rerank 3.5)
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html
+    note: Amazon Rerank 1.0 is NOT listed on the 'Models at a glance' page (model-cards.html); only Cohere
+      Rerank 3.5 has a model card there.
+  speech_to_text:
+    service: Amazon Transcribe
+    docs_url: https://aws.amazon.com/transcribe/
+    note: Product page, not docs. Speech-to-speech models (Nova 2 Sonic, Nova 2.5 Sonic) are also listed
+      on Bedrock's model-cards page; not investigated further.
+  text_to_speech:
+    service: Amazon Polly
+    docs_url: https://aws.amazon.com/polly/
+  vector_index:
+    service: Amazon S3 Vectors
+    docs_url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html
+    note: 'S3 Vectors page also states latency design targets: "delivers sub-second latency for infrequent
+      queries and as low as 100 milliseconds for more frequent queries." and "S3 Vectors is ideal for
+      workloads where queries are less frequent." GA-vs-preview status is not stated on the…'
+  keyword_index:
+    service: Amazon OpenSearch Service
+    docs_url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+    note: 'The what-is page does not itself use the words "full-text search". Surprise: S3 Vectors now
+      also does lexical search — "Full-text search matches the exact terms in a query against the text
+      in those fields, using BM25 (Best Matching 25) scoring." and "Beyond vector similarity…'
+  input_guardrail:
+    service: Amazon Bedrock Guardrails
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+    note: 'Standalone use: "Guardrails can also be used directly through the `ApplyGuardrail` API without
+      invoking the foundation models." Content-filter categories quoted: "Hate, Insults, Sexual, Violence,
+      Misconduct and Prompt Attack".'
+  output_guardrail:
+    service: Amazon Bedrock Guardrails
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+    note: 'Output-specific filters: "Contextual grounding checks – This filter helps you detect hallucinations
+      in model responses if they are not grounded (factually inaccurate or add new information) in the
+      source or are irrelevant to to the user''s query." (typo "to to" is in the…'
+  ai_gateway:
+    service: Amazon Bedrock Gateway
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/gateway.html
+    note: Do not confuse with Amazon Bedrock AgentCore Gateway, which is an MCP tool gateway (see mcp_server),
+      not an LLM gateway.
+  fine_tune_job:
+    service: Amazon Bedrock model customization (custom models)
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html
+    note: 'Continued pre-training is NOT named on the current custom-models page (an image alt-text on
+      the overview page still mentions it). Which models support fine-tuning (incl. any Claude model):
+      unverified.'
+  tracing:
+    service: Amazon Bedrock AgentCore Observability (powered by Amazon CloudWatch)
+    docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html
+  eval_suite:
+    service: Amazon Bedrock evaluations
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+  code_sandbox:
+    service: Amazon Bedrock AgentCore Code Interpreter
+    docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html
+  agent_loop:
+    service: Amazon Bedrock AgentCore (Harness = managed agent loop; Runtime = serverless agent hosting)
+    docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+    note: Older "Agents" feature (agents.html) is still linked from model cards ("Agents — Yes"); its
+      current product name was not verified.
+  mcp_server:
+    service: Amazon Bedrock AgentCore Runtime (host MCP servers) + AgentCore Gateway (expose APIs/Lambda
+      as MCP tools)
+    docs_url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html
+absent: {}

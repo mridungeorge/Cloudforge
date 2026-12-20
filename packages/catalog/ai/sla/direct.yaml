@@ -1,0 +1,13 @@
+# Published uptime commitments by component. pct is null where the provider
+# publishes none that covers the models in ../models; availability is then unknown.
+lens: direct
+rows:
+  chat_model:
+    title: Claude API, standard tier
+    pct: null
+    source_url: https://platform.claude.com/docs/en/api/service-tiers
+    quote: The standard tier is the default service tier for all API requests. The API prioritizes these
+      requests alongside all other requests with best-effort availability.
+    checked: '2026-12-20'
+    note: Best-effort availability on the standard tier. Priority Tier states a 99.5 percent target, which
+      is not a credit-backed commitment.

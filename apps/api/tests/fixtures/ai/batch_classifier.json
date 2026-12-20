@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "domain": "ai",
+  "project": {
+    "name": "ticket-router",
+    "environment": "prod",
+    "owner": "team-x"
+  },
+  "requirements": {
+    "use_case": "classification",
+    "interaction": "batch",
+    "modalities": [
+      "text"
+    ],
+    "autonomy": "act_autonomously",
+    "requests_per_day": 200000,
+    "quality_metric": "label accuracy",
+    "quality_target": 0.95,
+    "data_classification": "internal",
+    "personal_data": false,
+    "untrusted_input": true,
+    "budget_monthly_usd": 1500.0,
+    "team_ai_maturity": "small_team",
+    "priorities": [
+      "cost_first"
+    ]
+  },
+  "placement": {
+    "primary_region": "au_east"
+  },
+  "nodes": [
+    {
+      "id": "intake",
+      "kind": "api_endpoint",
+      "name": "Intake API",
+      "props": {
+        "streaming": false
+      }
+    },
+    {
+      "id": "flow",
+      "kind": "workflow",
+      "name": "Classify flow",
+      "props": {
+        "pattern": "route"
+      }
+    },
+    {
+      "id": "label",
+      "kind": "chat_model",
+      "name": "Classifier",
+      "props": {
+        "tier": "fast",
+        "batch": true,
+        "streaming": false,
+        "structured_output": true,
+        "max_output_tokens": 200
+      },
+      "usage": {
+        "input_tokens_per_call": 1200,
+        "output_tokens_per_call": 60
+      }
+    },
+    {
+      "id": "route",
+      "kind": "tool",
+      "name": "Route item",
+      "props": {
+        "effect": "action",
+        "idempotent": true
+      }
+    },
+    {
+      "id": "evals",
+      "kind": "eval_suite",
+      "name": "Evals",
+      "props": {
+        "ci_gate": true,
+        "dataset_source": "hand_labelled",
+        "cases": 500,
+        "adversarial_cases": 50,
+        "threshold": 0.95
+      }
+    },
+    {
+      "id": "traces",
+      "kind": "tracing",
+      "name": "Tracing",
+      "props": {
+        "alerts": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "user",
+      "to": "intake"
+    },
+    {
+      "from": "intake",
+      "to": "flow"
+    },
+    {
+      "from": "flow",
+      "to": "label"
+    },
+    {
+      "from": "flow",
+      "to": "route",
+      "carries": "tool_call"
+    },
+    {
+      "from": "evals",
+      "to": "flow",
+      "carries": "evaluates"
+    }
+  ]
+}

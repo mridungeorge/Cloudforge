@@ -1,0 +1,24 @@
+kind: input_guardrail
+title: Input guardrail
+group: safety
+summary: 'Checks what comes in: injection attempts, abuse, scope, personal data.'
+props:
+  injection_check:
+    type: boolean
+    default: true
+  pii_redaction:
+    type: boolean
+    default: false
+  topic_filter:
+    type: boolean
+    default: false
+connects_to:
+- workflow
+- agent_loop
+- chat_model
+- ai_gateway
+- retriever
+lessons:
+- 11-12
+- 14-27
+- 18-15

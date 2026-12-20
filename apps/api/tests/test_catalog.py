@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from cloudforge.ai.schema import ai_file_schemas
 from cloudforge.catalog.loader import Catalog, CatalogError, load_catalog
 from cloudforge.catalog.models import (
     NEUTRAL_KINDS,
@@ -81,6 +82,18 @@ def test_catalog_files_match_their_json_schema(name: str) -> None:
     schema = json.loads((CATALOG_DIR / "schema" / f"{name}.schema.json").read_text("utf-8"))
     assert schema == make(), "run: python tasks.py schemas"
     files = sorted(CATALOG_DIR.glob(pattern))
+    assert files
+    for path in files:
+        Draft202012Validator(schema).validate(yaml.safe_load(path.read_text("utf-8")))
+
+
+@pytest.mark.parametrize("name", sorted(ai_file_schemas()))
+def test_ai_catalog_files_match_their_json_schema(name: str) -> None:
+    pattern, make = ai_file_schemas()[name]
+    root = CATALOG_DIR / "ai"
+    schema = json.loads((root / "schema" / f"{name}.schema.json").read_text("utf-8"))
+    assert schema == make(), "run: python tasks.py schemas"
+    files = sorted(root.glob(pattern))
     assert files
     for path in files:
         Draft202012Validator(schema).validate(yaml.safe_load(path.read_text("utf-8")))

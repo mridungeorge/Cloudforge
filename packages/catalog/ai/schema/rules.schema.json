@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "AiRuleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "lens": {
+          "enum": [
+            "quality",
+            "safety",
+            "privacy",
+            "reliability",
+            "cost",
+            "operations"
+          ],
+          "title": "Lens",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "lessons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lessons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "lens",
+        "severity",
+        "title",
+        "lessons"
+      ],
+      "title": "AiRuleSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/AiRuleSpec"
+      },
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rules"
+  ],
+  "title": "AiRulesFile",
+  "type": "object"
+}

@@ -161,7 +161,7 @@ function CodeTab({ ir, node, cloud }: { ir: CloudForgeIR; node: IrNode; cloud: C
   );
 }
 
-function Field({
+export function Field({
   name,
   spec,
   value,

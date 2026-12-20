@@ -1,0 +1,19 @@
+kind: keyword_index
+title: Keyword index
+group: knowledge
+summary: Stores text for lexical (BM25) retrieval.
+props:
+  replicas:
+    type: integer
+    default: 1
+    min: 1
+    max: 10
+usage:
+  stored_documents:
+    type: integer
+    default: 100000
+    min: 0
+    max: 10000000000
+lessons:
+- 05-14
+- 19-65

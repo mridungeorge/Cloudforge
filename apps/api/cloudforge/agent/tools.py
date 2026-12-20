@@ -259,13 +259,12 @@ def _typed(pairs: list[dict[str, str]], specs: Mapping[str, Any]) -> dict[str, A
     return out
 
 
-class Workspace:
-    """The design as the agent sees it during one turn, with the operations it has made."""
+class ToolRunner:
+    """Checks a tool call against its schema, runs ``_<name>`` and reports errors as results."""
 
-    def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
-        self.ir = ir
-        self.catalog = catalog
-        self.ops: list[Op] = []
+    schemas: Mapping[str, Draft202012Validator] = {}
+
+    def __init__(self) -> None:
         self.calls: list[str] = []
         self.calls_valid: list[bool] = []
         self.call_errors: list[str] = []
@@ -273,7 +272,7 @@ class Workspace:
     def run(self, name: str, tool_input: Any) -> ToolResult:
         self.calls.append(name)
         try:
-            schema = _SCHEMAS.get(name)
+            schema = self.schemas.get(name)
             if schema is None:
                 raise ToolError(f"there is no tool '{name}'")
             problems = [e.message for e in schema.iter_errors(tool_input)]
@@ -298,6 +297,18 @@ class Workspace:
             json.dumps({"error": message, "fix": "correct the input and call again"}),
             is_error=True,
         )
+
+
+class Workspace(ToolRunner):
+    """The design as the agent sees it during one turn, with the operations it has made."""
+
+    schemas = _SCHEMAS
+
+    def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
+        super().__init__()
+        self.ir = ir
+        self.catalog = catalog
+        self.ops: list[Op] = []
 
     def _apply(self, ops: list[Op]) -> None:
         self.ir = apply_ops(self.ir, ops, self.catalog)

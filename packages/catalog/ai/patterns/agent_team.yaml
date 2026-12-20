@@ -1,0 +1,50 @@
+id: agent_team
+title: Agent team workspace
+summary: A lead agent hands work to specialist agents that share one message board and one folder; risky steps wait for a person.
+use_when: Work splits into roles that need different tools or models, and the agents must see each other's progress.
+avoid_when: One agent with a few tools can do the job; every extra agent adds cost, latency and ways to fail.
+lesson: "14-28"
+# A design reference only: the product's shape informed this pattern. No code or text is copied.
+reference:
+  title: OpenBot
+  url: https://github.com/openbot-hub/openbot
+  licence: PolyForm Noncommercial 1.0.0
+  read: "2026-12-20"
+open_decision: Decide which agent may act on the computer and which steps a person must approve.
+nodes:
+  - {id: channel, kind: api_endpoint, name: Team channel}
+  - {id: screen, kind: input_guardrail, name: Input checks}
+  - {id: lead, kind: agent_loop, name: Lead agent, props: {max_steps: 20, max_spend_usd_per_run: 5, timeout_s: 1800, checkpoints: true}}
+  - {id: lead_model, kind: chat_model, name: Lead model, props: {prompt_caching: true, tools_tokens: 1000}, usage: {input_tokens_per_call: 6000}}
+  - {id: coder, kind: agent_loop, name: Coding agent, props: {max_steps: 40, max_spend_usd_per_run: 5, timeout_s: 1800, checkpoints: true}}
+  - {id: coder_model, kind: chat_model, name: Coding model, props: {tier: strongest, prompt_caching: true, tools_tokens: 1500, max_output_tokens: 8000}, usage: {input_tokens_per_call: 12000, output_tokens_per_call: 1500}}
+  - {id: researcher, kind: agent_loop, name: Research agent, props: {max_steps: 15, max_spend_usd_per_run: 2}}
+  - {id: researcher_model, kind: chat_model, name: Research model, props: {tier: fast, prompt_caching: true, tools_tokens: 1000}, usage: {input_tokens_per_call: 6000}}
+  - {id: board, kind: memory_store, name: Team messages and memory, props: {scope: shared}}
+  - {id: files, kind: tool, name: Shared folder}
+  - {id: run, kind: tool, name: Run commands}
+  - {id: sandbox, kind: code_sandbox, name: Sandbox, props: {network: false, persistent_files: true}}
+  - {id: browse, kind: tool, name: Browse the web, props: {returns_untrusted_content: true}}
+  - {id: act, kind: tool, name: Act on the computer, props: {effect: action}}
+  - {id: approve, kind: human_approval, name: Approval}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: channel, carries: request}
+  - {from: channel, to: screen, carries: request}
+  - {from: screen, to: lead, carries: request}
+  - {from: lead, to: lead_model, carries: request}
+  - {from: lead, to: coder, carries: request}
+  - {from: lead, to: researcher, carries: request}
+  - {from: lead, to: board, carries: context}
+  - {from: lead, to: act, carries: tool_call}
+  - {from: act, to: approve, carries: request}
+  - {from: coder, to: coder_model, carries: request}
+  - {from: coder, to: board, carries: context}
+  - {from: coder, to: files, carries: tool_call}
+  - {from: coder, to: run, carries: tool_call}
+  - {from: run, to: sandbox, carries: tool_call}
+  - {from: researcher, to: researcher_model, carries: request}
+  - {from: researcher, to: board, carries: context}
+  - {from: researcher, to: browse, carries: tool_call}
+  - {from: evals, to: lead, carries: evaluates}

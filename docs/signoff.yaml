@@ -93,3 +93,35 @@
   needs: An Infracost API key for the cross-check (brief section 10).
   signed_by:
   date:
+
+# AI domain (docs/BUILD_PROMPT_AI.md section 12)
+
+- id: ANFR-04
+  requirement: "Golden interviews: 18 of 20 produce an IR with the expected properties"
+  evidence: >
+    evals/ai_run.py replays nine scripted interviews offline through the real agent loop, tools
+    and graders (23 of 23 checks pass on 2026-12-20). An offline replay checks the harness, not the
+    model. Eleven more interviews and a live run are still needed to meet the requirement.
+  needs: Model credentials, eleven more interviews in evals/ai_interviews.yaml, then `python evals/ai_run.py --live`.
+  signed_by:
+  date:
+
+- id: ANFR-05
+  requirement: "Hard-rule violations in final designs: 0"
+  evidence: >
+    evals/ai_run.py fails a case whose final design has a finding for SA01, SA02, SA03, SA04 or
+    SA07, and export is refused while any high safety finding is open. Offline replays pass; the
+    live model has not been run.
+  needs: Model credentials, then `python evals/ai_run.py --live` with no hard-rule failures.
+  signed_by:
+  date:
+
+- id: ANFR-06
+  requirement: Every cloud test still passes after each phase
+  evidence: >
+    The full API suite (cloud and AI tests together) is run after each AI phase; the result of
+    each run is reported in the session that built the phase. CI runs the same suite on every
+    push, which settles this once the AI work is pushed.
+  needs: A CI run on the branch that holds the AI domain.
+  signed_by:
+  date:

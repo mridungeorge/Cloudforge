@@ -48,6 +48,7 @@ export type Layout = Record<string, Position>;
 export interface ProjectSummary {
   id: string;
   name: string;
+  domain?: "cloud" | "ai";
 }
 
 export interface ProjectState extends ProjectSummary {
@@ -164,7 +165,7 @@ export type LabRow = {
   measured: string;
 };
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { "content-type": "application/json" },

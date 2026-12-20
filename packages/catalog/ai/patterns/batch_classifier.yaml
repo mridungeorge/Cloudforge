@@ -1,0 +1,20 @@
+id: batch_classifier
+title: Batch classification and routing
+summary: Labels a queue of items to a strict schema overnight at batch prices; nobody waits for an answer.
+use_when: Large volumes of tickets, mail or records need a label or a route and can wait hours.
+avoid_when: A person is waiting for the result.
+lesson: "17-15"
+open_decision: Decide what happens to items the model is unsure about.
+nodes:
+  - {id: intake, kind: api_endpoint, name: Intake API, props: {streaming: false}}
+  - {id: flow, kind: workflow, name: Classify flow, props: {pattern: route}}
+  - {id: label, kind: chat_model, name: Classifier, props: {tier: fast, batch: true, streaming: false, structured_output: true, max_output_tokens: 200}}
+  - {id: route, kind: tool, name: Route item, props: {effect: action, idempotent: true}}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: intake, carries: request}
+  - {from: intake, to: flow, carries: request}
+  - {from: flow, to: label, carries: request}
+  - {from: flow, to: route, carries: tool_call}
+  - {from: evals, to: flow, carries: evaluates}

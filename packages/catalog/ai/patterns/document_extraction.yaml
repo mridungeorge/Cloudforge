@@ -1,0 +1,33 @@
+id: document_extraction
+title: Document extraction with vision
+summary: Reads scanned pages and forms, extracts fields to a strict schema and answers questions about them.
+use_when: Facts are locked in scans, PDFs or forms and must come out as structured fields.
+avoid_when: The documents are already clean text; plain retrieval is cheaper.
+lesson: "19-04"
+open_decision: Decide which extracted fields a person must confirm before they are used.
+nodes:
+  - {id: api, kind: api_endpoint, name: Extraction API, props: {streaming: false}}
+  - {id: flow, kind: workflow, name: Extraction flow}
+  - {id: extract, kind: chat_model, name: Extraction model, props: {structured_output: true, streaming: false}, usage: {input_tokens_per_call: 4500}}
+  - {id: search, kind: retriever, name: Retriever}
+  - {id: embed, kind: embedding_model, name: Embeddings}
+  - {id: vectors, kind: vector_index, name: Pages}
+  - {id: docs, kind: document_source, name: Scanned documents}
+  - {id: ingest, kind: ingestion_pipeline, name: Ingestion, props: {vision_parsing: true}}
+  - {id: reader, kind: chat_model, name: Page reader, props: {tier: fast, streaming: false, batch: true}}
+  - {id: check, kind: output_guardrail, name: Output checks}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: api, carries: request}
+  - {from: api, to: flow, carries: request}
+  - {from: flow, to: search, carries: context}
+  - {from: search, to: embed, carries: request}
+  - {from: search, to: vectors, carries: request}
+  - {from: flow, to: extract, carries: request}
+  - {from: flow, to: check, carries: request}
+  - {from: docs, to: ingest, carries: documents}
+  - {from: ingest, to: reader, carries: documents}
+  - {from: ingest, to: embed, carries: documents}
+  - {from: ingest, to: vectors, carries: documents}
+  - {from: evals, to: flow, carries: evaluates}

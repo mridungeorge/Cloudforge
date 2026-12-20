@@ -31,3 +31,24 @@ body {
 .react-flow__node-resource {
   padding: 0;
 }
+
+/* AI editor tabs: the selected tab gets an underline, not only a colour (WCAG 1.4.1). A border
+   on a pseudo-element survives forced-colours mode, where backgrounds and shadows are removed. */
+.ai-tab {
+  position: relative;
+}
+.ai-tab[aria-selected="true"] {
+  @apply text-slate-900;
+}
+.ai-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid #0f172a;
+}
+.ai-tab[aria-selected="false"] {
+  @apply text-slate-500 hover:text-slate-900;
+}
+.react-flow__node-ai {
+  padding: 0;
+}

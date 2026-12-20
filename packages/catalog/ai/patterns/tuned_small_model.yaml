@@ -1,0 +1,26 @@
+id: tuned_small_model
+title: Fine-tuned small model with a larger fallback
+summary: A tuned open-weights model you host answers most requests; a larger hosted model backs it up behind a gateway.
+use_when: One narrow task at high volume, with enough labelled examples to tune and test on.
+avoid_when: The task changes often or volume is low; a hosted model with a good prompt costs less to run.
+lesson: "19-07"
+open_decision: Record where the training data comes from and who agreed to its use.
+nodes:
+  - {id: api, kind: api_endpoint, name: API}
+  - {id: screen, kind: input_guardrail, name: Input checks}
+  - {id: gateway, kind: ai_gateway, name: Gateway}
+  - {id: small, kind: chat_model, name: Tuned model, props: {tier: fast}}
+  - {id: gpus, kind: self_hosted_inference, name: Model server, props: {replicas: 2, quantized: true}}
+  - {id: large, kind: chat_model, name: Fallback model, props: {independent_endpoint: true}}
+  - {id: tune, kind: fine_tune_job, name: Fine-tuning}
+  - {id: evals, kind: eval_suite, name: Evals, props: {ci_gate: true}}
+  - {id: traces, kind: tracing, name: Tracing, props: {alerts: true}}
+edges:
+  - {from: user, to: api, carries: request}
+  - {from: api, to: screen, carries: request}
+  - {from: screen, to: gateway, carries: request}
+  - {from: gateway, to: small, carries: request}
+  - {from: small, to: gpus, carries: request}
+  - {from: small, to: large, carries: fallback}
+  - {from: tune, to: gpus, carries: request}
+  - {from: evals, to: small, carries: evaluates}

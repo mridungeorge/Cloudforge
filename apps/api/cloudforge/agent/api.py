@@ -5,8 +5,9 @@ import logging
 import queue
 import threading
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextvars import copy_context
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated, Any
 
@@ -24,7 +25,7 @@ from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.ops import OpError, apply_ops
 from cloudforge.llm.client import LLMClient, credentials_available
-from cloudforge.llm.config import load_config
+from cloudforge.llm.config import TaskName, load_config
 from cloudforge.projects import StoreDep
 from cloudforge.store import Conflict, NotFound, ProjectState, Store
 
@@ -102,14 +103,27 @@ def _save(
             )
 
 
+@dataclass(frozen=True)
+class Domain:
+    """What differs between a cloud turn and an AI turn: the task, the turn and the save."""
+
+    task: TaskName
+    run: Callable[..., Any]
+    save: Callable[[Store, Any, Any, Any], tuple[int, str | None]]
+
+
+CLOUD = Domain(TASK, run_turn, _save)
+
+
 def _work(
     llm: LLMClient,
     store: Store,
-    catalog: Catalog,
-    start: ProjectState,
+    catalog: Any,
+    start: Any,
     message: str,
     events: "queue.Queue[dict[str, Any] | None]",
     remaining: Any,
+    domain: Domain = CLOUD,
 ) -> None:
     trace = uuid.uuid4().hex
     try:
@@ -143,13 +157,13 @@ def _work(
                 }
             )
             return
-        result = run_turn(
+        result = domain.run(
             llm, catalog, start.ir, history, message, emit=events.put, spend_limit=remaining
         )
-        version, problem = _save(store, catalog, start, result)
+        version, problem = domain.save(store, catalog, start, result)
         text = result.text + (f"\n\n{problem}" if problem else "")
         store.add_message(start.id, "assistant", text, trace, start.version, version)
-        _, prompt_version = load_prompt(TASK)
+        _, prompt_version = load_prompt(domain.task)
         tool_calls = [
             {"name": n, "valid": v}
             for n, v in zip(result.tool_calls, result.tool_calls_valid, strict=True)
@@ -174,7 +188,7 @@ def _work(
         if result.stopped in ("refusal", "max_tokens", "unavailable", "auth", "error"):
             rows.append(
                 {
-                    "model": llm.config.tasks[TASK].model,
+                    "model": llm.config.tasks[domain.task].model,
                     "cost_usd": str(failed_cost),
                     "stop_reason": result.stopped,
                 }
@@ -185,7 +199,7 @@ def _work(
                 row
                 | {
                     "trace_id": trace,
-                    "task": TASK,
+                    "task": domain.task,
                     "prompt_version": prompt_version,
                     "ir_version_before": start.version,
                     "ir_version_after": version,
@@ -234,6 +248,19 @@ def chat(
         start = store.get(project_id)
     except NotFound as error:
         raise HTTPException(404, f"not found: {error}") from error
+    return begin(start, body, store, catalog, llm, CLOUD)
+
+
+def begin(
+    start: Any,
+    body: NewMessage,
+    store: Any,
+    catalog: Any,
+    llm: LLMClient | None,
+    domain: Domain,
+) -> StreamingResponse:
+    """Start one streamed turn on a project of either domain."""
+    project_id: str = start.id
     if llm is None:
         raise HTTPException(503, NO_CREDENTIALS)
     budget = llm.config.budgets.per_project_month_usd
@@ -250,7 +277,7 @@ def chat(
     # The turn finishes and is saved even if the browser goes away.
     threading.Thread(
         target=copy_context().run,
-        args=(_work, llm, store, catalog, start, body.message, events, remaining),
+        args=(_work, llm, store, catalog, start, body.message, events, remaining, domain),
         daemon=True,
     ).start()
     return StreamingResponse(

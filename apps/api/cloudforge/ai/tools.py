@@ -1,0 +1,423 @@
+"""The AI architect's tools: strict schemas and their server-side execution (AFR-03).
+
+Same conventions as the cloud tools: every parameter is required, "no change" is an empty string
+or list, and props travel as key/value strings typed against the kind's catalog entry.
+"""
+
+import re
+from typing import Any
+
+from jsonschema import Draft202012Validator
+
+from cloudforge.agent.tools import (
+    ToolError,
+    ToolRunner,
+    _object,
+    _pairs,
+    _text,
+    _tool,
+    _typed,
+    _value,
+)
+from cloudforge.ai.catalog import AiCatalog
+from cloudforge.ai.graph import Design
+from cloudforge.ai.lenses import load_lens
+from cloudforge.ai.models import LENSES, AiIR, Lens
+from cloudforge.ai.ops import AiOp, AiOpList, apply_ai_ops
+from cloudforge.ai.patterns import ai_pattern_ops, load_ai_patterns
+from cloudforge.ai.review import AiEvaluation, evaluate
+
+REQUIREMENT_KEYS = (
+    "use_case (question_answering|assistant|extraction|classification|summarisation|coding|"
+    "voice|research), interaction (chat|request|batch|voice|background), modalities (JSON list "
+    "of text|image|document|audio), autonomy (answer_only|suggest|act_with_approval|"
+    "act_autonomously), requests_per_day, peak_requests_per_second, corpus_documents, "
+    "corpus_refresh (static|monthly|weekly|daily|hourly|live), latency_first_token_ms_p95, "
+    "latency_total_ms_p95, quality_metric, quality_target (0 to 1), availability_target_pct, "
+    "data_classification (public|internal|confidential|restricted), personal_data (true|false), "
+    "untrusted_input (true|false), data_residency, compliance (JSON list of ids), "
+    "budget_monthly_usd, team_ai_maturity (solo|small_team|platform_team), priorities (JSON list)"
+)
+CARRIES = ["request", "context", "tool_call", "documents", "audio", "fallback", "evaluates"]
+_LENS = {"type": "string", "enum": list(LENSES)}
+
+
+def ai_tool_definitions() -> list[dict[str, Any]]:
+    """Fixed order and content: the whole list sits in the prompt cache."""
+    lens = _object(lens=_LENS)
+    return [
+        _tool(
+            "ir_set_requirements",
+            "Record what the user needs. Use it as soon as an interview answer gives a "
+            "requirement, before designing. Do not use it for hosting or region. Returns the "
+            f"full requirements. Keys: {REQUIREMENT_KEYS}.",
+            _object(patch=_pairs("Requirement keys to set; the value 'null' clears one.")),
+        ),
+        _tool(
+            "ir_set_placement",
+            "Set where the system runs. Use it for hosting (provider_api|cloud_platform|"
+            "self_hosted), primary_region and fallback_region. Do not use it for requirements. "
+            "Returns the full placement.",
+            _object(patch=_pairs("Placement keys to set; the value 'null' clears one.")),
+        ),
+        _tool(
+            "ir_add_node",
+            "Add one component to the design. Use catalog_search first if unsure of the kind, "
+            "its props or what it may call. Do not use it to change an existing component. "
+            "Returns the new node id.",
+            _object(
+                id=_text("Short snake_case id, or an empty string to generate one."),
+                kind=_text("A catalog kind."),
+                name=_text("Display name, at most 200 characters."),
+                props=_pairs("Props that differ from the catalog defaults."),
+                usage=_pairs("Usage assumptions that differ from the catalog defaults."),
+            ),
+            [
+                {
+                    "id": "answer",
+                    "kind": "chat_model",
+                    "name": "Answer model",
+                    "props": [{"key": "tier", "value": "balanced"}],
+                    "usage": [{"key": "input_tokens_per_call", "value": "4500"}],
+                }
+            ],
+        ),
+        _tool(
+            "ir_update_node",
+            "Change an existing component. Use it for names, props and usage assumptions such "
+            "as tokens per call. Do not use it to change a node's kind; remove and add instead. "
+            "Returns the node after the change.",
+            _object(
+                id=_text("The node to change."),
+                name=_text("New name, or an empty string to keep it."),
+                props=_pairs("Props to change."),
+                usage=_pairs("Usage assumptions to change."),
+            ),
+        ),
+        _tool(
+            "ir_remove_node",
+            "Remove a component and every connection to it. Use it when a component is no "
+            "longer needed. Returns the ids removed.",
+            _object(id=_text("The node to remove.")),
+        ),
+        _tool(
+            "ir_connect",
+            "Join two components, from the caller to what it calls. Use 'user' as the source "
+            "for the people or systems that call an entry point. A fallback edge joins a chat "
+            "model to the model that backs it up; evaluates joins an eval suite to what it "
+            "tests. Returns the two ends.",
+            _object(
+                source=_text("The calling node id, or 'user'."),
+                target=_text("The node that is called."),
+                carries={"type": "string", "enum": CARRIES},
+            ),
+        ),
+        _tool(
+            "ir_disconnect",
+            "Remove the connection between two components. Returns the two ends.",
+            _object(source=_text("The calling node id."), target=_text("The called node id.")),
+        ),
+        _tool(
+            "ir_record_decision",
+            "Record a significant choice and why, such as choosing an agent over a fixed "
+            "workflow, or a default you assumed. Use choice 'open' for something the user "
+            "still has to decide. Returns the decision id.",
+            _object(
+                topic=_text("What was decided, a few words."),
+                choice=_text("What was chosen, or 'open'."),
+                why=_text("The reason, one or two sentences."),
+                alternatives={"type": "array", "items": {"type": "string"}},
+            ),
+        ),
+        _tool(
+            "ir_apply_pattern",
+            "Add a whole reference pattern in one step. Use it when catalog_search shows a "
+            "pattern that fits the use case, then adjust nodes afterwards. Returns the ids added.",
+            _object(
+                pattern_id=_text("A pattern id from catalog_search."),
+                params=_pairs("Overrides as node_id.prop using the pattern's own node ids."),
+            ),
+        ),
+        _tool(
+            "engine_get_review",
+            "Run the design review for one hosting option. Use it after every design change. "
+            "Returns findings by severity; each says what to look at.",
+            lens,
+        ),
+        _tool(
+            "engine_get_cost",
+            "Estimate the monthly model and service cost for one hosting option at list price. "
+            "Use it after every design change and whenever cost is discussed. Lines without a "
+            "published price are listed as unpriced, never guessed.",
+            lens,
+        ),
+        _tool(
+            "engine_get_latency",
+            "Add up the stated time of each component on the request path and compare it with "
+            "the latency targets. Use it when latency matters. A component with no stated time "
+            "makes the total unknown; this tool never predicts speed.",
+            _object(),
+        ),
+        _tool(
+            "engine_get_context_budget",
+            "Check that each model's prompt fits its context window and output limit for one "
+            "hosting option. Use it after changing prompts, retrieval, memory or tools.",
+            lens,
+        ),
+        _tool(
+            "engine_get_availability",
+            "Combine the published SLAs of the services on the request path for one hosting "
+            "option and compare with the availability target. A service with no published SLA "
+            "makes the result unknown.",
+            lens,
+        ),
+        _tool(
+            "engine_compare_lenses",
+            "Compare cost, availability and findings for the same design on the provider's own "
+            "API, AWS, Azure and Google Cloud. Use it when the user asks where to host.",
+            _object(),
+        ),
+        _tool(
+            "catalog_search",
+            "Search the AI catalog for component kinds and reference patterns. Use it before "
+            "adding a kind you have not used this turn. Returns matching kinds with props, "
+            "usage fields and allowed connections, and patterns with when to use them.",
+            _object(query=_text("Words describing the need, such as 'search documents'.")),
+        ),
+    ]
+
+
+_SCHEMAS = {t["name"]: Draft202012Validator(t["input_schema"]) for t in ai_tool_definitions()}
+
+
+class AiWorkspace(ToolRunner):
+    """The AI design as the agent sees it during one turn, with the operations it has made."""
+
+    schemas = _SCHEMAS
+
+    def __init__(self, ir: AiIR, catalog: AiCatalog) -> None:
+        super().__init__()
+        self.ir = ir
+        self.catalog = catalog
+        self.ops: list[AiOp] = []
+
+    def _apply(self, ops: list[AiOp]) -> None:
+        self.ir = apply_ai_ops(self.ir, ops, self.catalog)
+        self.ops += ops
+
+    def _op(self, **op: Any) -> None:
+        self._apply(AiOpList.validate_python([op]))
+
+    def _kind(self, node_id: str) -> str:
+        node = next((n for n in self.ir.nodes if n.id == node_id), None)
+        if node is None:
+            raise ToolError(f"there is no node '{node_id}'")
+        return node.kind
+
+    def _specs(self, kind: str, part: str) -> Any:
+        entry = self.catalog.kinds.get(kind)
+        return getattr(entry, part) if entry else {}
+
+    # -- edits
+
+    def _ir_set_requirements(self, given: dict[str, Any]) -> dict[str, Any]:
+        patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._op(op="set_requirements", patch=patch)
+        return {"requirements": self.ir.requirements.model_dump(mode="json", exclude_none=True)}
+
+    def _ir_set_placement(self, given: dict[str, Any]) -> dict[str, Any]:
+        patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._op(op="set_placement", patch=patch)
+        return {"placement": self.ir.placement.model_dump(mode="json", exclude_none=True)}
+
+    def _ir_add_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        before = {n.id for n in self.ir.nodes}
+        kind = given["kind"]
+        self._op(
+            op="add_node",
+            id=given["id"] or None,
+            kind=kind,
+            name=given["name"],
+            props=_typed(given["props"], self._specs(kind, "props")),
+            usage=_typed(given["usage"], self._specs(kind, "usage")),
+        )
+        return {"added": next(n.id for n in self.ir.nodes if n.id not in before)}
+
+    def _ir_update_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        node_id = given["id"]
+        kind = self._kind(node_id)
+        op: dict[str, Any] = {
+            "op": "update_node",
+            "id": node_id,
+            "props": _typed(given["props"], self._specs(kind, "props")),
+            "usage": _typed(given["usage"], self._specs(kind, "usage")),
+        }
+        if given["name"]:
+            op["name"] = given["name"]
+        self._op(**op)
+        node = next(n for n in self.ir.nodes if n.id == node_id)
+        return {"node": node.model_dump(mode="json", exclude={"overrides"}, exclude_none=True)}
+
+    def _ir_remove_node(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._op(op="remove_node", id=given["id"])
+        return {"removed": [given["id"]]}
+
+    def _ir_connect(self, given: dict[str, Any]) -> dict[str, Any]:
+        edge = {"from": given["source"], "to": given["target"], "carries": given["carries"]}
+        self._op(op="connect", **edge)
+        return {"connected": [given["source"], given["target"]]}
+
+    def _ir_disconnect(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._op(**{"op": "disconnect", "from": given["source"], "to": given["target"]})
+        return {"disconnected": [given["source"], given["target"]]}
+
+    def _ir_record_decision(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._op(op="record_decision", **given)
+        return {"decision": self.ir.decisions[-1].id}
+
+    def _ir_apply_pattern(self, given: dict[str, Any]) -> dict[str, Any]:
+        params = {p["key"]: _value(p["value"]) for p in given["params"]}
+        before = {n.id for n in self.ir.nodes}
+        self._apply(ai_pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
+        return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
+
+    # -- engines (read only)
+
+    def evaluate(self, lens: Lens = "direct") -> AiEvaluation:
+        return evaluate(Design(self.ir, self.catalog), load_lens(self.catalog, lens))
+
+    def _engine_get_review(self, given: dict[str, Any]) -> dict[str, Any]:
+        review = self.evaluate(given["lens"]).review
+        return {
+            "lens": given["lens"],
+            "high": review.high,
+            "medium": review.medium,
+            "low": review.low,
+            "findings": [
+                f.model_dump(include={"rule_id", "severity", "node_id", "title", "detail"})
+                | {"has_fix": f.fix is not None}
+                for f in review.findings[:25]
+            ],
+            "not_shown": max(0, len(review.findings) - 25),
+        }
+
+    def _engine_get_cost(self, given: dict[str, Any]) -> dict[str, Any]:
+        cost = self.evaluate(given["lens"]).cost
+        priced = sorted(
+            (line for line in cost.lines if line.monthly_usd is not None),
+            key=lambda line: line.monthly_usd or 0,
+            reverse=True,
+        )
+        return {
+            "lens": cost.lens,
+            "currency": "USD",
+            "label": cost.label,
+            "monthly_usd": str(cost.monthly_usd),
+            "range_usd": [str(cost.low_usd), str(cost.high_usd)],
+            "per_1000_requests_usd": str(cost.per_1000_requests_usd)
+            if cost.per_1000_requests_usd is not None
+            else None,
+            "complete": cost.complete,
+            "unpriced": cost.unpriced,
+            "largest_lines": [
+                {"node": line.node_id, "label": line.label, "monthly_usd": str(line.monthly_usd)}
+                for line in priced[:8]
+            ],
+        }
+
+    def _engine_get_latency(self, given: dict[str, Any]) -> dict[str, Any]:
+        result = self.evaluate().latency
+        return {
+            "paths": [
+                p.model_dump(mode="json", exclude={"hops"})
+                | {"hops": [f"{h.name}: {h.ms if h.ms is not None else 'unknown'}" for h in p.hops]}
+                for p in result.paths
+            ],
+            "caveat": "Sums of stated figures only. Measure before promising a time.",
+        }
+
+    def _engine_get_context_budget(self, given: dict[str, Any]) -> dict[str, Any]:
+        found = self.evaluate(given["lens"]).context
+        return {"lens": given["lens"], "models": [b.model_dump(mode="json") for b in found]}
+
+    def _engine_get_availability(self, given: dict[str, Any]) -> dict[str, Any]:
+        result = self.evaluate(given["lens"]).availability
+        return {
+            "lens": result.lens,
+            "composite_pct": result.composite_pct,
+            "paths": [
+                p.model_dump(mode="json", exclude={"components", "not_counted"})
+                for p in result.paths
+            ],
+            "caveat": result.note,
+        }
+
+    def _engine_compare_lenses(self, given: dict[str, Any]) -> dict[str, Any]:
+        compared: dict[str, Any] = {}
+        for lens in LENSES:
+            found = self.evaluate(lens)
+            compared[lens] = {
+                "monthly_usd": str(found.cost.monthly_usd),
+                "cost_complete": found.cost.complete,
+                "unpriced": len(found.cost.unpriced),
+                "composite_pct": found.availability.composite_pct,
+                "findings": {
+                    "high": found.review.high,
+                    "medium": found.review.medium,
+                    "low": found.review.low,
+                },
+            }
+        return compared
+
+    # -- catalog
+
+    def _catalog_search(self, given: dict[str, Any]) -> dict[str, Any]:
+        words = [w for w in re.findall(r"[a-z0-9]+", given["query"].lower()) if len(w) > 2]
+
+        def score(*texts: str) -> int:
+            haystack = " ".join(texts).lower().replace("_", " ")
+            return sum(w in haystack for w in words)
+
+        kinds = []
+        for entry in self.catalog.kinds.values():
+            hits = 2 * score(entry.kind, entry.title) + score(
+                entry.summary, entry.group, " ".join(entry.props)
+            )
+            if hits:
+                kinds.append((hits, entry))
+        kinds.sort(key=lambda item: (-item[0], item[1].kind))
+        patterns = [
+            (score(p.id, p.title, p.summary, p.use_when), p)
+            for p in load_ai_patterns(self.catalog.root).values()
+        ]
+        patterns = sorted((p for p in patterns if p[0]), key=lambda item: (-item[0], item[1].id))
+        result: dict[str, Any] = {
+            "kinds": [
+                {
+                    "kind": e.kind,
+                    "title": e.title,
+                    "summary": e.summary,
+                    "connects_to": e.connects_to,
+                    "accepts_user": e.accepts_user,
+                    "props": {
+                        k: s.model_dump(exclude_none=True, exclude={"type"})
+                        for k, s in e.props.items()
+                    },
+                    "usage": list(e.usage),
+                }
+                for _, e in kinds[:6]
+            ],
+            "patterns": [
+                {
+                    "id": p.id,
+                    "summary": p.summary,
+                    "use_when": p.use_when,
+                    "avoid_when": p.avoid_when,
+                    "nodes": [f"{n.id} ({n.kind})" for n in p.nodes],
+                }
+                for _, p in patterns[:3]
+            ],
+        }
+        if not kinds and not patterns:
+            result["note"] = "nothing matches; record it as an open decision"
+        return result

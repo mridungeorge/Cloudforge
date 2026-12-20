@@ -1,0 +1,34 @@
+kind: api_endpoint
+title: API endpoint
+group: interface
+summary: 'Where people and systems call in: a chat stream, a single request or a batch submit.'
+props:
+  streaming:
+    type: boolean
+    default: true
+    description: Send the answer as it is written.
+  auth_required:
+    type: boolean
+    default: true
+  public:
+    type: boolean
+    default: false
+    description: Reachable by people outside the organisation.
+  rate_limit_per_minute:
+    type: integer
+    default: 60
+    min: 1
+    max: 100000
+    description: Per caller.
+connects_to:
+- input_guardrail
+- ai_gateway
+- workflow
+- agent_loop
+- chat_model
+- retriever
+- speech_to_text
+accepts_user: true
+lessons:
+- 11-13
+- 17-19

@@ -40,7 +40,7 @@ pythonpath = ["apps/api", "evals", "apps/workers"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["docs"]
+extend-exclude = ["docs", "packages/templates"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "Service": {
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "docs_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Docs Url"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "billed": {
+          "default": true,
+          "title": "Billed",
+          "type": "boolean"
+        }
+      },
+      "title": "Service",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "lens": {
+      "enum": [
+        "direct",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Lens",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "platform": {
+      "title": "Platform",
+      "type": "string"
+    },
+    "checked": {
+      "title": "Checked",
+      "type": "string"
+    },
+    "services": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Service"
+      },
+      "title": "Services",
+      "type": "object"
+    },
+    "absent": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Service"
+      },
+      "title": "Absent",
+      "type": "object"
+    }
+  },
+  "required": [
+    "lens",
+    "title",
+    "platform",
+    "checked",
+    "services"
+  ],
+  "title": "LensInfo",
+  "type": "object"
+}

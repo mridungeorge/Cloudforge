@@ -1,0 +1,19 @@
+kind: embedding_model
+title: Embedding model
+group: model
+summary: Turns text into vectors for retrieval.
+props:
+  dimensions:
+    type: integer
+    default: 1024
+    min: 64
+    max: 8192
+usage:
+  query_tokens_per_request:
+    type: integer
+    default: 30
+    min: 0
+    max: 100000
+lessons:
+- 05-22
+- 11-04

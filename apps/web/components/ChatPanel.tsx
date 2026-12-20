@@ -15,11 +15,13 @@ export function ChatPanel({
   version,
   onChanged,
   onReject,
+  domain = "cloud",
 }: {
   projectId: string;
   version: number;
   onChanged: () => void;
   onReject: () => void;
+  domain?: "cloud" | "ai";
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -68,7 +70,7 @@ export function ChatPanel({
           });
           if (e.version_after !== e.version_before) onChanged();
         }
-      });
+      }, domain);
     } catch (e) {
       setError((e as Error).message);
       setDraft(message);

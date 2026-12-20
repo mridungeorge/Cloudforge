@@ -1,0 +1,19 @@
+kind: reranker
+title: Reranker
+group: model
+summary: Re-scores retrieved passages so the best few reach the model.
+props:
+  top_n:
+    type: integer
+    default: 5
+    min: 1
+    max: 100
+usage:
+  documents_per_request:
+    type: integer
+    default: 30
+    min: 1
+    max: 1000
+lessons:
+- 11-07
+- 19-66

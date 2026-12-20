@@ -1,0 +1,43 @@
+kind: fine_tune_job
+title: Fine-tuning job
+group: model
+summary: Trains an adapter or a full copy of a base model on your examples.
+props:
+  method:
+    type: string
+    default: lora
+    enum:
+    - lora
+    - full
+  base:
+    type: string
+    default: open_weights
+    enum:
+    - open_weights
+    - hosted
+  uses_customer_data:
+    type: boolean
+    default: false
+  holdout_eval:
+    type: boolean
+    default: true
+    description: Keep examples back to test the tuned model.
+usage:
+  training_tokens_millions:
+    type: number
+    default: 10
+    min: 0
+    max: 100000
+  runs_per_month:
+    type: number
+    default: 1
+    min: 0
+    max: 100
+connects_to:
+- chat_model
+- self_hosted_inference
+on_request_path: false
+lessons:
+- 11-08
+- 10-06
+- 19-07

@@ -1,0 +1,27 @@
+kind: vector_index
+title: Vector index
+group: knowledge
+summary: Stores vectors for dense retrieval.
+props:
+  dimensions:
+    type: integer
+    default: 1024
+    min: 64
+    max: 8192
+  replicas:
+    type: integer
+    default: 1
+    min: 1
+    max: 10
+  metadata_filtering:
+    type: boolean
+    default: true
+usage:
+  stored_vectors:
+    type: integer
+    default: 100000
+    min: 0
+    max: 10000000000
+lessons:
+- 11-04
+- 11-06

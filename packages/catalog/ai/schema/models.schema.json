@@ -1,0 +1,341 @@
+{
+  "$defs": {
+    "ChatModel": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "context_window": {
+          "title": "Context Window",
+          "type": "integer"
+        },
+        "max_output": {
+          "title": "Max Output",
+          "type": "integer"
+        },
+        "input_modalities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Input Modalities",
+          "type": "array"
+        },
+        "prices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Prices"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "long_prompt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LongPrompt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "price_url": {
+          "title": "Price Url",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "id",
+        "family",
+        "title",
+        "context_window",
+        "max_output",
+        "input_modalities",
+        "source_url",
+        "price_url",
+        "quote"
+      ],
+      "title": "ChatModel",
+      "type": "object"
+    },
+    "EmbeddingModel": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "dimensions": {
+          "title": "Dimensions",
+          "type": "integer"
+        },
+        "prices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Prices"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "price_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Url"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "dimensions",
+        "source_url"
+      ],
+      "title": "EmbeddingModel",
+      "type": "object"
+    },
+    "LongPrompt": {
+      "additionalProperties": false,
+      "properties": {
+        "over_tokens": {
+          "title": "Over Tokens",
+          "type": "integer"
+        },
+        "prices": {
+          "$ref": "#/$defs/Prices"
+        }
+      },
+      "required": [
+        "over_tokens",
+        "prices"
+      ],
+      "title": "LongPrompt",
+      "type": "object"
+    },
+    "Prices": {
+      "additionalProperties": false,
+      "description": "USD per million tokens.",
+      "properties": {
+        "input": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output"
+        },
+        "cache_write": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cache Write"
+        },
+        "cache_read": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cache Read"
+        },
+        "batch_input": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch Input"
+        },
+        "batch_output": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch Output"
+        }
+      },
+      "title": "Prices",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "lens": {
+      "enum": [
+        "direct",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Lens",
+      "type": "string"
+    },
+    "checked": {
+      "title": "Checked",
+      "type": "string"
+    },
+    "tiers": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Tiers",
+      "type": "object"
+    },
+    "chat": {
+      "items": {
+        "$ref": "#/$defs/ChatModel"
+      },
+      "title": "Chat",
+      "type": "array"
+    },
+    "embedding": {
+      "items": {
+        "$ref": "#/$defs/EmbeddingModel"
+      },
+      "title": "Embedding",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "lens",
+    "checked",
+    "tiers",
+    "chat",
+    "embedding"
+  ],
+  "title": "ModelTable",
+  "type": "object"
+}

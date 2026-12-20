@@ -26,6 +26,7 @@ from cloudforge import (
     simulate_api,
 )
 from cloudforge.agent import api as chat_api
+from cloudforge.ai import api as ai_api
 from cloudforge.catalog.models import KindEntry, Region
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
@@ -93,6 +94,7 @@ app.include_router(account_api.router)
 app.include_router(github_api.router)
 app.include_router(lab_api.router)
 app.include_router(preview_api.router, dependencies=[Depends(auth.current_user)])
+app.include_router(ai_api.router)
 __all__ = ["app", "get_store"]
 
 

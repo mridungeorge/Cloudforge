@@ -13,6 +13,7 @@ from cloudforge.deps import ROOT
 
 TaskName = Literal[
     "architect_turn",
+    "ai_architect_turn",
     "deep_review",
     "intent_router",
     "requirements_extract",
@@ -49,7 +50,7 @@ class Task(_Model):
     max_tokens: int
     effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     stream: bool = False
-    tool_set: Literal["architect", "read_only", "none"] | None = None
+    tool_set: Literal["architect", "ai_architect", "read_only", "none"] | None = None
     tool_choice: Literal["auto"] = "auto"
     max_tool_rounds: int = 1
     fallback_model: str | None = None

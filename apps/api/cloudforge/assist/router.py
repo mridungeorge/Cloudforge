@@ -13,7 +13,7 @@ INTENTS: tuple[str, ...] = get_args(Intent)
 SCHEMA = strict({"intent": {"type": "string", "enum": list(INTENTS)}, "reason": {"type": "string"}})
 REFUSALS = {
     "off_topic": (
-        "I can only help with designing, costing and checking cloud architectures. "
+        "I can only help with designing, costing and checking cloud architectures and AI systems. "
         "Ask me about your design and I will pick it up from there."
     ),
     "policy": (

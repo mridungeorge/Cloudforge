@@ -18,14 +18,20 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
+from pydantic import BaseModel
+
+from cloudforge.ai.models import AiIR
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.store import (
+    AiProjectState,
     Conflict,
     NotFound,
     ProjectState,
     ProjectSummary,
+    State,
     VersionInfo,
     _now,
+    in_domain,
 )
 
 TIMEOUT = 20
@@ -279,18 +285,36 @@ class SupabaseStore:
 
     def create(self, name: str, ir: ArchitectureIR, owner: str | None = None) -> ProjectState:
         # The database makes the signed-in person the owner; `owner` is for the SQLite store.
+        return self._create(name, ir, ProjectState)
+
+    def ai_create(self, name: str, ir: AiIR, owner: str | None = None) -> AiProjectState:
+        return self._create(name, ir, AiProjectState)
+
+    def _create(self, name: str, ir: BaseModel, kind: type[State]) -> State:
         project_id = self._rpc("create_project", p_name=name, p_document=ir.model_dump(mode="json"))
-        return self.get(project_id)
+        return self._get(project_id, kind)
 
     def list_projects(self, user_id: str) -> list[ProjectSummary]:
         rows = self._select("projects", select="id,name,created_at", order="created_at.desc")
-        return [ProjectSummary(**row) for row in rows]
+        # A project's domain never changes, so its first version says which it is.
+        first = self._select(
+            "ir_versions", select="project_id,domain:document->>domain", version="eq.1"
+        )
+        domains = {row["project_id"]: row["domain"] or "cloud" for row in first}
+        return [ProjectSummary(**row, domain=domains.get(row["id"], "cloud")) for row in rows]
 
     def get(self, project_id: str) -> ProjectState:
+        return self._get(project_id, ProjectState)
+
+    def ai_get(self, project_id: str) -> AiProjectState:
+        return self._get(project_id, AiProjectState)
+
+    def _get(self, project_id: str, kind: type[State]) -> State:
         state = self._rpc("project_state", p_project=project_id)
         if state is None:
             raise NotFound(project_id)
-        return ProjectState.model_validate(state)
+        in_domain(project_id, state["ir"], kind)
+        return kind.model_validate(state)
 
     def versions(self, project_id: str) -> list[VersionInfo]:
         rows = self._select(
@@ -304,29 +328,54 @@ class SupabaseStore:
         return [VersionInfo(**row) for row in rows]
 
     def version_ir(self, project_id: str, version: int) -> ArchitectureIR:
+        return ArchitectureIR.model_validate(self._document(project_id, version))
+
+    def ai_version_ir(self, project_id: str, version: int) -> AiIR:
+        return AiIR.model_validate(self._document(project_id, version))
+
+    def _document(self, project_id: str, version: int) -> dict[str, Any]:
         rows = self._select(
             "ir_versions", select="document", project_id=f"eq.{project_id}", version=f"eq.{version}"
         )
         if not rows:
             raise NotFound(f"{project_id} version {version}")
-        return ArchitectureIR.model_validate(rows[0]["document"])
+        document: dict[str, Any] = rows[0]["document"]
+        return document
 
     def append(self, project_id: str, base_version: int, ir: ArchitectureIR) -> ProjectState:
+        return self._append(project_id, base_version, ir, ProjectState)
+
+    def ai_append(self, project_id: str, base_version: int, ir: AiIR) -> AiProjectState:
+        return self._append(project_id, base_version, ir, AiProjectState)
+
+    def _append(
+        self, project_id: str, base_version: int, ir: BaseModel, kind: type[State]
+    ) -> State:
+        self._get(project_id, kind)  # the other domain's routes cannot write to it
         self._rpc(
             "append_version",
             p_project=project_id,
             p_base=base_version,
             p_document=ir.model_dump(mode="json"),
         )
-        return self.get(project_id)
+        return self._get(project_id, kind)
 
     def undo(self, project_id: str) -> ProjectState:
-        self._rpc("undo_version", p_project=project_id)
-        return self.get(project_id)
+        return self._move("undo_version", project_id, ProjectState)
 
     def redo(self, project_id: str) -> ProjectState:
-        self._rpc("redo_version", p_project=project_id)
-        return self.get(project_id)
+        return self._move("redo_version", project_id, ProjectState)
+
+    def ai_undo(self, project_id: str) -> AiProjectState:
+        return self._move("undo_version", project_id, AiProjectState)
+
+    def ai_redo(self, project_id: str) -> AiProjectState:
+        return self._move("redo_version", project_id, AiProjectState)
+
+    def _move(self, function: str, project_id: str, kind: type[State]) -> State:
+        self._get(project_id, kind)
+        self._rpc(function, p_project=project_id)
+        return self._get(project_id, kind)
 
     def set_layout(self, project_id: str, version: int, layout: dict[str, Any]) -> None:
         self._rpc("set_layout", p_project=project_id, p_version=version, p_positions=layout)

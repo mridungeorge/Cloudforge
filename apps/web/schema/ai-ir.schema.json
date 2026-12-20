@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AiEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "To",
+          "type": "string"
+        },
+        "carries": {
+          "default": "request",
+          "enum": [
+            "request",
+            "context",
+            "tool_call",
+            "documents",
+            "audio",
+            "fallback",
+            "evaluates",
+            "traces"
+          ],
+          "title": "Carries",
+          "type": "string"
+        },
+        "tokens_per_request": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Per Request"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "title": "AiEdge",
+      "type": "object"
+    },
+    "AiNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": true,
+          "title": "Props",
+          "type": "object"
+        },
+        "usage": {
+          "additionalProperties": true,
+          "title": "Usage",
+          "type": "object"
+        },
+        "latency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Latency"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overrides": {
+          "$ref": "#/$defs/AiOverrides"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "AiNode",
+      "type": "object"
+    },
+    "AiOverrides": {
+      "additionalProperties": false,
+      "properties": {
+        "direct": {
+          "additionalProperties": true,
+          "title": "Direct",
+          "type": "object"
+        },
+        "aws": {
+          "additionalProperties": true,
+          "title": "Aws",
+          "type": "object"
+        },
+        "azure": {
+          "additionalProperties": true,
+          "title": "Azure",
+          "type": "object"
+        },
+        "gcp": {
+          "additionalProperties": true,
+          "title": "Gcp",
+          "type": "object"
+        }
+      },
+      "title": "AiOverrides",
+      "type": "object"
+    },
+    "AiPlacement": {
+      "additionalProperties": false,
+      "properties": {
+        "hosting": {
+          "default": "provider_api",
+          "enum": [
+            "provider_api",
+            "cloud_platform",
+            "self_hosted"
+          ],
+          "title": "Hosting",
+          "type": "string"
+        },
+        "primary_region": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Primary Region",
+          "type": "string"
+        },
+        "fallback_region": {
+          "anyOf": [
+            {
+              "maxLength": 63,
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Region"
+        },
+        "hosting_project": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f-]{32,36}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hosting Project"
+        }
+      },
+      "required": [
+        "primary_region"
+      ],
+      "title": "AiPlacement",
+      "type": "object"
+    },
+    "AiRequirements": {
+      "additionalProperties": false,
+      "description": "Everything is optional: the interview fills this in over several turns.",
+      "properties": {
+        "use_case": {
+          "anyOf": [
+            {
+              "enum": [
+                "question_answering",
+                "assistant",
+                "extraction",
+                "classification",
+                "summarisation",
+                "coding",
+                "voice",
+                "research"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Use Case"
+        },
+        "interaction": {
+          "anyOf": [
+            {
+              "enum": [
+                "chat",
+                "request",
+                "batch",
+                "voice",
+                "background"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interaction"
+        },
+        "modalities": {
+          "items": {
+            "enum": [
+              "text",
+              "image",
+              "document",
+              "audio"
+            ],
+            "type": "string"
+          },
+          "title": "Modalities",
+          "type": "array"
+        },
+        "autonomy": {
+          "anyOf": [
+            {
+              "enum": [
+                "answer_only",
+                "suggest",
+                "act_with_approval",
+                "act_autonomously"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Autonomy"
+        },
+        "requests_per_day": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requests Per Day"
+        },
+        "peak_requests_per_second": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Requests Per Second"
+        },
+        "corpus_documents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corpus Documents"
+        },
+        "corpus_refresh": {
+          "anyOf": [
+            {
+              "enum": [
+                "static",
+                "monthly",
+                "weekly",
+                "daily",
+                "hourly",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corpus Refresh"
+        },
+        "latency_first_token_ms_p95": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency First Token Ms P95"
+        },
+        "latency_total_ms_p95": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Total Ms P95"
+        },
+        "quality_metric": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality Metric"
+        },
+        "quality_target": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality Target"
+        },
+        "availability_target_pct": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 100,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability Target Pct"
+        },
+        "data_classification": {
+          "anyOf": [
+            {
+              "enum": [
+                "public",
+                "internal",
+                "confidential",
+                "restricted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Classification"
+        },
+        "personal_data": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Personal Data"
+        },
+        "untrusted_input": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Untrusted Input"
+        },
+        "data_residency": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Residency"
+        },
+        "compliance": {
+          "items": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "title": "Compliance",
+          "type": "array"
+        },
+        "budget_monthly_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Monthly Usd"
+        },
+        "team_ai_maturity": {
+          "anyOf": [
+            {
+              "enum": [
+                "solo",
+                "small_team",
+                "platform_team"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Team Ai Maturity"
+        },
+        "priorities": {
+          "items": {
+            "enum": [
+              "quality_first",
+              "safety_first",
+              "privacy_first",
+              "cost_first",
+              "latency_first",
+              "simplicity_first"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Priorities",
+          "type": "array"
+        }
+      },
+      "title": "AiRequirements",
+      "type": "object"
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "topic": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        },
+        "choice": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice",
+          "type": "string"
+        },
+        "why": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        },
+        "alternatives": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "topic",
+        "choice",
+        "why"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "Latency": {
+      "additionalProperties": false,
+      "description": "A stated time for one component, with where the figure came from.",
+      "properties": {
+        "first_token_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Token Ms"
+        },
+        "tokens_per_second": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Per Second"
+        },
+        "total_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Ms"
+        },
+        "source": {
+          "enum": [
+            "provider_docs",
+            "measured",
+            "lab",
+            "assumed"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "Latency",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "environment": {
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Environment",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "environment",
+        "owner"
+      ],
+      "title": "Project",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "domain": {
+      "const": "ai",
+      "title": "Domain",
+      "type": "string"
+    },
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "requirements": {
+      "$ref": "#/$defs/AiRequirements"
+    },
+    "placement": {
+      "$ref": "#/$defs/AiPlacement"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/AiNode"
+      },
+      "maxItems": 500,
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/AiEdge"
+      },
+      "maxItems": 2500,
+      "title": "Edges",
+      "type": "array"
+    },
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "maxItems": 500,
+      "title": "Decisions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "domain",
+    "project",
+    "placement"
+  ],
+  "title": "AiIR",
+  "type": "object"
+}

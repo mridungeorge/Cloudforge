@@ -1,0 +1,12 @@
+id: simplicity_first
+title: Simplicity first
+optimises_for: The fewest moving parts a small team can run
+guidance: >-
+  Prefer fixed steps to an agent loop, one model to several and managed services to anything
+  self-hosted. Every extra component must earn its place with an eval result.
+severity: {QU05: high, OP03: medium, OP05: medium}
+blockers: []
+changes:
+  - {kind: retriever, set: {query_rewrite: false}}
+not_covered:
+  - No component is removed for you; the review points at the ones to question.

@@ -1,0 +1,66 @@
+# Design review rules for AI designs (AI brief section 7). The condition for each id is in
+# apps/api/cloudforge/ai/rules.py. Priority profiles may raise severities.
+# lessons: where the curriculum teaches the point (ids from ../curriculum.yaml).
+# No rule claims a design is safe, accurate or compliant; each reports one thing to look at.
+rules:
+  # Quality
+  - {id: QU01, lens: quality, severity: high, title: There is no eval suite, lessons: ["11-10", "14-30"]}
+  - {id: QU02, lens: quality, severity: high, title: The eval suite has no examples, lessons: ["11-10", "19-27"]}
+  - {id: QU03, lens: quality, severity: medium, title: A change can ship without passing the evals, lessons: ["14-30", "17-20"]}
+  - {id: QU04, lens: quality, severity: medium, title: Retrieval has no reranker for a high quality target, lessons: ["11-07", "19-66"]}
+  - {id: QU05, lens: quality, severity: medium, title: An agent loop is used where fixed steps would do, lessons: ["14-12", "11-17"]}
+  - {id: QU06, lens: quality, severity: low, title: Feedback from people is not captured, lessons: ["14-24"]}
+  - {id: QU07, lens: quality, severity: medium, title: The retriever is not joined to an index, lessons: ["11-06"]}
+  - {id: QU08, lens: quality, severity: medium, title: Retrieved passages lose their sources, lessons: ["11-06", "19-68"]}
+  - {id: QU09, lens: quality, severity: medium, title: The eval threshold is below the quality target, lessons: ["11-10"]}
+  - {id: QU10, lens: quality, severity: low, title: Fine-tuning keeps no examples back for testing, lessons: ["11-08", "19-07"]}
+  - {id: QU11, lens: quality, severity: medium, title: Documents are indexed less often than they must be fresh, lessons: ["11-07"]}
+  - {id: QU12, lens: quality, severity: low, title: The eval suite is not joined to anything it tests, lessons: ["14-30"]}
+  # Safety
+  - {id: SA01, lens: safety, severity: high, title: Untrusted text can reach a model that can act, lessons: ["14-27", "18-15", "15-11"]}
+  - {id: SA02, lens: safety, severity: high, title: An action runs without a person agreeing first, lessons: ["15-15", "15-10"]}
+  - {id: SA03, lens: safety, severity: high, title: The design can act although it is meant only to answer, lessons: ["15-10"]}
+  - {id: SA04, lens: safety, severity: high, title: The agent loop has no step limit, lessons: ["15-13", "14-26"]}
+  - {id: SA05, lens: safety, severity: medium, title: The agent loop has no spend limit, lessons: ["15-13"]}
+  - {id: SA06, lens: safety, severity: high, title: A public entry has no input checks, lessons: ["11-12", "19-83"]}
+  - {id: SA07, lens: safety, severity: high, title: A coding agent has no sandbox, lessons: ["19-26", "15-10"]}
+  - {id: SA08, lens: safety, severity: medium, title: The code sandbox can reach the network, lessons: ["19-26"]}
+  - {id: SA09, lens: safety, severity: medium, title: A third-party MCP server is used without sign-in, lessons: ["13-16", "13-15"]}
+  - {id: SA10, lens: safety, severity: medium, title: Answers to the public are not checked on the way out, lessons: ["11-12", "18-29"]}
+  - {id: SA11, lens: safety, severity: medium, title: The evals have no adversarial examples, lessons: ["18-12", "18-16"]}
+  - {id: SA12, lens: safety, severity: high, title: The entry accepts callers who have not signed in, lessons: ["17-25"]}
+  - {id: SA13, lens: safety, severity: low, title: A tool accepts arguments its schema does not describe, lessons: ["13-05", "11-03"]}
+  # Privacy
+  - {id: PR01, lens: privacy, severity: high, title: Personal data reaches a model without redaction, lessons: ["17-25", "11-12"]}
+  - {id: PR02, lens: privacy, severity: medium, title: Data must stay in a region but the model is called on the provider's own API, lessons: ["17-01", "17-26"]}
+  - {id: PR03, lens: privacy, severity: medium, title: Traces keep prompts that hold personal data, lessons: ["17-25", "17-13"]}
+  - {id: PR04, lens: privacy, severity: medium, title: Retrieval ignores who is asking, lessons: ["19-08"]}
+  - {id: PR05, lens: privacy, severity: low, title: Memory about a person is kept for more than a year, lessons: ["14-07"]}
+  - {id: PR06, lens: privacy, severity: medium, title: Fine-tuning on customer data is not a recorded decision, lessons: ["18-27", "11-08"]}
+  - {id: PR07, lens: privacy, severity: medium, title: A third-party MCP server sees confidential data, lessons: ["13-15", "13-17"]}
+  # Reliability
+  - {id: RL01, lens: reliability, severity: medium, title: One model endpoint and no fallback, lessons: ["17-19", "13-21"]}
+  - {id: RL02, lens: reliability, severity: medium, title: A failed model call is not retried, lessons: ["11-13"]}
+  - {id: RL03, lens: reliability, severity: high, title: The prompt does not fit the model, lessons: ["11-05"]}
+  - {id: RL04, lens: reliability, severity: medium, title: The stated input is smaller than its parts, lessons: ["11-05"]}
+  - {id: RL05, lens: reliability, severity: high, title: The latency target is not met, lessons: ["17-08"]}
+  - {id: RL06, lens: reliability, severity: low, title: Latency cannot be checked because a figure is missing, lessons: ["17-08", "17-22"]}
+  - {id: RL07, lens: reliability, severity: high, title: The published SLAs cannot meet the availability target, lessons: ["17-01"]}
+  - {id: RL08, lens: reliability, severity: medium, title: Availability is unknown because a service publishes no SLA, lessons: ["17-01"]}
+  - {id: RL09, lens: reliability, severity: medium, title: A long agent run cannot resume, lessons: ["15-12", "15-16"]}
+  - {id: RL10, lens: reliability, severity: low, title: The fallback model shares the endpoint it backs up, lessons: ["17-19"]}
+  # Cost
+  - {id: CT01, lens: cost, severity: high, title: The estimate is over budget, lessons: ["17-27"]}
+  - {id: CT02, lens: cost, severity: low, title: No monthly budget is set, lessons: ["17-27"]}
+  - {id: CT03, lens: cost, severity: medium, title: The estimate is incomplete because a price is unavailable, lessons: ["17-27"]}
+  - {id: CT04, lens: cost, severity: low, title: A long fixed prompt is sent uncached, lessons: ["11-15", "17-14"]}
+  - {id: CT05, lens: cost, severity: low, title: Batch work is priced at interactive rates, lessons: ["17-15"]}
+  - {id: CT06, lens: cost, severity: low, title: Every request goes to the strongest model, lessons: ["17-16", "13-21"]}
+  - {id: CT07, lens: cost, severity: low, title: The gateway has no spend limit, lessons: ["11-11", "15-13"]}
+  # Operations
+  - {id: OP01, lens: operations, severity: medium, title: There is no tracing, lessons: ["13-20", "17-13"]}
+  - {id: OP02, lens: operations, severity: low, title: Tracing raises no alerts, lessons: ["17-13"]}
+  - {id: OP03, lens: operations, severity: low, title: Several models and no gateway, lessons: ["17-19"]}
+  - {id: OP04, lens: operations, severity: low, title: Cost is not tracked per call, lessons: ["17-27"]}
+  - {id: OP05, lens: operations, severity: low, title: A component is joined to nothing, lessons: ["11-13"]}
+  - {id: OP06, lens: operations, severity: low, title: Nothing calls into the design, lessons: ["11-13"]}

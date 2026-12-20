@@ -133,6 +133,18 @@ RUN set -eu; apt-get update; apt-get install -y --no-install-recommends xz-utils
     mv /opt/archify-src/archify /opt/archify; rm -rf /opt/archify-src /tmp/dl; \
     ARCHIFY_UPDATE_CHECK_DISABLED=1 node /opt/archify/bin/archify.mjs examples > /dev/null
 
+# AI starter projects: lint, types, wiring tests and the offline eval run (sandbox/ai_pipeline.sh).
+# Its own environment, so these pins cannot clash with Checkov's or Ansible's. The versions match
+# the generated project's dev dependencies (apps/api/cloudforge/ai/generate.py).
+ARG AI_RUFF=0.17.6
+ARG AI_MYPY=2.4.1
+ARG AI_PYTEST=9.2.0
+ARG AI_PYYAML=6.0.4
+ARG AI_TYPES_PYYAML=6.0.12.20261122
+RUN python -m venv /opt/aitools \
+    && /opt/aitools/bin/pip install --no-cache-dir ruff==${AI_RUFF} mypy==${AI_MYPY} \
+       pytest==${AI_PYTEST} pyyaml==${AI_PYYAML} types-PyYAML==${AI_TYPES_PYYAML}
+
 RUN useradd --uid 10001 --no-create-home sandbox
 ENV TFLINT_PLUGIN_DIR=/opt/tflint \
     HOME=/tmp \

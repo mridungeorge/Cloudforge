@@ -1,0 +1,78 @@
+# What each AI component is called on this platform. Every row was read from the
+# provider's own page; the quotes are in ../research/facts-2026-12-20.yaml.
+# A kind in neither list is your own code on every platform.
+lens: direct
+title: Claude API
+platform: Claude Developer Platform (Anthropic)
+checked: '2026-12-20'
+services:
+  chat_model:
+    service: Claude API (Messages API) on the Claude Developer Platform
+    docs_url: https://platform.claude.com/docs/en/managed-agents/overview
+    note: Row is from the 'Messages API | Claude Managed Agents' comparison table; the Messages API column
+      is the direct LLM API.
+  tracing:
+    service: OpenTelemetry tracing for the Claude API (plus the session viewer in the Claude Console for
+      Managed Agents)
+    docs_url: https://platform.claude.com/docs/en/manage-claude/opentelemetry
+    note: Emits OpenTelemetry spans to your own observability backend; it is not a hosted trace store.
+    billed: false
+  code_sandbox:
+    service: Code execution tool
+    docs_url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
+    note: stable
+  agent_loop:
+    service: Claude Managed Agents
+    docs_url: https://platform.claude.com/docs/en/managed-agents/overview
+    note: beta (beta header managed-agents-2026-04-01)
+  mcp_server:
+    service: MCP connector
+    docs_url: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+    note: This is connector support for remote MCP servers that you or a vendor host; it is not MCP server
+      hosting. The docs index also lists 'MCP tunnels' pages (https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview),
+      not fetched - details unverified.
+    billed: false
+absent:
+  embedding_model:
+    docs_url: https://platform.claude.com/docs/en/build-with-claude/embeddings
+    note: No first-party service. Anthropic's page points to Voyage AI (a third party, MongoDB's Atlas
+      Embedding and Reranking API).
+  reranker:
+    docs_url: https://platform.claude.com/docs/en/build-with-claude/embeddings
+    note: 'No first-party reranker; the only rerankers named on Anthropic''s docs are Voyage AI''s (third
+      party): rerank-3, rerank-3-lite, rerank-2.5, rerank-2.5-lite.'
+  speech_to_text:
+    docs_url: https://platform.claude.com/docs/en/about-claude/models/overview
+    note: No speech/audio transcription page exists in the docs index (https://platform.claude.com/llms.txt,
+      searched for speech|audio|voice). Absence is inferred from the index, not stated by Anthropic.
+  text_to_speech:
+    docs_url: https://platform.claude.com/docs/en/about-claude/models/overview
+    note: No text-to-speech page in the docs index (https://platform.claude.com/llms.txt). Absence inferred
+      from the index.
+  vector_index:
+    docs_url: https://platform.claude.com/llms.txt
+    note: No managed vector store/search page found in the docs index (searched for vector|file-search).
+      Absence inferred; no sentence states it.
+  keyword_index:
+    docs_url: https://platform.claude.com/llms.txt
+    note: No managed lexical/full-text search service found in the docs index. Absence inferred; no sentence
+      states it.
+  input_guardrail:
+    docs_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks
+    note: No standalone managed guardrail product; Anthropic documents a do-it-yourself screening pattern
+      with a small Claude model, plus model-side safety classifiers that can return stop_reason "refusal".
+  output_guardrail:
+    docs_url: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks
+    note: No standalone managed output-guardrail product; documented pattern only.
+  ai_gateway:
+    docs_url: https://platform.claude.com/llms.txt
+    note: No managed LLM gateway/routing product found in the docs index (searched for gateway). Absence
+      inferred.
+  fine_tune_job:
+    docs_url: https://platform.claude.com/llms.txt
+    note: No fine-tuning page found in the docs index (searched for fine-tun). Absence inferred; no sentence
+      states it.
+  eval_suite:
+    docs_url: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests
+    note: This page is guidance for building your own evaluations. No managed evaluation service page
+      was found in the docs index; a Console evaluation tool is unverified.

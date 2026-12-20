@@ -1,0 +1,112 @@
+# Models on this platform, each row read from the provider's page on the date given.
+# prices are USD per million tokens, as strings; a model without prices has none on
+# a page that was read, and its cost shows as unavailable. Never fill one from memory.
+lens: gcp
+checked: '2026-12-20'
+tiers:
+  fast: claude-haiku-5-5
+  balanced: claude-sonnet-5-5
+  strongest: claude-opus-5-5
+chat:
+- id: claude-fable-5-2
+  family: claude-fable-5-2
+  title: Claude Fable 5.2
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '8.0'
+    output: '40.0'
+    cache_write: '10.0'
+    cache_read: '0.2'
+    batch_input: '4.0'
+    batch_output: '20.0'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2.md.txt
+  price_url: https://cloud.google.com/model-garden/partner-models/pricing
+  quote: claude-fable-5-2
+- id: claude-opus-5-5
+  family: claude-opus-5-5
+  title: Claude Opus 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '4.0'
+    output: '20.0'
+    cache_write: '5.0'
+    cache_read: '0.2'
+    batch_input: '2.5'
+    batch_output: '12.5'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/opus-5-5.md.txt
+  price_url: https://cloud.google.com/model-garden/partner-models/pricing
+  quote: claude-opus-5-5
+  note: The page's batch prices for this model are not half its standard prices, unlike the other rows.
+    Recorded as shown; check before relying on it.
+- id: claude-sonnet-5-5
+  family: claude-sonnet-5-5
+  title: Claude Sonnet 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '2.0'
+    output: '10.0'
+    cache_write: '2.5'
+    cache_read: '0.1'
+    batch_input: '1.0'
+    batch_output: '5.0'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/sonnet-5-5.md.txt
+  price_url: https://cloud.google.com/model-garden/partner-models/pricing
+  quote: claude-sonnet-5-5
+- id: claude-haiku-5-5
+  family: claude-haiku-5-5
+  title: Claude Haiku 5.5
+  context_window: 1000000
+  max_output: 128000
+  input_modalities:
+  - text
+  - image
+  prices:
+    input: '0.1'
+    output: '0.5'
+    cache_write: '0.125'
+    cache_read: '0.01'
+    batch_input: '0.05'
+    batch_output: '0.25'
+  long_prompt:
+    over_tokens: 100000
+    prices:
+      input: '0.5'
+      output: '2.5'
+      cache_write: '0.625'
+      cache_read: '0.05'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-5-5.md.txt
+  price_url: https://cloud.google.com/model-garden/partner-models/pricing
+  quote: claude-haiku-5-5
+embedding:
+- id: gemini-embedding-001
+  title: Gemini Embedding
+  dimensions: 3072
+  prices:
+    input: '0.15'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings.md.txt
+  price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+  quote: Gemini Embedding models are billed per 1,000 tokens.
+  note: The price row is labelled Gemini Embedding per 1,000 tokens and does not name this model id.
+- id: gemini-embedding-2
+  title: Gemini Embedding 2
+  dimensions: 3072
+  prices:
+    input: '0.2'
+  source_url: https://docs.cloud.google.com/gemini/platform/models/gemini/embedding-2.md.txt
+  price_url: https://cloud.google.com/vertex-ai/generative-ai/pricing
+  quote: Gemini Embedding 2 (Unified Multimodal, Preview) | Input text | Generate embeddings using text
+    as input | Online requests | $0.20
+notes:
+- Prices are the page's first regional block; some regions are listed higher.

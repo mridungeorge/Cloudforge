@@ -63,17 +63,25 @@ def lint() -> None:
 def schemas() -> None:
     """Regenerate every committed JSON Schema from the Pydantic models."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
+    from cloudforge.ai.catalog import ai_kind_json_schema
+    from cloudforge.ai.schema import ai_file_schemas, ai_ir_json_schema
     from cloudforge.catalog.models import kind_json_schema, regions_json_schema
     from cloudforge.catalog_schemas import FILE_SCHEMAS
     from cloudforge.ir.schema import ir_json_schema
 
     for path, schema in (
         ("apps/web/schema/ir.schema.json", ir_json_schema()),
+        ("apps/web/schema/ai-ir.schema.json", ai_ir_json_schema()),
+        ("packages/catalog/ai/schema/kind.schema.json", ai_kind_json_schema()),
         ("packages/catalog/schema/kind.schema.json", kind_json_schema()),
         ("packages/catalog/schema/regions.schema.json", regions_json_schema()),
         *(
             (f"packages/catalog/schema/{name}.schema.json", make())
             for name, (_, make) in FILE_SCHEMAS.items()
+        ),
+        *(
+            (f"packages/catalog/ai/schema/{name}.schema.json", make())
+            for name, (_, make) in ai_file_schemas().items()
         ),
     ):
         target = ROOT / path
@@ -537,6 +545,7 @@ def evals() -> None:
     flags = ["--live"] if credentials_available() else []
     run(PY, "evals/run.py", *flags)
     run(PY, "evals/adversarial.py", *flags)
+    run(PY, "evals/ai_run.py", *flags)
     run(PY, "evals/research.py", *flags)
 
 

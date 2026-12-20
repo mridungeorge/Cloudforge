@@ -1,0 +1,110 @@
+{
+  "$defs": {
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "set": {
+          "additionalProperties": true,
+          "title": "Set",
+          "type": "object"
+        },
+        "at_least": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "At Least",
+          "type": "object"
+        },
+        "when_target_below": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When Target Below"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Change",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "enum": [
+        "quality_first",
+        "safety_first",
+        "privacy_first",
+        "cost_first",
+        "latency_first",
+        "simplicity_first"
+      ],
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "optimises_for": {
+      "title": "Optimises For",
+      "type": "string"
+    },
+    "guidance": {
+      "title": "Guidance",
+      "type": "string"
+    },
+    "severity": {
+      "additionalProperties": {
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "type": "string"
+      },
+      "title": "Severity",
+      "type": "object"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "not_covered": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Not Covered",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "optimises_for",
+    "guidance"
+  ],
+  "title": "AiProfile",
+  "type": "object"
+}

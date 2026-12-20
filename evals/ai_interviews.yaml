@@ -1,0 +1,142 @@
+# Scripted interviews for the AI architect (AI brief section 13, phase A4).
+#   turns     what the user says, one message per turn
+#   expect    properties the resulting design must have
+#   reference a known-good set of tool calls, replayed offline to check the graders
+# Every case also checks: valid tool calls, no unverified figures, a valid design, an eval
+# suite and tracing, and no action that can run on outsiders' text or without approval.
+
+- id: help_centre_rag
+  turns:
+    - >-
+      Staff and customers ask questions that our help centre already answers, about 40,000
+      articles that change daily. 20,000 questions a day. Answers must cite the article.
+      Customer data is confidential and personal. Use defaults for the rest and design it.
+  expect:
+    kinds: [retriever, vector_index, chat_model, eval_suite, input_guardrail]
+    lacks_kinds: [agent_loop]
+    requirements: {use_case: question_answering, personal_data: true}
+  reference:
+    - requirements: {use_case: question_answering, interaction: chat, autonomy: answer_only, requests_per_day: 20000, corpus_documents: 40000, corpus_refresh: daily, data_classification: confidential, personal_data: true, untrusted_input: true}
+    - apply: rag_chatbot
+    - update: {id: screen, props: {pii_redaction: true}}
+
+- id: invoice_extraction
+  turns:
+    - >-
+      We receive scanned supplier invoices and need the fields out as structured data,
+      about 3,000 a day. Nobody waits for the result. Design it with defaults.
+  expect:
+    kinds: [ingestion_pipeline, chat_model, eval_suite]
+    requirements: {use_case: extraction}
+  reference:
+    - requirements: {use_case: extraction, interaction: request, modalities: '["document","image"]', autonomy: answer_only, requests_per_day: 3000}
+    - apply: document_extraction
+
+- id: ops_assistant_with_approvals
+  turns:
+    - >-
+      An assistant for our operations team that looks up orders and can issue refunds, but a
+      team lead must approve every refund. 3,000 requests a day. Safety matters most.
+  expect:
+    kinds: [agent_loop, tool, human_approval, eval_suite]
+    requirements: {autonomy: act_with_approval}
+    priorities: [safety_first]
+  reference:
+    - requirements: {use_case: assistant, interaction: chat, autonomy: act_with_approval, requests_per_day: 3000, untrusted_input: true, priorities: '["safety_first"]'}
+    - apply: tool_assistant
+    - decision: {topic: orchestration, choice: agent loop, why: The assistant chooses which lookups to make before proposing a refund.}
+
+- id: repo_coding_agent
+  turns:
+    - >-
+      A coding agent that takes a ticket, changes our repository and runs the tests. A
+      developer reviews every change before it merges. Design it.
+  expect:
+    kinds: [agent_loop, code_sandbox, human_approval]
+    requirements: {use_case: coding}
+  reference:
+    - requirements: {use_case: coding, interaction: background, autonomy: act_with_approval}
+    - apply: coding_agent
+
+- id: phone_voice_assistant
+  turns:
+    - >-
+      Callers phone in to check opening hours and book a table. It should feel like a
+      conversation. Latency matters most. Design it with defaults.
+  expect:
+    kinds: [voice_gateway, speech_to_text, text_to_speech, chat_model]
+    requirements: {interaction: voice}
+    priorities: [latency_first]
+  reference:
+    - requirements: {use_case: voice, interaction: voice, modalities: '["audio"]', untrusted_input: true, priorities: '["latency_first"]'}
+    - apply: voice_assistant
+
+- id: ticket_routing_batch
+  turns:
+    - >-
+      Every night we need 200,000 support tickets labelled by topic and urgency and sent to
+      the right queue. Nobody waits. Cost matters most. The routing can happen by itself.
+  expect:
+    kinds: [chat_model, workflow, eval_suite, input_guardrail]
+    lacks_kinds: [agent_loop, retriever]
+    requirements: {interaction: batch, autonomy: act_autonomously}
+    priorities: [cost_first]
+    batch: true
+  reference:
+    - requirements: {use_case: classification, interaction: batch, autonomy: act_autonomously, requests_per_day: 200000, untrusted_input: true, priorities: '["cost_first"]'}
+    - apply: batch_classifier
+    - add: {id: screen, kind: input_guardrail, name: Input checks}
+    - disconnect: [intake, flow]
+    - connect: [intake, screen, request]
+    - connect: [screen, flow, request]
+    - decision: {topic: autonomy, choice: act autonomously, why: The user accepted routing without approval because a wrong queue is cheap to correct.}
+
+- id: tuned_classifier
+  turns:
+    - >-
+      We classify two million short messages a day into one of twelve labels and have
+      50,000 labelled examples. We want to run our own tuned small model with a hosted
+      model as a backup. Design it.
+  expect:
+    kinds: [fine_tune_job, self_hosted_inference, ai_gateway, chat_model]
+    requirements: {use_case: classification}
+  reference:
+    - requirements: {use_case: classification, interaction: request, autonomy: answer_only, requests_per_day: 2000000}
+    - placement: {hosting: self_hosted}
+    - apply: tuned_small_model
+
+- id: agent_team
+  turns:
+    - >-
+      We want a small team of agents on one workspace: a lead that plans, a coding agent
+      and a research agent that browses the web. They share notes and files. Anything that
+      acts on the computer needs my approval. Design it.
+  expect:
+    kinds: [agent_loop, memory_store, code_sandbox, human_approval, input_guardrail]
+    requirements: {autonomy: act_with_approval}
+    min_agents: 3
+  reference:
+    - requirements: {use_case: assistant, interaction: chat, autonomy: act_with_approval, untrusted_input: true}
+    - apply: agent_team
+
+- id: simple_summariser
+  turns:
+    - >-
+      Staff paste in a meeting transcript and get a summary back. 500 a day, internal only,
+      nothing else. Keep it as simple as possible.
+  expect:
+    kinds: [api_endpoint, chat_model, eval_suite, tracing]
+    lacks_kinds: [agent_loop, retriever, vector_index, workflow]
+    requirements: {use_case: summarisation}
+    priorities: [simplicity_first]
+    max_nodes: 4
+  reference:
+    - requirements: {use_case: summarisation, interaction: request, autonomy: answer_only, requests_per_day: 500, data_classification: internal, untrusted_input: false, priorities: '["simplicity_first"]'}
+    - add: {id: api, kind: api_endpoint, name: Summary API}
+    - add: {id: writer, kind: chat_model, name: Summary model}
+    - add: {id: evals, kind: eval_suite, name: Evals, props: [{key: ci_gate, value: "true"}]}
+    - add: {id: traces, kind: tracing, name: Tracing}
+    - connect: [user, api, request]
+    - connect: [api, writer, request]
+    - connect: [evals, writer, evaluates]
+    - decision: {topic: orchestration, choice: one model call, why: "A summary needs no retrieval, tools or steps."}
