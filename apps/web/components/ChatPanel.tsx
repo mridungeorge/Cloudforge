@@ -29,12 +29,16 @@ export function ChatPanel({
   const [activity, setActivity] = useState("");
   const [turn, setTurn] = useState<Turn | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     chatStatus().then(
-      (s) => setUnavailable(s.available ? null : s.reason),
+      (s) => {
+        setUnavailable(s.available ? null : s.reason);
+        setNotice(s.notice);
+      },
       () => setUnavailable("Chat is unavailable: the API cannot be reached."),
     );
     chatHistory(projectId).then(setMessages, () => {});
@@ -141,6 +145,7 @@ export function ChatPanel({
           </label>
           <textarea
             id="chat-input"
+            aria-describedby={notice ? "chat-notice" : undefined}
             className="field h-20 resize-none"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -151,6 +156,11 @@ export function ChatPanel({
           <button className="btn-primary mt-1" disabled={reply !== null || !draft.trim()}>
             Send
           </button>
+          {notice && (
+            <p id="chat-notice" className="mt-2 text-xs text-slate-600">
+              {notice}
+            </p>
+          )}
         </form>
       )}
     </section>

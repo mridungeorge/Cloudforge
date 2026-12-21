@@ -32,7 +32,7 @@ that exists, with the file that implements it, or the gap that remains.
 | T-05 | Tampering | Prompt injection makes the agent change a design against the rules | Untrusted text kept in data tags; the model edits designs only through strict tool schemas validated against the catalogue (`agent/tools.py`); engines re-check every design; 50 adversarial inputs (`evals/adversarial.py`) | The adversarial suite has only run offline; run it live |
 | T-06 | Tampering | The model invents a price or SLA figure | Output check: every amount and percentage must come from the turn's sources (`agent/guard.py`); prices and SLAs come only from engines | None known |
 | T-07 | Tampering | Injected web content changes catalogue SLA figures | Research worker reaches only listed hosts through the egress proxy (`apps/workers/egress_proxy.py`); proposed changes wait in a review queue and are applied only after a person approves (`research/apply.py`) | None known |
-| T-08 | Information disclosure | Users' text sent to the model provider | Secrets are never put in prompts (project rule) | The app does not tell users which provider receives their text, and NVIDIA's free tier terms may allow data use; add a notice and read the terms before inviting testers |
+| T-08 | Information disclosure | Users' text sent to the model provider | Secrets are never put in prompts (project rule); a notice beside every box that sends text names the provider and what it may do with the text (`llm/client.py::data_notice`); sign-up is by invitation (`CLOUDFORGE_INVITE_ONLY`) | A notice is not a control: someone can still paste personal data, which NVIDIA's trial terms bar (2.6, 4.3) and may use to improve its models (3.3). The same terms allow only internal testing and evaluation (1.4), so move to a licensed endpoint before opening the site to the public |
 | T-09 | Information disclosure | Settings secret leaks | Secret Manager, read at release into a root-only file (`release.sh`); never in images, Terraform state or the repository | Anyone with root on the VM reads it, and the database; see T-04 |
 | T-10 | Information disclosure | The system prompt leaks | Adversarial inputs check for prompt leaks | Live run pending (T-05) |
 | T-11 | Denial of service | Floods of model or export requests | Per-user and per-address rate limits on model and generation routes (`ratelimit.py`); sandbox time limit | No Cloud Armor or edge rate limit; limits are in memory on one VM |
@@ -45,7 +45,7 @@ that exists, with the file that implements it, or the gap that remains.
 
 1. **T-04 Docker socket.** The largest blast radius. Accepted for the trial (decision 225); close it
    before real customer data.
-2. **T-08 model provider.** Tell users which provider receives their text, and check what the free
-   tier may do with prompts, before testers bring real designs.
+2. **T-08 model provider.** The app now tells people who receives their text. NVIDIA's trial terms
+   allow internal testing only, so use a licensed endpoint before opening sign-up to the public.
 3. **T-13 and T-15 supply chain and `main`.** Pin actions to commit SHAs, turn on Dependabot, add a
    secret scan to CI, and require a review on `main`.

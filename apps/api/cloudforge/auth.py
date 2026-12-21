@@ -201,9 +201,18 @@ EDITOR = [Depends(require("editor"))]
 OWNER = [Depends(require("owner"))]
 
 
+def _may_sign_up(email: str) -> bool:
+    if os.environ.get("CLOUDFORGE_INVITE_ONLY") != "1":
+        return True
+    invited = os.environ.get("CLOUDFORGE_INVITED", "").split(",")
+    return email.strip().lower() in {e.strip().lower() for e in invited if e.strip()}
+
+
 @router.post("/signup", status_code=201)
 def sign_up(body: Credentials, request: Request, response: Response, store: StoreDep) -> User:
     ratelimit.check("auth", f"signup:{ratelimit.address(request)}")
+    if not _may_sign_up(body.email):
+        raise HTTPException(403, "sign-up is by invitation; ask the owner of this site")
     if len(body.password) < MIN_PASSWORD:
         raise HTTPException(422, f"use at least {MIN_PASSWORD} characters for the password")
     try:

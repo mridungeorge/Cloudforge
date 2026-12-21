@@ -24,6 +24,26 @@ gcloud secrets versions access latest --secret=cloudforge-app-env --project="$PR
 mv /etc/cloudforge/app.env.new /etc/cloudforge/app.env
 grep -E '^(ANTHROPIC_API_KEY|NVIDIA_API_KEY|NVIDIA_BASE_URL|CLOUDFORGE_LLM_PROVIDER)=' \
   /etc/cloudforge/app.env > /etc/cloudforge/research.env || true
+
+# The database address, password and certificate authority (terraform/database.tf). Before Cloud
+# SQL exists the secret does not, and the API uses SQLite. Once the VM has used the database, not
+# being able to read the secret stops the release: starting on the old SQLite file would split
+# people's data in two.
+install -d -m 0755 /etc/cloudforge/database-ca
+if gcloud secrets versions access latest --secret=cloudforge-database --project="$PROJECT" \
+  > /etc/cloudforge/database.new 2>/etc/cloudforge/database.err; then
+  head -n 1 /etc/cloudforge/database.new > /etc/cloudforge/db.env
+  tail -n +2 /etc/cloudforge/database.new > /etc/cloudforge/database-ca/ca.pem
+  chmod 0644 /etc/cloudforge/database-ca/ca.pem # public, and read by the API's own user
+elif [[ -s /etc/cloudforge/db.env ]]; then
+  cat /etc/cloudforge/database.err >&2
+  echo "cannot read the database secret; the running release is untouched" >&2
+  exit 1
+else
+  echo "no database secret yet; accounts and designs stay in SQLite on the VM"
+  : > /etc/cloudforge/db.env
+fi
+rm -f /etc/cloudforge/database.new /etc/cloudforge/database.err
 umask 022
 
 # Accounts and designs; only the API (uid 10001) may read them.
@@ -38,10 +58,22 @@ previous=$(cat "$LIVE/current-tag" 2>/dev/null || true)
 
 start() {
   export TAG=$1
-  docker pull --quiet "$REGISTRY/sandbox:$TAG" >/dev/null
-  docker tag "$REGISTRY/sandbox:$TAG" cloudforge-sandbox:dev  # the name the API runs
-  docker compose -f "$LIVE/compose.yaml" pull --quiet
+  # Called inside an if, where set -e does not apply, so each step checks itself.
+  docker pull --quiet "$REGISTRY/sandbox:$TAG" >/dev/null || return 1
+  docker tag "$REGISTRY/sandbox:$TAG" cloudforge-sandbox:dev || return 1  # the name the API runs
+  docker compose -f "$LIVE/compose.yaml" pull --quiet || return 1
   docker compose -f "$LIVE/compose.yaml" up -d --remove-orphans
+}
+
+# Creates the tables. The first time, it also copies the SQLite file into the empty database, with
+# the API stopped so that nothing is saved to the file after the copy. The file is kept.
+prepare_database() {
+  [[ -s /etc/cloudforge/db.env ]] || return 0
+  export TAG=$1
+  docker compose -f "$LIVE/compose.yaml" pull --quiet api || return 1
+  docker compose -f "$LIVE/compose.yaml" stop api || return 1
+  docker compose -f "$LIVE/compose.yaml" run --rm --no-deps -T api \
+    python -m cloudforge.postgres /db/cloudforge.db
 }
 
 healthy() {
@@ -52,8 +84,7 @@ healthy() {
   return 1
 }
 
-start "$TAG"
-if healthy; then
+if prepare_database "$TAG" && start "$TAG" && healthy; then
   echo "$TAG" > "$LIVE/current-tag"
   docker image prune -af --filter "until=168h" >/dev/null  # keeps this week's images for rollback
   echo "release $TAG is live on https://$DOMAIN"
@@ -61,9 +92,8 @@ if healthy; then
 fi
 
 docker compose -f "$LIVE/compose.yaml" logs --tail 80 api web >&2 || true
-if [[ -n $previous && $previous != "$TAG" ]]; then
-  echo "release $TAG failed its health check; going back to $previous" >&2
-  start "$previous"
-  healthy || echo "the previous release $previous is not healthy either" >&2
+if [[ -n $previous ]]; then # even when it is the same tag: the API may have been stopped above
+  echo "release $TAG failed; going back to $previous" >&2
+  { start "$previous" && healthy; } || echo "the previous release $previous is not healthy either" >&2
 fi
 exit 1

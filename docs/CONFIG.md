@@ -41,7 +41,8 @@ GitHub push each need the settings below.
 | `SUPABASE_URL` | none | When set, Supabase holds the data and sign-in; both keys below are then required or the API will not start. |
 | `SUPABASE_ANON_KEY` | none | Supabase anonymous key. |
 | `SUPABASE_SERVICE_ROLE_KEY` | none | Supabase service key. Server side only. |
-| `CLOUDFORGE_DB` | `.data/cloudforge.db` | SQLite file used when `SUPABASE_URL` is not set. |
+| `CLOUDFORGE_DATABASE_URL` | none | PostgreSQL address, such as `postgresql://user:password@host/db?sslmode=verify-ca&sslrootcert=ca.pem`. Used when `SUPABASE_URL` is not set; the tables are made at start. |
+| `CLOUDFORGE_DB` | `.data/cloudforge.db` | SQLite file used when neither of the above is set. |
 | `CLOUDFORGE_SECURE_COOKIES` | off | `1` marks the session cookie secure when the API itself is reached over plain HTTP behind an HTTPS proxy. |
 | `CLOUDFORGE_WEB_URL` | `http://127.0.0.1:3000` | Public address of the web app, used in password reset links. |
 
@@ -61,6 +62,8 @@ With neither `CLOUDFORGE_SMTP_HOST` nor `CLOUDFORGE_MAIL=log`, no mail is sent a
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `CLOUDFORGE_INVITE_ONLY` | off | `1` lets only the addresses in `CLOUDFORGE_INVITED` create an account; with no list, nobody can. Existing accounts still sign in. The Google Cloud VM sets it. |
+| `CLOUDFORGE_INVITED` | none | Comma-separated emails. Addresses are not verified, so ask each person to sign up promptly. |
 | `CLOUDFORGE_OPERATORS` | none | Comma-separated emails that may open `/ops`. |
 | `CLOUDFORGE_REVIEWERS` | none | Comma-separated emails that may see and decide research review items. |
 | `CLOUDFORGE_EXPORTS_PER_HOUR` | `20` | Per person. |

@@ -228,8 +228,9 @@ stays in an HTTP-only cookie and is not stored.
 ## Database and sign-in
 
 The API uses Supabase when `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
-are set, and a local SQLite file with its own accounts when they are not. The two do not share
-data or accounts. The service key bypasses row level security: give it to the API only, never to
+are set, a PostgreSQL database with the app's own accounts when `CLOUDFORGE_DATABASE_URL` is set
+(Google Cloud uses this), and a local SQLite file with the app's own accounts otherwise. They do
+not share data or accounts. The service key bypasses row level security: give it to the API only, never to
 the web app, and never commit it.
 
 ### Local Supabase (Docker and Node.js)

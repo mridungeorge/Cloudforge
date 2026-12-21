@@ -47,7 +47,7 @@ tasks:
 # OpenAI-compatible providers reuse each task's settings above with their own models.
 # NVIDIA's hosted API (build.nvidia.com) is licensed for trials, not production: for production
 # point NVIDIA_BASE_URL at a licensed endpoint (self-hosted NIM or a partner) with the same models.
-# Model ids checked against https://integrate.api.nvidia.com/v1/models on 2026-12-04; tool calling
+# Model ids checked against https://integrate.api.nvidia.com/v1/models on 2026-12-21; tool calling
 # and JSON-schema output per model are confirmed by `python evals/run.py --live`.
 providers:
   nvidia:
@@ -55,16 +55,16 @@ providers:
     base_url_env: NVIDIA_BASE_URL
     api_key_env: NVIDIA_API_KEY
     tasks:
-      # Probed 2026-12-04 on the trial API: all four make tool calls and JSON-schema replies.
-      # Nemotron 3 Ultra took 90 to 270 s per call and failed once, so it is not used.
-      # A full design took Mistral 12 rounds live, the same as the limit, so it gets 16.
-      architect_turn:       {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 16}
+      # NVIDIA retired Mistral Large 4 in December 2026 (HTTP 410). On 2026-12-21, on four golden
+      # interviews with 24 rounds, Nemotron 3.5 Super finished three designs and passed one case;
+      # Nemotron 3.5 Lightning and Qwen 4 35B passed none. GLM 5.3 Flash was too slow to finish.
+      architect_turn:       {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 24}
       # Same models as architect_turn; not yet run live on this provider.
-      ai_architect_turn:    {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 16}
-      deep_review:          {model: mistralai/mistral-large-4-1t-a52b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      ai_architect_turn:    {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 24}
+      deep_review:          {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
       intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      requirements_extract: {model: mistralai/mistral-large-4-1t-a52b}
-      design_critic:        {model: mistralai/mistral-large-4-1t-a52b}
+      requirements_extract: {model: nvidia/nemotron-3.5-super-vl-120b-a12b}
+      design_critic:        {model: nvidia/nemotron-3.5-super-vl-120b-a12b}
       blueprint_section:    {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       research_extract:     {model: nvidia/nemotron-3.5-lightning-30b-a3b}
       # Another model family from the architect, so the judge does not grade its own style.
@@ -85,4 +85,4 @@ prices:
   # production, or budgets cannot stop a costly turn.
   moonshotai/kimi-k3.1-pro:              {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   nvidia/nemotron-3.5-lightning-30b-a3b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
-  mistralai/mistral-large-4-1t-a52b:     {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
+  nvidia/nemotron-3.5-super-vl-120b-a12b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}

@@ -33,17 +33,20 @@ services:
   api:
     image: ${REGISTRY}/api:${TAG}
     restart: unless-stopped
-    env_file: /etc/cloudforge/app.env
+    env_file: [/etc/cloudforge/app.env, /etc/cloudforge/db.env]
     environment:
       # Export validation starts sandbox containers on the host's Docker. Bind mounts are
       # resolved on the host, so the API's temporary folder is shared at the same path.
       TMPDIR: /srv/cloudforge/jobs
       CLOUDFORGE_SECURE_COOKIES: "1"
       CLOUDFORGE_WEB_URL: https://${DOMAIN}
+      # NVIDIA's trial terms allow internal testing only, so only people listed in app.env's
+      # CLOUDFORGE_INVITED can make an account.
+      CLOUDFORGE_INVITE_ONLY: "1"
       # The research review queue is the worker's database; both run as uid 10001.
       CLOUDFORGE_RESEARCH_DB: /data/research.db
-      # Accounts and designs (SQLite), in a folder no other container mounts. Not used when
-      # app.env sets SUPABASE_URL.
+      # db.env holds CLOUDFORGE_DATABASE_URL once Cloud SQL exists. Until then accounts and
+      # designs are in this SQLite file, in a folder no other container mounts.
       CLOUDFORGE_DB: /db/cloudforge.db
     group_add: ["${DOCKER_GID:?set DOCKER_GID}"]
     volumes:
@@ -51,6 +54,7 @@ services:
       - /srv/cloudforge/jobs:/srv/cloudforge/jobs
       - /srv/cloudforge/research:/data
       - /srv/cloudforge/db:/db
+      - /etc/cloudforge/database-ca:/etc/cloudforge-db:ro
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

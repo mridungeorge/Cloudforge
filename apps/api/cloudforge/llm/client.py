@@ -28,6 +28,7 @@ from cloudforge.llm.config import (
 REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MILLION = Decimal(1_000_000)
 _OVERLOAD = {429, 500, 502, 503, 529}
+_RETIRED = {404, 410}  # the provider no longer serves this model
 
 
 class LLMError(Exception):
@@ -131,6 +132,23 @@ def credentials_available() -> bool:
     if provider != "anthropic":
         return bool(os.environ.get(config.providers[provider].api_key_env))
     return _anthropic_credentials()
+
+
+def data_notice() -> str:
+    """What people are told, where they type, about who receives their text. NVIDIA's API Trial
+    Terms of Service (19 September 2025): 2.6(a) and 4.3 bar confidential and personal data,
+    and 3.3 lets NVIDIA use content to improve its products, including AI models."""
+    config = load_config()
+    name = choose_provider(config)
+    care = "Do not enter personal or confidential information."
+    if name == "anthropic":
+        return f"Your text and this design are sent to Anthropic's AI service. {care}"
+    if os.environ.get(config.providers[name].base_url_env or ""):  # a licensed endpoint instead
+        return f"Your text and this design are sent to an AI service chosen by this site. {care}"
+    return (
+        "Your text and this design are sent to NVIDIA's trial AI service, and NVIDIA may use "
+        f"them to improve its products, including AI models. {care}"
+    )
 
 
 def _anthropic_credentials() -> bool:
@@ -246,7 +264,7 @@ class LLMClient:
             return self._call(settings, settings.model, system, tools, messages, forward)
         except anthropic.APIError as error:
             # Never mix two models' text in one reply.
-            if settings.fallback_model and not emitted and _overloaded(error):
+            if settings.fallback_model and not emitted and _try_another(error):
                 try:
                     result = self._call(
                         settings, settings.fallback_model, system, tools, messages, forward
@@ -410,6 +428,12 @@ def _overloaded(error: anthropic.APIError) -> bool:
     if isinstance(error, anthropic.APIStatusError):
         return error.status_code in _OVERLOAD
     return isinstance(error, anthropic.APIConnectionError)
+
+
+def _try_another(error: anthropic.APIError) -> bool:
+    """Busy or withdrawn: another model may still answer."""
+    retired = isinstance(error, anthropic.APIStatusError) and error.status_code in _RETIRED
+    return retired or _overloaded(error)
 
 
 def _translate(error: anthropic.APIError) -> LLMError:

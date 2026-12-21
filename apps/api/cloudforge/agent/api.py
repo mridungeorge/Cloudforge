@@ -24,7 +24,7 @@ from cloudforge.auth import EDITOR, VIEWER, CurrentUser
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.ops import OpError, apply_ops
-from cloudforge.llm.client import LLMClient, credentials_available
+from cloudforge.llm.client import LLMClient, credentials_available, data_notice
 from cloudforge.llm.config import TaskName, load_config
 from cloudforge.projects import StoreDep
 from cloudforge.store import Conflict, NotFound, ProjectState, Store
@@ -55,6 +55,7 @@ LLMDep = Annotated[LLMClient | None, Depends(get_llm)]
 class ChatStatus(BaseModel):
     available: bool
     reason: str | None = None
+    notice: str | None = None  # who receives the text; shown beside every box that sends it
 
 
 class ChatMessage(BaseModel):
@@ -72,7 +73,9 @@ class NewMessage(BaseModel):
 
 @router.get("/chat/status")
 def chat_status(llm: LLMDep) -> ChatStatus:
-    return ChatStatus(available=llm is not None, reason=None if llm else NO_CREDENTIALS)
+    if llm is None:
+        return ChatStatus(available=False, reason=NO_CREDENTIALS)
+    return ChatStatus(available=True, notice=data_notice())
 
 
 @router.get("/projects/{project_id}/chat", dependencies=VIEWER)

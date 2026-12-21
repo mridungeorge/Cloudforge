@@ -16,7 +16,7 @@ resource "google_service_account" "terraform" {
   display_name = "CloudForge Terraform from GitHub"
 }
 
-# The VM: pull images, read its one secret, send logs and metrics.
+# The VM: pull images, read its two secrets, send logs and metrics.
 resource "google_artifact_registry_repository_iam_member" "vm_pull" {
   repository = google_artifact_registry_repository.images.name
   location   = var.region
@@ -67,6 +67,7 @@ resource "google_service_account_iam_member" "deployer_acts_as_vm" {
 resource "google_project_iam_member" "terraform" {
   for_each = toset([
     "roles/artifactregistry.admin",
+    "roles/cloudsql.admin",
     "roles/compute.admin",
     "roles/dns.admin",
     "roles/iam.serviceAccountAdmin",
@@ -76,6 +77,7 @@ resource "google_project_iam_member" "terraform" {
     "roles/monitoring.editor",
     "roles/resourcemanager.projectIamAdmin",
     "roles/secretmanager.admin",
+    "roles/servicenetworking.networksAdmin",
     "roles/serviceusage.serviceUsageAdmin",
   ])
   project = var.project_id

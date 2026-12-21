@@ -1,6 +1,6 @@
-"""Local project storage in SQLite: immutable IR versions with a movable head.
+"""Project storage in SQLite: immutable IR versions with a movable head.
 
-Used when Supabase is not configured; see supabase.py for the other implementation.
+Used when neither Supabase (supabase.py) nor a Postgres database (postgres.py) is configured.
 """
 
 import json
@@ -221,6 +221,9 @@ def _audit(db: sqlite3.Connection, project_id: str, action: str, **detail: Any) 
 
 
 class Store:
+    # postgres.py reuses every query here and replaces only this, __init__ and _db.
+    domain_sql = "json_extract(v.document, '$.domain')"
+
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -304,7 +307,7 @@ class Store:
         with self._db() as db:
             rows = db.execute(
                 "select p.id, p.name, p.created_at, "
-                "coalesce(json_extract(v.document, '$.domain'), 'cloud') as domain "
+                f"coalesce({self.domain_sql}, 'cloud') as domain "
                 "from projects p join project_members m on m.project_id = p.id "
                 "join versions v on v.project_id = p.id and v.version = 1 "
                 "where m.user_id = ? order by p.created_at desc",
@@ -511,7 +514,8 @@ class Store:
         """Start enrolment; the factor counts only once a code confirms it."""
         with self._db(write=True) as db:
             db.execute(
-                "insert or replace into mfa_factors (user_id, secret) values (?, ?)",
+                "insert into mfa_factors (user_id, secret) values (?, ?) on conflict (user_id) "
+                "do update set secret = excluded.secret, verified = 0, last_step = 0",
                 (user_id, secret),
             )
 

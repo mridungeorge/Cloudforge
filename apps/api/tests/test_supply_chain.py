@@ -14,7 +14,7 @@ def test_every_python_dependency_is_pinned() -> None:
     wanted = list(project["dependencies"])
     for group in project["optional-dependencies"].values():
         wanted += group
-    loose = [d for d in wanted if not re.fullmatch(r"[A-Za-z0-9_.\-\[\]]+==[\w.]+", d)]
+    loose = [d for d in wanted if not re.fullmatch(r"[A-Za-z0-9_.\-\[\],]+==[\w.]+", d)]
     assert loose == []
 
 

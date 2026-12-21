@@ -10,6 +10,7 @@ allowed_hosts:
   - learn.microsoft.com
   - www.microsoft.com
   - cloud.google.com
+  - docs.cloud.google.com # cloud.google.com redirects its documentation here
 
 # At most one request to a host in this many seconds.
 min_seconds_between_requests: 10

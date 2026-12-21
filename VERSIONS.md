@@ -12,6 +12,7 @@ locked yet (needed for NFR-17).
 | Pydantic | 2.14.4 | |
 | PyYAML | 6.0.4 | |
 | Uvicorn | 0.55.0 | |
+| psycopg, with its binary and pool extras | 3.3.10 | PostgreSQL store; pool 3.3.4 when installed |
 | pytest | 9.2.0 | |
 | ruff | 0.17.6 | |
 | mypy | 2.4.1 | |
@@ -41,6 +42,8 @@ locked yet (needed for NFR-17).
 | actions/upload-artifact | v7 | eval results from CI |
 | Terraform (Google Cloud project) | 1.17.3 in CI; 1.9 or later accepted in Cloud Shell | `deploy/gcp/terraform` |
 | Terraform provider hashicorp/google | ~> 8.12 | latest 8.12.0 on 2026-12-21 |
+| Terraform provider hashicorp/random | ~> 3.9 | makes the database password; latest 3.9.1 on 2026-12-21 |
+| Cloud SQL | PostgreSQL 17 | same major version as the test image |
 | anthropic (generated AI starter) | 2.16.0 | pinned in `packages/templates/ai/project` |
 
 ## Models (`config/llm.yaml`)

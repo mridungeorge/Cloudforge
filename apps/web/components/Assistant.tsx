@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   api,
   type Critique,
@@ -8,6 +8,7 @@ import {
   type Extraction,
   type Op,
 } from "@/lib/api";
+import { chatStatus } from "@/lib/chat";
 
 interface Props {
   projectId: string;
@@ -43,6 +44,12 @@ export function Assistant({ projectId, version, onApply, onClose }: Props) {
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
   const [critique, setCritique] = useState<Critique | null>(null);
   const [review, setReview] = useState<DeepReview | null>(null);
+
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    chatStatus().then((s) => setNotice(s.notice), () => {});
+  }, []);
 
   async function go<T>(work: () => Promise<T>, done: (value: T) => void) {
     setBusy(true);
@@ -89,6 +96,11 @@ export function Assistant({ projectId, version, onApply, onClose }: Props) {
         </p>
       )}
       <div className="max-h-96 overflow-y-auto p-3 text-sm" aria-busy={busy}>
+        {notice && (
+          <p id="assistant-notice" className="mb-2 text-xs text-slate-600">
+            {notice}
+          </p>
+        )}
         {tab === "brief" && (
           <>
             <label htmlFor="brief" className="font-semibold">
@@ -96,6 +108,7 @@ export function Assistant({ projectId, version, onApply, onClose }: Props) {
             </label>
             <textarea
               id="brief"
+              aria-describedby={notice ? "assistant-notice" : undefined}
               className="field mt-1 h-28 w-full"
               value={brief}
               maxLength={200000}

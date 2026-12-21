@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from cloudforge.llm.client import LLMClient, LLMError, credentials_available
+from cloudforge.llm.client import LLMClient, LLMError, credentials_available, data_notice
 from cloudforge.llm.compat import CompatClient
 from cloudforge.llm.config import load_config
 
@@ -279,6 +279,24 @@ def test_overload_is_retried_then_the_fallback_answers(nvidia: None) -> None:
     assert turn.used_fallback is True and turn.retries == 0
 
 
+@pytest.mark.parametrize("status", [404, 410])
+def test_a_retired_model_is_answered_by_the_fallback(nvidia: None, status: int) -> None:
+    """NVIDIA withdrew the architect's model in December 2026 and every chat turn failed."""
+    sent: list[dict[str, Any]] = []
+    gone = httpx2.Response(status, json={"title": "Gone", "detail": "end of life"})
+    llm = client(gone, stream(delta(content="ok"), delta(finish="stop")), sent=sent)
+    turn = llm.turn(
+        "architect_turn",
+        system=SYSTEM,
+        tools=TOOLS,
+        messages=[{"role": "user", "content": "x"}],
+        on_text=lambda s: None,
+    )
+    task = llm.config.tasks["architect_turn"]
+    assert [r["model"] for r in sent] == [task.model, task.fallback_model]
+    assert turn.used_fallback is True
+
+
 def test_a_rejected_key_is_an_auth_error(nvidia: None) -> None:
     llm = client(httpx2.Response(401, json={"detail": "Unauthorized"}), sent=[])
     with pytest.raises(LLMError) as error:
@@ -294,3 +312,15 @@ def test_models_are_checked_against_the_catalogue(nvidia: None) -> None:
     client(listing, sent=[]).verify_models()
     with pytest.raises(LLMError, match="not offered"):
         client(httpx2.Response(200, json={"data": []}), sent=[]).verify_models()
+
+
+def test_people_are_told_who_receives_their_text(
+    nvidia: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Threat T-08. NVIDIA's trial terms bar personal data and allow use for improving models."""
+    trial = data_notice()
+    assert "NVIDIA" in trial and "improve" in trial and "personal or confidential" in trial
+    monkeypatch.setenv("NVIDIA_BASE_URL", "https://nim.example.com/v1")
+    assert "NVIDIA" not in data_notice() and "personal or confidential" in data_notice()
+    monkeypatch.setenv("CLOUDFORGE_LLM_PROVIDER", "anthropic")
+    assert "Anthropic" in data_notice()

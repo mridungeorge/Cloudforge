@@ -353,6 +353,8 @@ def test_the_proxy_only_tunnels_to_allowed_hosts() -> None:
 
     allowed = egress_proxy.load_allowed(CATALOG / "research" / "sources.yaml")
     assert egress_proxy.permitted("CONNECT aws.amazon.com:443 HTTP/1.1", allowed)
+    # cloud.google.com redirects its documentation to this host.
+    assert egress_proxy.permitted("CONNECT docs.cloud.google.com:443 HTTP/1.1", allowed)
     assert not egress_proxy.permitted("CONNECT example.com:443 HTTP/1.1", allowed)
     assert not egress_proxy.permitted("CONNECT aws.amazon.com:22 HTTP/1.1", allowed)
     assert not egress_proxy.permitted("GET http://aws.amazon.com/ HTTP/1.1", allowed)

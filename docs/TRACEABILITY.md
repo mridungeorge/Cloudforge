@@ -32,7 +32,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-02 | Recovery | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-03 | API latency, non-AI endpoints | `apps/api/tests/test_nfr.py` | tested |
 | NFR-04 | Engine recompute after an IR edit | `apps/api/tests/test_nfr.py` | tested |
-| NFR-05 | Generation and validation job | `apps/api/tests/test_bill.py`, `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_deployment_review.py`, `apps/api/tests/test_eval_report.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `tasks.py` | tested |
+| NFR-05 | Generation and validation job | `apps/api/tests/test_bill.py`, `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_deployment_review.py`, `apps/api/tests/test_eval_report.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `apps/api/tests/test_store_contract.py`, `tasks.py` | tested |
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
 | NFR-07 | Cost accuracy | `apps/api/tests/test_crosscheck.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_size_map.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
@@ -40,7 +40,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-10 | Security of generated code | `apps/api/tests/test_policies.py`, `apps/api/tests/test_security_gate.py` | tested |
 | NFR-11 | Tenant isolation | `apps/api/tests/test_auth.py` | tested |
 | NFR-12 | Privileged access | `apps/api/tests/test_nfr.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| NFR-13 | Data residency | `apps/api/tests/test_policies.py`, `apps/api/tests/test_regions.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| NFR-13 | Data residency | `apps/api/tests/test_policies.py`, `apps/api/tests/test_regions.py`, `apps/api/tests/test_store_contract.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-14 | Accessibility | `apps/web/e2e/a11y.spec.ts`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-15 | AI quality | `apps/api/tests/test_agent_context.py`, `apps/api/tests/test_assist.py`, `apps/api/tests/test_assist_api.py`, `apps/api/tests/test_eval_runner.py`, `apps/api/tests/test_guard.py`, `apps/api/tests/test_llm_client.py`, `apps/api/tests/test_llm_nvidia.py`, `apps/api/tests/test_llm_retries.py`, `apps/api/tests/test_metrics.py`, `apps/api/tests/test_retrieval.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-16 | Privacy | `apps/api/tests/test_privacy.py`, `apps/api/tests/test_project_data.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |

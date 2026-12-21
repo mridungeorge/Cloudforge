@@ -58,6 +58,18 @@ variable "manage_dns" {
   default     = false
 }
 
+variable "database_tier" {
+  description = "Cloud SQL machine. db-f1-micro is the cheapest; db-g1-small is the next size."
+  type        = string
+  default     = "db-f1-micro"
+}
+
+variable "database_password_version" {
+  description = "Raise by one to give the database a new password."
+  type        = number
+  default     = 1
+}
+
 variable "machine_type" {
   description = "8 GB: one export sandbox may use 4 GB (apps/api/cloudforge/generate/pipeline.py)."
   type        = string

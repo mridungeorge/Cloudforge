@@ -31,7 +31,14 @@ export function parseEvents(buffer: string): { events: ChatEvent[]; rest: string
   return { events, rest };
 }
 
-export async function chatStatus(): Promise<{ available: boolean; reason: string | null }> {
+export interface ChatStatus {
+  available: boolean;
+  reason: string | null;
+  /** Who receives what people type; shown beside every box that sends it. */
+  notice: string | null;
+}
+
+export async function chatStatus(): Promise<ChatStatus> {
   return (await fetch("/api/v1/chat/status", { cache: "no-store" })).json();
 }
 

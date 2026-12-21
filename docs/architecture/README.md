@@ -1,7 +1,7 @@
 # Architecture and deployment review
 
-CloudForge is set up to run on Google Cloud in Sydney for a 90-day trial (the Terraform was first
-applied on 2026-12-21; the app has not been released to the VM yet). Before running it, I described that
+CloudForge has run on Google Cloud in Sydney since 2026-12-21, for a 90-day trial, at
+https://cloudforge.georgemridun.dev. Before running it, I described that
 deployment to CloudForge as a design and let its own engines review it, the same way a user's
 design is reviewed. This folder holds the design, what the engines said, and what changed because
 of it.

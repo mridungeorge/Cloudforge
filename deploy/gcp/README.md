@@ -1,12 +1,13 @@
 # CloudForge on Google Cloud
 
 Everything runs on one Compute Engine VM in Sydney (`australia-southeast1`), deployed only by
-GitHub Actions (`.github/workflows/gcp-deploy.yml`). Accounts and designs are kept in a
-SQLite file on the VM's disk (`/srv/cloudforge/db`), which is snapshotted daily; Cloud SQL is the
-planned next step. The first Terraform apply ran on 2026-12-21; no release has been deployed yet.
+GitHub Actions (`.github/workflows/gcp-deploy.yml`). It has been live at
+https://cloudforge.georgemridun.dev since 2026-12-21. Accounts and designs are kept in Cloud SQL
+for PostgreSQL once its Terraform (`database.tf`) is applied; until then, in a SQLite file on the
+VM's disk (`/srv/cloudforge/db`), which is snapshotted daily.
 
 ```
-browser ──HTTPS──> Caddy ──> web (Next.js) ──/api/*──> API ──> SQLite on the VM disk, model API
+browser ──HTTPS──> Caddy ──> web (Next.js) ──/api/*──> API ──> Cloud SQL (private address), model API
                                                         └──> host Docker: one sandbox per export
                    research worker ──> egress proxy ──> provider documentation pages only
 ```
@@ -28,7 +29,9 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 |---|---|
 | Compute Engine | the VM, a static address, a network of its own with only web and IAP SSH open |
 | Artifact Registry | the images; old versions are deleted after 30 days, the newest 10 of each kept |
-| Secret Manager | `cloudforge-app-env`, stored in Sydney; Terraform creates it, you add its value |
+| Cloud SQL for PostgreSQL | accounts and designs: `db-f1-micro`, private address only, TLS required, daily backups kept 14 days, any minute of the last 7 days |
+| Private services access | the peering that gives Cloud SQL an address the VM can reach |
+| Secret Manager | stored in Sydney: `cloudforge-app-env`, which you fill in, and `cloudforge-database`, which Terraform fills with a password it never keeps |
 | IAM and workload identity federation | three service accounts; GitHub signs in from `main` only |
 | Cloud Logging and Monitoring | container logs kept 365 days, the Ops Agent's VM metrics, an uptime check on `/api/health` |
 | Disk snapshots | a daily snapshot of the VM disk, kept 30 days in Sydney |
@@ -58,8 +61,10 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
    ```
    NVIDIA_API_KEY=...
    CLOUDFORGE_LLM_PROVIDER=nvidia
+   CLOUDFORGE_INVITED=you@example.com,tester@example.com
    ```
 
+   The site is invite-only: nobody can create an account until `CLOUDFORGE_INVITED` lists them.
    Add any other setting from `docs/CONFIG.md` the same way (`CLOUDFORGE_OPERATORS`,
    `CLOUDFORGE_REVIEWERS`, `OPS_ALERT_WEBHOOK_URL`, ...). The research worker receives only the
    model lines. Password reset mail needs the `CLOUDFORGE_SMTP_*` settings. Email addresses are not
@@ -80,18 +85,32 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 - **Automatic:** every push to `main` whose CI passes builds the four images, tagged with the
   commit SHA, and releases them.
 - **Infrastructure changes:** a push to `main` that changes `deploy/gcp/terraform` or
-  `vm-startup.sh` runs `terraform plan` and `apply` from GitHub. CI checks the Terraform's format
+  `vm-startup.sh` runs `terraform plan` from GitHub, then waits. Read the `plan` job's log, then
+  approve `apply`, which plans again and applies. When one push changes both, approve the
+  infrastructure first and the release after it. An apply that adds a role to GitHub's own
+  Terraform account can fail while the role takes effect; run it again. CI checks the Terraform's format
   and validity on every push.
 - **Back to an earlier release:** Actions > Deploy to Google Cloud > Run workflow, with the full
   SHA of a commit that was deployed before (its images are still in the registry).
 - **Failed release:** `release.sh` checks that the web app reaches the API; if not, it starts the
   previous release again and the workflow fails.
 - **Settings change:** add a new secret version, then re-run the last deploy.
-- **Get data back:** make a disk from the newest snapshot (`cloudforge-daily-snapshot`), attach it
+- **First release after Cloud SQL exists:** `release.sh` stops the API, copies the SQLite file into
+  the empty database and starts the API on it. The file is kept, unused. If that release fails and
+  people save work on the old one, the next release stops and says the file changed after it was
+  copied: a person has to decide which data to keep. Releases from before Cloud SQL cannot be put
+  back once it is in use; `release.sh` refuses them.
+- **Get data back (Cloud SQL):** `gcloud sql instances clone cloudforge cloudforge-restored
+  --point-in-time <UTC time>` makes a second instance as it was at that time, billed until it is
+  deleted. Check it, then point `cloudforge-database` at it. This has not been rehearsed.
+- **New database password:** raise `database_password_version` in `variables.tf` by one, apply,
+  then release. Chat and sign-in fail between the two.
+- **Get data back (VM disk, before Cloud SQL):** make a disk from the newest snapshot (`cloudforge-daily-snapshot`), attach it
   to the VM, stop the API container and copy `/srv/cloudforge/db/cloudforge.db` back. Up to a day
   of changes is lost. This has not been rehearsed.
 - **Stop paying:** this deletes every account and design. Turn `GCP_DEPLOY_ENABLED` off, set
-  `deletion_protection = false` in `vm.tf` and apply it, then in Cloud Shell run
+  `deletion_protection = false` in `vm.tf`, and both deletion settings in `database.tf`, and apply
+  it, then in Cloud Shell run
   `terraform destroy` in `deploy/gcp/terraform`. Snapshots are kept until they expire or are deleted.
 
 ## Security notes
@@ -100,8 +119,14 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
   the API process controls the VM. The sandboxes themselves have no network, a read-only root,
   dropped capabilities and memory, CPU and process limits (`generate/pipeline.py`).
 - No keys are stored in GitHub: Actions signs in with OpenID Connect, trusted for this
-  repository's `main` branch only. The VM reads its one secret with its own service account.
+  repository's `main` branch only. The VM reads its two secrets with its own service account.
 - GitHub's Terraform account can change almost anything in the project, including IAM. That is
   why it runs only on `main` and only after approval in the `production` environment.
-- The NVIDIA hosted API is licensed for trials. For production, set `NVIDIA_BASE_URL` to a
+- The database has no public address, refuses unencrypted connections, and the API checks its
+  certificate. The API's database user owns the tables, so the rules that make versions and the
+  audit log unchangeable stop mistakes, not someone who has taken over the API.
+- NVIDIA's API Trial Terms (19 September 2025) allow "internal testing and evaluation purposes,
+  not in production" (1.4), bar personal and confidential data (2.6, 4.3) and let NVIDIA use
+  content to improve its products, including AI models (3.3). The app shows a notice beside every
+  box that sends text. Before opening the site to the public, set `NVIDIA_BASE_URL` to a
   licensed endpoint or use `ANTHROPIC_API_KEY`.

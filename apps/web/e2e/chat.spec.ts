@@ -16,6 +16,10 @@ test("a chat turn changes the canvas and can be rejected", async ({ page }) => {
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
 
+  // People are told who receives their text before they send any.
+  await expect(page.getByLabel("Message the architect")).toHaveAccessibleDescription(
+    /sent to .* AI service.*Do not enter personal or confidential information/,
+  );
   await page.getByLabel("Message the architect").fill("a docs site");
   await page.getByRole("button", { name: "Send" }).click();
 

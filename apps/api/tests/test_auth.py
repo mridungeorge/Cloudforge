@@ -122,6 +122,25 @@ def test_bad_sign_ups_are_refused(body: dict[str, str], status: int) -> None:
     assert TestClient(app).post("/v1/auth/signup", json=body).status_code == status
 
 
+def test_only_invited_people_can_sign_up_when_the_site_is_invite_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    person("early@example.com")
+    monkeypatch.setenv("CLOUDFORGE_INVITE_ONLY", "1")
+
+    def sign_up(email: str) -> int:
+        body = {"email": email, "password": PASSWORD}
+        return TestClient(app).post("/v1/auth/signup", json=body).status_code
+
+    assert sign_up("ada@example.com") == 403  # no list yet: nobody, not everybody
+    monkeypatch.setenv("CLOUDFORGE_INVITED", "Ada@example.com, bo@example.com")
+    assert sign_up("ada@example.com") == 201 and sign_up("bo@example.com") == 201
+    # A stranger cannot tell which addresses have accounts.
+    assert sign_up("early@example.com") == sign_up("stranger@example.com") == 403
+    login = {"email": "early@example.com", "password": PASSWORD}
+    assert TestClient(app).post("/v1/auth/login", json=login).status_code == 200
+
+
 def test_wrong_password_and_unknown_account_look_the_same() -> None:
     person("a@example.com")
     client = TestClient(app)

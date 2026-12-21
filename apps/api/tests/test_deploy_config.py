@@ -92,3 +92,47 @@ def test_the_release_names_the_account_it_connects_as() -> None:
     deploy = yaml.safe_load(path.read_text("utf-8"))["jobs"]["deploy"]
     auth = next(s for s in deploy["steps"] if "/auth@" in s.get("uses", ""))
     assert deploy["env"].get("CLOUDSDK_CORE_ACCOUNT") == auth["with"]["service_account"]
+
+
+def test_the_database_is_private_encrypted_backed_up_and_hard_to_delete() -> None:
+    database = (ROOT / "deploy" / "gcp" / "terraform" / "database.tf").read_text("utf-8")
+    for setting in (
+        r"ipv4_enabled\s*=\s*false",
+        r'ssl_mode\s*=\s*"ENCRYPTED_ONLY"',
+        r"point_in_time_recovery_enabled\s*=\s*true",
+        r"  deletion_protection\s*=\s*true",
+        r"deletion_protection_enabled\s*=\s*true",
+    ):
+        assert re.search(setting, database), setting
+    assert "sslmode=verify-ca" in database
+
+
+def test_the_database_password_is_never_in_terraform_state() -> None:
+    database = (ROOT / "deploy" / "gcp" / "terraform" / "database.tf").read_text("utf-8")
+    assert 'ephemeral "random_password"' in database
+    assert not re.search(r"^\s+(password|secret_data)\s*=", database, flags=re.MULTILINE)
+
+
+def test_a_release_uses_the_database_file_the_api_mounts() -> None:
+    gcp = ROOT / "deploy" / "gcp"
+    api = yaml.safe_load((gcp / "compose.yaml").read_text("utf-8"))["services"]["api"]
+    release = (gcp / "release.sh").read_text("utf-8")
+    assert "/etc/cloudforge/db.env" in api["env_file"]
+    assert f"python -m cloudforge.postgres {api['environment']['CLOUDFORGE_DB']}" in release
+    mounts = dict(reversed(v.split(":")[:2]) for v in api["volumes"])
+    database = (gcp / "terraform" / "database.tf").read_text("utf-8")
+    found = re.search(r"sslrootcert=([^\"&]+)/ca\.pem", database)
+    assert found and f"{mounts[found[1]]}/ca.pem" in release
+
+
+def test_an_infrastructure_change_is_shown_before_it_is_approved() -> None:
+    path = ROOT / ".github" / "workflows" / "gcp-terraform.yml"
+    jobs = yaml.safe_load(path.read_text("utf-8"))["jobs"]
+    assert "environment" not in jobs["plan"]
+    assert not any("terraform apply" in s.get("run", "") for s in jobs["plan"]["steps"])
+    assert jobs["apply"]["environment"] == "production" and "plan" in jobs["apply"]["needs"]
+
+
+def test_the_public_site_is_invite_only() -> None:
+    compose = yaml.safe_load((ROOT / "deploy" / "gcp" / "compose.yaml").read_text("utf-8"))
+    assert compose["services"]["api"]["environment"]["CLOUDFORGE_INVITE_ONLY"] == "1"
