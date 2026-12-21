@@ -100,7 +100,12 @@ export function ChatPanel({
           </p>
         ))}
         {reply !== null && <p className="whitespace-pre-wrap p-2">{reply || "Thinking…"}</p>}
-        {activity && <p className="text-xs text-slate-500">Running {activity}…</p>}
+        {activity && (
+          // Keyed by the step, so each real tool call the stream reports fades in as it starts.
+          <p key={activity} className="fade-in text-xs text-slate-500" data-testid="chat-activity">
+            Running {activity}…
+          </p>
+        )}
         {turn && turn.changes.length > 0 && (
           <div className="rounded border p-2" data-testid="turn-changes">
             <h3 className="font-semibold">Changed in this reply</h3>

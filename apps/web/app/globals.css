@@ -268,7 +268,20 @@ body {
     display: none;
   }
 }
+/* New information fades in once, so the eye finds it: a cost change, the agent's current step.
+   It never loops. */
+.fade-in {
+  animation: fade-in 250ms var(--lp-ease) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
   .btn,
   .btn-primary,
   .link {

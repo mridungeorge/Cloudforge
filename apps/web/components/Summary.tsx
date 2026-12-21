@@ -1,9 +1,11 @@
 "use client";
 
 // Cost, availability and findings for the design on screen. Every figure comes from the engines.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CLOUD_NAMES, type Cloud, type Op } from "@/lib/api";
 import type { CloudForgeIR } from "@/lib/ir";
+import { costChange } from "@/lib/motion";
+import { TweenedAmount } from "./TweenedAmount";
 
 export interface Line {
   node_id: string;
@@ -99,6 +101,9 @@ export function Summary({
   const [result, setResult] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<"cost" | "findings" | null>(null);
+  // The last total for this cloud and currency, so the next one can show what an edit changed.
+  const last = useRef<{ key: string; total: string } | null>(null);
+  const [before, setBefore] = useState<{ total: string; change: string | null } | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -115,7 +120,23 @@ export function Summary({
         return (await response.json()) as Evaluation;
       })
       .then(
-        (body) => current && (setResult(body), setError("")),
+        (body) => {
+          if (!current) return;
+          // Set the previous total with the new result, so the tween starts from it.
+          if (body.cost) {
+            const key = `${cloud} ${body.cost.currency}`;
+            const total = body.cost.totals.on_demand;
+            const previous = last.current?.key === key ? last.current.total : null;
+            if (previous !== total) {
+              setBefore(
+                previous === null ? null : { total: previous, change: costChange(previous, total) },
+              );
+            }
+            last.current = { key, total };
+          }
+          setResult(body);
+          setError("");
+        },
         (e: Error) => current && (setResult(null), setError(e.message)),
       );
     return () => {
@@ -142,12 +163,24 @@ export function Summary({
       <div className="flex flex-wrap items-center gap-4 px-3 py-1">
         <span className="text-slate-500">{CLOUD_NAMES[cloud]}</span>
         <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
-          {cost
-            ? `${cost.currency} ${cost.totals.on_demand} a month${cost.complete ? "" : " (incomplete)"}`
-            : cloud === "gcp"
+          {cost ? (
+            <>
+              {cost.currency} <TweenedAmount value={cost.totals.on_demand} from={before?.total ?? null} />{" "}
+              a month{cost.complete ? "" : " (incomplete)"}
+            </>
+          ) : cloud === "gcp"
               ? "No prices yet: Google Cloud needs a Cloud Billing API key"
               : "No prices for this region"}
         </button>
+        {cost && before?.change && (
+          <span
+            key={`${before.total} ${cost.totals.on_demand}`}
+            className="fade-in text-slate-600"
+            data-testid="cost-change"
+          >
+            {before.change.slice(0, 1)} {cost.currency} {before.change.slice(1)} with your last change
+          </span>
+        )}
         {cost?.fx && <Rate fx={cost.fx} />}
         {cost && (
           <span
@@ -175,7 +208,7 @@ export function Summary({
         </button>
       </div>
       {open === "cost" && cost && (
-        <div className="max-h-56 overflow-y-auto border-t px-3 py-2">
+        <div className="fade-in max-h-56 overflow-y-auto border-t px-3 py-2" data-testid="cost-panel">
           <p className="text-xs text-slate-500">
             {cost.label}. One year commitment {cost.currency} {cost.totals.reserved_1y}, three years{" "}
             {cost.currency} {cost.totals.reserved_3y}.
@@ -201,7 +234,7 @@ export function Summary({
         </div>
       )}
       {open === "findings" && (
-        <ul className="max-h-56 overflow-y-auto border-t px-3 py-2">
+        <ul className="fade-in max-h-56 overflow-y-auto border-t px-3 py-2" data-testid="findings-panel">
           {review.findings.map((f, i) => (
             <li key={i} className="flex items-start gap-2 border-t py-1">
               <span className="w-16 shrink-0 text-xs first-letter:uppercase">{f.severity}</span>
