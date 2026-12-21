@@ -19,7 +19,11 @@ export default defineConfig({
       command: `"${python}" apps/web/e2e/api_server.py ${apiPort}`,
       cwd: root,
       url: `http://127.0.0.1:${apiPort}/health`,
-      env: { CLOUDFORGE_DB: path.join(tmpdir(), `cloudforge-e2e-${Date.now()}.db`) },
+      env: {
+        CLOUDFORGE_DB: path.join(tmpdir(), `cloudforge-e2e-${Date.now()}.db`),
+        // Reset links go to the API log, so the sign-in page offers "Forgot your password?".
+        CLOUDFORGE_MAIL: "log",
+      },
       reuseExistingServer: false,
     },
     {
