@@ -137,7 +137,7 @@ def test_retries_taken_by_the_sdk_are_counted() -> None:
         ),
     )
     request = {"model": "claude-haiku-5-5", "max_tokens": 10, "messages": MESSAGES}
-    _, turn = LLMClient(load_config(), sdk)._create(request)
+    _, turn = LLMClient(load_config(), sdk)._create_with(request)
     assert turn.retries == 1 and answers == []  # one overloaded attempt, then the answer
 
 

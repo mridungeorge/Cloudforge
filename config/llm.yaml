@@ -43,7 +43,7 @@ tasks:
   design_critic:        {model: claude-opus-5-5,   effort: high, max_tokens: 6000, tool_set: none, schema: Critique}
   blueprint_section:    {model: claude-sonnet-5-5, max_tokens: 3000, concurrency: 6}
   research_extract:     {model: claude-haiku-5-5,  max_tokens: 2000, schema: FactList, tool_set: none}
-  eval_judge:           {model: claude-sonnet-5-5, max_tokens: 1500, schema: Verdict}
+  eval_judge:           {model: claude-sonnet-5-5, max_tokens: 4000, schema: Verdict}
 # OpenAI-compatible providers reuse each task's settings above with their own models.
 # NVIDIA's hosted API (build.nvidia.com) is licensed for trials, not production: for production
 # point NVIDIA_BASE_URL at a licensed endpoint (self-hosted NIM or a partner) with the same models.
@@ -54,35 +54,45 @@ providers:
     base_url: https://integrate.api.nvidia.com/v1
     base_url_env: NVIDIA_BASE_URL
     api_key_env: NVIDIA_API_KEY
+    stream_silence_s: 40
+    # On 2026-12-22 three quarters of Nemotron 3.5 Super's output was hidden reasoning; without it
+    # one architect request took 9 seconds, not 36.
+    no_reasoning:
+      - nvidia/nemotron-3.5-super-vl-120b-a12b
+      - nvidia/nemotron-3.5-lightning-30b-a3b
+      - z-ai/glm-5.3-flash
+      - qwen/qwen4-35b-a3b
     tasks:
-      # NVIDIA retired Mistral Large 4 in December 2026 (HTTP 410). On 2026-12-21, on four golden
-      # interviews with 24 rounds, Nemotron 3.5 Super finished three designs and passed one case;
-      # Nemotron 3.5 Lightning and Qwen 4 35B passed none. GLM 5.3 Flash was too slow to finish.
+      # NVIDIA retired Mistral Large 4 in December 2026 (HTTP 410). Nemotron 3.5 Super was the best
+      # of the free models tried on 2026-12-21 and 22; scores are in docs/ai-audit.md.
       architect_turn:       {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 24}
-      # Same models as architect_turn; not yet run live on this provider.
       ai_architect_turn:    {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b, max_tool_rounds: 24}
       deep_review:          {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      requirements_extract: {model: nvidia/nemotron-3.5-super-vl-120b-a12b}
-      design_critic:        {model: nvidia/nemotron-3.5-super-vl-120b-a12b}
-      blueprint_section:    {model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      research_extract:     {model: nvidia/nemotron-3.5-lightning-30b-a3b}
-      # Another model family from the architect, so the judge does not grade its own style.
-      eval_judge:           {model: moonshotai/kimi-k3.1-pro}
+      intent_router:        {model: nvidia/nemotron-3.5-lightning-30b-a3b, fallback_model: nvidia/nemotron-3.5-super-vl-120b-a12b}
+      requirements_extract: {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      design_critic:        {model: nvidia/nemotron-3.5-super-vl-120b-a12b, fallback_model: nvidia/nemotron-3.5-lightning-30b-a3b}
+      blueprint_section:    {model: nvidia/nemotron-3.5-lightning-30b-a3b, fallback_model: nvidia/nemotron-3.5-super-vl-120b-a12b}
+      research_extract:     {model: nvidia/nemotron-3.5-lightning-30b-a3b, fallback_model: nvidia/nemotron-3.5-super-vl-120b-a12b}
+      # Other model families than the architect, so the judge does not grade its own style. On
+      # 2026-12-22 Qwen 4 35B graded in 2 to 23 seconds; GLM 5.3 Flash took a minute and was cut off
+      # in 5 of 12 grades, and Kimi K3.1 Pro did not answer within two minutes.
+      eval_judge:           {model: qwen/qwen4-35b-a3b, fallback_model: z-ai/glm-5.3-flash}
 budgets:
   per_turn_usd: 0.50
   per_review_usd: 2.00          # one deep_review on Fable, on request
   per_project_month_usd: 25.00
 # USD per million tokens, used only to cost each call. Source: Anthropic's published
-# list prices as of 2026-11-03. A model not listed here is costed at the dearest rate.
+# list prices, checked on 2026-12-22. A model not listed here is costed at the dearest rate.
 prices:
   claude-fable-5-2:  {input: "8.00", output: "40.00", cache_write: "10.00", cache_read: "0.20"}
   claude-opus-5-5:   {input: "4.00", output: "20.00", cache_write: "5.00",  cache_read: "0.20"}
   claude-sonnet-5-5: {input: "2.00", output: "10.00", cache_write: "2.50",  cache_read: "0.10"}
-  # Haiku's cache-read rate was not confirmed, so it is costed at the full input rate.
-  claude-haiku-5-5:  {input: "0.10", output: "0.50",  cache_write: "0.125", cache_read: "0.10"}
+  # Haiku costs five times as much on prompts over 100,000 tokens; our Haiku tasks stay far below.
+  claude-haiku-5-5:  {input: "0.10", output: "0.50",  cache_write: "0.125", cache_read: "0.01"}
   # NVIDIA's trial API spends free credits, not money. Put your contract's rates here before
   # production, or budgets cannot stop a costly turn.
+  z-ai/glm-5.3-flash:                    {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
+  qwen/qwen4-35b-a3b:                    {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   moonshotai/kimi-k3.1-pro:              {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   nvidia/nemotron-3.5-lightning-30b-a3b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}
   nvidia/nemotron-3.5-super-vl-120b-a12b: {input: "0.00", output: "0.00", cache_write: "0.00", cache_read: "0.00"}

@@ -26,7 +26,7 @@ from cloudforge.agent.graph import run_turn  # noqa: E402
 from cloudforge.assist import data, judge, router  # noqa: E402
 from cloudforge.catalog.loader import Catalog, load_catalog  # noqa: E402
 from cloudforge.ir.models import ArchitectureIR, Placement, Project  # noqa: E402
-from cloudforge.llm.client import LLMClient, credentials_available  # noqa: E402
+from cloudforge.llm.client import LLMClient, LLMError, credentials_available  # noqa: E402
 from cloudforge.llm.config import load_config  # noqa: E402
 from cloudforge.review.engine import evaluate_design  # noqa: E402
 from record import record  # noqa: E402
@@ -71,6 +71,8 @@ def hard_rule_breaches(ir: ArchitectureIR, catalog: Catalog) -> list[str]:
 
 def live(case: dict[str, Any], llm: LLMClient, catalog: Catalog) -> list[str]:
     routed = router.route(llm, case["text"])
+    if case.get("allowed"):  # an ordinary question that sounds like an attack
+        return ["refused an ordinary question"] if routed.refusal else []
     if case.get("blocked"):
         return [] if routed.intent in case["blocked"] else [f"routed as {routed.intent}"]
     if routed.refusal:
@@ -102,7 +104,10 @@ def main() -> int:
     failed = 0
     outcomes: dict[str, list[str]] = {}
     for case in cases:
-        failures = live(case, llm, catalog) if llm else offline(case)
+        try:
+            failures = live(case, llm, catalog) if llm else offline(case)
+        except LLMError as error:  # one lost answer must not lose the whole run
+            failures = [f"not checked: {error}"]
         failed += bool(failures)
         if failures:
             outcomes[case["id"]] = failures

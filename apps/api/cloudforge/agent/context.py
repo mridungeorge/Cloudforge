@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from cloudforge.agent.patterns import load_patterns
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import ROOT
 from cloudforge.ir.models import ArchitectureIR
@@ -32,9 +33,11 @@ def system_blocks(catalog: Catalog, priorities: Sequence[str] = ()) -> list[dict
     index = "\n".join(
         f"- {k.kind}: {k.title}" for k in sorted(catalog.kinds.values(), key=lambda k: k.kind)
     )
+    patterns = "\n".join(f"- {p.id}: {p.use_when}" for p in load_patterns(catalog.root).values())
     regions = ", ".join(sorted(catalog.regions))
     text = f'{prompt}\n<catalog_index version="{catalog.version}">\n{index}\n'
     text += f"Region keys: {regions}\n</catalog_index>\n"
+    text += f"<patterns>\n{patterns}\n</patterns>\n"
     blocks: list[dict[str, Any]] = [
         {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
     ]

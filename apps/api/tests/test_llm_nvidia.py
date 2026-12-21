@@ -245,7 +245,7 @@ def test_bad_tool_arguments_reach_the_tool_as_an_error(nvidia: None) -> None:
         {"id": "c", "type": "function", "function": {"name": "add_node", "arguments": "{oops"}}
     ]
     llm = client(completion(None, calls, finish="tool_calls"), sent=[])
-    _, turn = llm._create({"model": "m", "max_tokens": 5, "messages": [
+    _, turn = llm._create_with({"model": "m", "max_tokens": 5, "messages": [
         {"role": "user", "content": "x"}]})  # fmt: skip
     assert turn.content[0].input == {"__invalid_arguments__": "{oops"}
 
@@ -324,3 +324,129 @@ def test_people_are_told_who_receives_their_text(
     assert "NVIDIA" not in data_notice() and "personal or confidential" in data_notice()
     monkeypatch.setenv("CLOUDFORGE_LLM_PROVIDER", "anthropic")
     assert "Anthropic" in data_notice()
+
+
+class _Stalls(httpx2.SyncByteStream):
+    """A reply that starts and then goes quiet."""
+
+    def __init__(self, *lines: bytes) -> None:
+        self.lines = lines
+
+    def __iter__(self) -> Any:
+        yield from self.lines
+        raise httpx2.ReadTimeout("quiet")
+
+
+def _ask(llm: LLMClient, said: list[str]) -> Any:
+    return llm.turn(
+        "architect_turn",
+        system=SYSTEM,
+        tools=[],
+        messages=[{"role": "user", "content": "hi"}],
+        on_text=said.append,
+    )
+
+
+def test_a_reply_that_stalls_before_any_text_is_answered_by_the_fallback(nvidia: None) -> None:
+    sent: list[dict[str, Any]] = []
+    good = b'data: {"choices":[{"delta":{"content":"Hello"},"finish_reason":"stop"}]}\n\n'
+    llm = client(
+        httpx2.Response(200, stream=_Stalls()),
+        httpx2.Response(200, content=good + b"data: [DONE]\n\n"),
+        sent=sent,
+    )
+    said: list[str] = []
+    assert _ask(llm, said).used_fallback and said == ["Hello"]
+    assert sent[0]["model"] != sent[1]["model"]
+
+
+def test_a_reply_that_stalls_half_way_is_a_clear_failure(nvidia: None) -> None:
+    half = b'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\n'
+    llm = client(httpx2.Response(200, stream=_Stalls(half)), sent=[])
+    with pytest.raises(LLMError) as error:
+        _ask(llm, [])
+    assert error.value.code == "unavailable"
+
+
+def test_a_silent_model_is_not_asked_again_before_the_fallback(nvidia: None) -> None:
+    sent: list[dict[str, Any]] = []
+
+    def silent(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("quiet", request=request)
+
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    llm = client(silent, httpx2.Response(200, content=good), sent=sent)
+    assert _ask(llm, []).used_fallback and len(sent) == 2
+
+
+def test_hidden_reasoning_is_off_where_the_config_says_so(nvidia: None) -> None:
+    sent: list[dict[str, Any]] = []
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    _ask(client(httpx2.Response(200, content=good), sent=sent), [])
+    assert sent[0]["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_a_model_out_of_service_is_answered_by_the_fallback(nvidia: None) -> None:
+    """NVIDIA answers 400 while a hosted model is down (seen 2026-12-22)."""
+    down = {"status": 400, "detail": "Function id 'x': DEGRADED function cannot be invoked"}
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    llm = client(httpx2.Response(400, json=down), httpx2.Response(200, content=good), sent=[])
+    assert _ask(llm, []).used_fallback
+
+
+def test_a_failed_model_is_rested_so_the_next_step_does_not_wait_for_it(
+    nvidia: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 1000.0
+    monkeypatch.setattr("cloudforge.llm.client.time.monotonic", lambda: now)
+    sent: list[dict[str, Any]] = []
+
+    def silent(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("quiet", request=request)
+
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    ok = [httpx2.Response(200, content=good) for _ in range(3)]
+    llm = client(silent, *ok, sent=sent)
+    first, second = _ask(llm, []), _ask(llm, [])
+    assert first.used_fallback and second.used_fallback and len(sent) == 3
+    now += 61
+    assert not _ask(llm, []).used_fallback
+    assert sent[3]["model"] == sent[0]["model"] != sent[1]["model"]
+
+
+def test_tasks_without_tools_also_have_a_backup_model(nvidia: None) -> None:
+    """NVIDIA throttled the main model for minutes at a time on 2026-12-22."""
+    busy = [httpx2.Response(429, json={"title": "Too Many Requests"}) for _ in range(5)]
+    answer = {"message": {"content": '{"intent": "research"}'}, "finish_reason": "stop"}
+    ok = [httpx2.Response(200, json={"model": "m", "choices": [answer]}) for _ in range(2)]
+    sent: list[dict[str, Any]] = []
+    llm = client(*busy, *ok, sent=sent)
+    ask = [{"role": "user", "content": "x"}]
+    schema = {"type": "object"}
+    for _ in range(2):
+        found, turn = llm.structured("design_critic", system=[], messages=ask, schema=schema)
+        assert found == {"intent": "research"} and turn.used_fallback
+    models = [s["model"] for s in sent]
+    assert len(set(models[:-2])) == 1 and models[-1] == models[-2] != models[0]
+
+
+def test_an_error_inside_the_stream_is_answered_by_the_fallback(nvidia: None) -> None:
+    """NVIDIA answers 200, then sends 503 as the first event (seen 2026-12-22)."""
+    busy = b'data: {"error":{"message":"Service temporarily unavailable","code":503}}\n\n'
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    llm = client(httpx2.Response(200, content=busy), httpx2.Response(200, content=good), sent=[])
+    assert _ask(llm, []).used_fallback
+
+
+def test_a_busy_model_is_asked_again_sooner_than_a_silent_one(
+    nvidia: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 1000.0
+    monkeypatch.setattr("cloudforge.llm.client.time.monotonic", lambda: now)
+    busy = [httpx2.Response(429, json={}) for _ in range(5)]
+    good = b'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+    ok = [httpx2.Response(200, content=good) for _ in range(3)]
+    llm = client(*busy, *ok, sent=[])
+    assert _ask(llm, []).used_fallback and _ask(llm, []).used_fallback
+    now += 16
+    assert not _ask(llm, []).used_fallback

@@ -48,7 +48,7 @@ locked yet (needed for NFR-17).
 
 ## Models (`config/llm.yaml`)
 
-`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. Prompts: `architect_turn.v1`, `ai_architect_turn.v1`, `intent_router.v2`.
+`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. Prompts: `architect_turn.v2`, `ai_architect_turn.v2`, `intent_router.v3`.
 Not yet confirmed against the Models API: no credentials here.
 
 ## Sandbox image (`sandbox/Dockerfile`)

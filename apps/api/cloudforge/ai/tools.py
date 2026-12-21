@@ -35,8 +35,11 @@ REQUIREMENT_KEYS = (
     "corpus_refresh (static|monthly|weekly|daily|hourly|live), latency_first_token_ms_p95, "
     "latency_total_ms_p95, quality_metric, quality_target (0 to 1), availability_target_pct, "
     "data_classification (public|internal|confidential|restricted), personal_data (true|false), "
-    "untrusted_input (true|false), data_residency, compliance (JSON list of ids), "
-    "budget_monthly_usd, team_ai_maturity (solo|small_team|platform_team), priorities (JSON list)"
+    "untrusted_input (true|false), data_residency, compliance (JSON list of "
+    "privacy_act_au|essential_eight|ism|iso_27001|soc_2|pci_dss), "
+    "budget_monthly_usd (null when no budget is fixed), "
+    "team_ai_maturity (solo|small_team|platform_team), priorities (JSON list of "
+    "quality_first|safety_first|privacy_first|cost_first|latency_first|simplicity_first)"
 )
 CARRIES = ["request", "context", "tool_call", "documents", "audio", "fallback", "evaluates"]
 _LENS = {"type": "string", "enum": list(LENSES)}
@@ -131,11 +134,13 @@ def ai_tool_definitions() -> list[dict[str, Any]]:
         ),
         _tool(
             "ir_apply_pattern",
-            "Add a whole reference pattern in one step. Use it when catalog_search shows a "
-            "pattern that fits the use case, then adjust nodes afterwards. Returns the ids added.",
+            "Add a whole reference pattern in one step. Use it when a listed "
+            "pattern fits the use case, then adjust nodes afterwards. Returns the ids added.",
             _object(
-                pattern_id=_text("A pattern id from catalog_search."),
-                params=_pairs("Overrides as node_id.prop using the pattern's own node ids."),
+                pattern_id=_text("A pattern id from the list in <patterns>."),
+                params=_pairs(
+                    "Usually empty. Overrides as node_id.prop using the pattern's own node ids."
+                ),
             ),
         ),
         _tool(
@@ -194,10 +199,13 @@ class AiWorkspace(ToolRunner):
     """The AI design as the agent sees it during one turn, with the operations it has made."""
 
     schemas = _SCHEMAS
+    requirement_keys = REQUIREMENT_KEYS
+    ir: AiIR
 
     def __init__(self, ir: AiIR, catalog: AiCatalog) -> None:
         super().__init__()
         self.ir = ir
+        self.began_with = {n.id for n in ir.nodes}
         self.catalog = catalog
         self.ops: list[AiOp] = []
 
@@ -222,6 +230,7 @@ class AiWorkspace(ToolRunner):
 
     def _ir_set_requirements(self, given: dict[str, Any]) -> dict[str, Any]:
         patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._check_requirements(patch)
         self._op(op="set_requirements", patch=patch)
         return {"requirements": self.ir.requirements.model_dump(mode="json", exclude_none=True)}
 
@@ -277,6 +286,7 @@ class AiWorkspace(ToolRunner):
 
     def _ir_apply_pattern(self, given: dict[str, Any]) -> dict[str, Any]:
         params = {p["key"]: _value(p["value"]) for p in given["params"]}
+        self._check_empty()
         before = {n.id for n in self.ir.nodes}
         self._apply(ai_pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
         return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
@@ -371,6 +381,20 @@ class AiWorkspace(ToolRunner):
 
     # -- catalog
 
+    def _card(self, e: Any) -> dict[str, Any]:
+        """What the model needs to know to place, set and connect one kind."""
+        return {
+            "kind": e.kind,
+            "title": e.title,
+            "summary": e.summary,
+            "connects_to": e.connects_to,
+            "accepts_user": e.accepts_user,
+            "props": {
+                k: s.model_dump(exclude_none=True, exclude={"type"}) for k, s in e.props.items()
+            },
+            "usage": list(e.usage),
+        }
+
     def _catalog_search(self, given: dict[str, Any]) -> dict[str, Any]:
         words = [w for w in re.findall(r"[a-z0-9]+", given["query"].lower()) if len(w) > 2]
 
@@ -392,21 +416,7 @@ class AiWorkspace(ToolRunner):
         ]
         patterns = sorted((p for p in patterns if p[0]), key=lambda item: (-item[0], item[1].id))
         result: dict[str, Any] = {
-            "kinds": [
-                {
-                    "kind": e.kind,
-                    "title": e.title,
-                    "summary": e.summary,
-                    "connects_to": e.connects_to,
-                    "accepts_user": e.accepts_user,
-                    "props": {
-                        k: s.model_dump(exclude_none=True, exclude={"type"})
-                        for k, s in e.props.items()
-                    },
-                    "usage": list(e.usage),
-                }
-                for _, e in kinds[:6]
-            ],
+            "kinds": [self._card(e) for _, e in kinds[:6]],
             "patterns": [
                 {
                     "id": p.id,

@@ -3,6 +3,8 @@
 from decimal import Decimal
 from typing import Any
 
+import anthropic
+import httpx2 as httpx
 from cloudforge.agent.graph import run_turn
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR, Placement, Project
@@ -137,3 +139,90 @@ def test_refusal_changes_nothing(catalog: Catalog) -> None:
     result, _ = turn(catalog, fake)
     assert result.stopped == "refusal" and result.ops == [] and result.ir == blank()
     assert result.cost_usd > 0
+
+
+def test_the_model_is_told_to_finish_before_the_round_limit(catalog: Catalog) -> None:
+    rounds = load_config().tasks["architect_turn"].max_tool_rounds
+    search = [reply(tool_use("catalog_search", {"query": "queue"})) for _ in range(rounds - 2)]
+    fake = FakeAnthropic(*search, reply(text("Here is where it stands.")))
+    result, _ = turn(catalog, fake)
+    assert result.stopped is None
+    last = fake.requests[-1]["messages"][-1]["content"]
+    assert last[0]["type"] == "tool_result" and "2 tool rounds" in last[-1]["text"]
+    assert len(fake.requests[-2]["messages"][-1]["content"]) == 1  # not a round earlier
+
+
+UNMET = {"patch": [{"key": "availability_target_pct", "value": "99.999"}]}
+
+
+def test_a_missed_target_is_stated_even_when_the_model_leaves_it_out(catalog: Catalog) -> None:
+    fake = FakeAnthropic(
+        reply(tool_use("ir_set_requirements", UNMET), tool_use("ir_apply_pattern", APPLY, "t2")),
+        reply(text("The design is ready.")),
+    )
+    result, events = turn(catalog, fake)
+    assert result.text.startswith("The design is ready.")
+    assert "target of 99.999%" in result.text and "not met" in result.text
+    assert shown(events) == result.text
+
+
+def test_a_reply_that_admits_the_missed_target_is_left_alone(catalog: Catalog) -> None:
+    said = "The design does not meet the availability target."
+    fake = FakeAnthropic(
+        reply(tool_use("ir_set_requirements", UNMET), tool_use("ir_apply_pattern", APPLY, "t2")),
+        reply(text(said)),
+    )
+    assert turn(catalog, fake)[0].text == said
+
+
+BAD = {"pattern_id": "static_site", "params": [{"key": "primary_region", "value": "au_east"}]}
+
+
+def test_a_design_that_was_not_built_is_not_claimed(catalog: Catalog) -> None:
+    fake = FakeAnthropic(
+        reply(tool_use("ir_apply_pattern", BAD)),
+        reply(text("I built a static site.")),
+        reply(tool_use("ir_apply_pattern", APPLY)),
+        reply(text("Now it is built.")),
+    )
+    result, events = turn(catalog, fake)
+    assert result.text == shown(events) == "Now it is built."
+    note = fake.requests[2]["messages"][-1]["content"]
+    assert "added nothing" in note and "primary_region" in note
+
+
+def test_a_second_unbuilt_design_is_reported_by_the_app(catalog: Catalog) -> None:
+    fake = FakeAnthropic(
+        reply(tool_use("ir_apply_pattern", BAD)),
+        reply(text("I built a static site.")),
+        reply(text("It is built.")),
+    )
+    result, _ = turn(catalog, fake)
+    assert result.text.endswith("No components were added to the design in this turn.")
+
+
+def test_an_empty_reply_is_asked_for_again_and_never_shown_blank(catalog: Catalog) -> None:
+    fake = FakeAnthropic(reply(text("")), reply(text("What does it do?")))
+    assert turn(catalog, fake)[0].text == "What does it do?"
+    blank_twice = FakeAnthropic(reply(text("")), reply(text(" ")))
+    assert "no answer" in turn(catalog, blank_twice)[0].text
+
+
+def test_the_request_is_repeated_once_when_the_first_components_arrive(catalog: Catalog) -> None:
+    fake = FakeAnthropic(
+        reply(tool_use("ir_apply_pattern", APPLY)),
+        reply(tool_use("engine_get_review", {})),
+        reply(text("Done.")),
+    )
+    turn(catalog, fake, "a static site with a data warehouse")
+    first, second = (r["messages"][-1]["content"] for r in fake.requests[1:])
+    assert "named" in first[-1]["text"] and len(second) == 1
+
+
+def test_provider_error_text_is_not_shown_to_the_user(catalog: Catalog) -> None:
+    request = httpx.Request("POST", "https://example.com")
+    response = httpx.Response(400, request=request)
+    refused = anthropic.BadRequestError("Function id 948fe171", response=response, body=None)
+    result, _ = turn(catalog, FakeAnthropic(refused))
+    assert result.stopped == "error" and "948fe171" in (result.message or "")
+    assert "948fe171" not in result.text and "Nothing was changed" in result.text

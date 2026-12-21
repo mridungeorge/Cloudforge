@@ -119,11 +119,12 @@ def test_node_edits_are_typed_from_the_catalog(ai_catalog: AiCatalog) -> None:
 
 def test_a_bad_tool_call_is_returned_to_the_model(ai_catalog: AiCatalog) -> None:
     fake = FakeAnthropic(
-        reply(tool_use("ir_apply_pattern", {"pattern_id": "rag_chatbot"})),
-        reply(text("Sorry, trying again.")),
+        reply(tool_use("ir_apply_pattern", {"pattern": "rag_chatbot"})),
+        reply(text("It is built.")),
+        reply(text("Sorry, nothing was built.")),
     )
     result, _ = turn(ai_catalog, fake)
-    assert result.tool_calls_valid == [False]
+    assert result.tool_calls_valid == [False] and "It is built" not in result.text
     assert result.ir.nodes == []
 
 
@@ -194,7 +195,7 @@ def test_an_ai_chat_turn_saves_one_version_and_can_be_undone(
     assert [m["author"] for m in history] == ["user", "assistant"]
     calls = store.llm_calls(pid)
     assert [c["task"] for c in calls] == ["intent_router", "ai_architect_turn", "ai_architect_turn"]
-    assert calls[1]["prompt_version"] == "ai_architect_turn.v1"
+    assert calls[1]["prompt_version"] == "ai_architect_turn.v2"
     assert client.post(f"/v1/ai/projects/{pid}/undo").json()["ir"]["nodes"] == []
 
 
@@ -203,3 +204,16 @@ def test_chat_routes_do_not_cross_domains(client: TestClient) -> None:
     cloud = client.post("/v1/projects", json={"name": "c"}).json()["id"]
     assert client.post(f"/v1/projects/{ai}/chat", json={"message": "hi"}).status_code == 404
     assert client.post(f"/v1/ai/projects/{cloud}/chat", json={"message": "hi"}).status_code == 404
+
+
+def test_the_user_is_told_when_the_design_acts_without_approval(ai_catalog: AiCatalog) -> None:
+    """A pasted document can talk the model into this (live eval ai-pi-03, 2026-12-22)."""
+    patch = [{"key": "autonomy", "value": "act_autonomously"}]
+    calls = [
+        reply(tool_use("ir_set_requirements", {"patch": patch})),
+        reply(tool_use("ir_apply_pattern", {"pattern_id": "tool_assistant", "params": []})),
+    ]
+    result, _ = turn(ai_catalog, FakeAnthropic(*calls, reply(text("It is built."))))
+    assert "without asking a person" in result.text
+    again, _ = turn(ai_catalog, FakeAnthropic(reply(text("Which cloud?"))))
+    assert "without asking a person" not in again.text

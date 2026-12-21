@@ -34,3 +34,17 @@ def test_percentages_are_not_rounded_up() -> None:
 def test_thousands_suffix_and_separators() -> None:
     g = guard("budget 3000 and 12500.00")
     assert g.unsupported("$3,000, $3k and $12.5k") == []
+
+
+def test_decimal_commas_are_read_as_decimals() -> None:
+    guard = NumberGuard()
+    guard.allow('{"composite_pct": 99.75, "monthly_usd": "35.03", "path": 99.8}')
+    fine = "Disponibilidad 99,75 % (99,750 %), ruta 99,80 %, coste 35,03 USD."
+    assert guard.unsupported(fine) == []
+    assert guard.unsupported("Llega a 99,95 % por 36,03 USD.") == ["99,95 %", "36,03 USD"]
+
+
+def test_thousands_are_not_read_as_decimals_in_money() -> None:
+    guard = NumberGuard()
+    guard.allow("4.2")
+    assert guard.unsupported("It costs $4,200 a month.") == ["$4,200"]

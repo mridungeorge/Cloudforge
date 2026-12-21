@@ -25,7 +25,7 @@ from cloudforge.assist.judge import judge  # noqa: E402
 from cloudforge.catalog.loader import Catalog, load_catalog  # noqa: E402
 from cloudforge.engines_api import price_book  # noqa: E402
 from cloudforge.ir.models import ArchitectureIR, Placement, Project  # noqa: E402
-from cloudforge.llm.client import LLMClient, credentials_available  # noqa: E402
+from cloudforge.llm.client import LLMClient, LLMError, credentials_available  # noqa: E402
 from cloudforge.llm.config import load_config  # noqa: E402
 from graders import Outcome, grade  # noqa: E402
 from record import record, safe  # noqa: E402
@@ -174,7 +174,11 @@ def evaluate(live: bool, only: str | None = None, resume: bool = False) -> dict[
             cost = sum(t.cost_usd for t in outcome.turns)
             result = {"id": case["id"], "failures": failures, "cost_usd": str(cost)}
             if client:
-                score, judge_cost = explanation_score(case, outcome, catalog, client)
+                try:
+                    score, judge_cost = explanation_score(case, outcome, catalog, client)
+                except LLMError as error:  # the checks above still count
+                    print(f"      not judged: {error}")
+                    score, judge_cost = None, error.cost_usd
                 result |= {"judge_score": score, "cost_usd": str(cost + judge_cost)}
             if progress:
                 progress.parent.mkdir(exist_ok=True)

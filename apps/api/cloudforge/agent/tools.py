@@ -6,9 +6,10 @@ Props travel as key/value strings and are typed here against the kind's catalog 
 
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from decimal import Decimal
+from typing import Any, cast
 
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
@@ -28,9 +29,12 @@ CLOUDS = ["aws", "azure", "gcp"]
 REQUIREMENT_KEYS = (
     "workload_type (web|web_api|batch|data_pipeline|internal_tool), users_peak_concurrent, "
     "requests_per_second_peak, data_size_gb, availability_target_pct, rto_minutes, rpo_minutes, "
-    "data_classification (public|internal|confidential|restricted), compliance (JSON list of ids), "
-    "data_residency, budget_monthly_usd, team_ops_maturity (solo|small_team|platform_team), "
-    "priorities (JSON list)"
+    "data_classification (public|internal|confidential|restricted), compliance (JSON list of "
+    "privacy_act_au|essential_eight|ism|iso_27001|soc_2|pci_dss), "
+    "data_residency, budget_monthly_usd (null when no budget is fixed), "
+    "team_ops_maturity (solo|small_team|platform_team), "
+    "priorities (JSON list of "
+    "availability_first|recovery_first|security_first|cost_first|performance_first|simplicity_first)"
 )
 
 _STRING = {"type": "string"}
@@ -138,7 +142,10 @@ def tool_definitions() -> list[dict[str, Any]]:
                 source=_text("Calling node id, or 'internet'."),
                 target=_text("Called node id."),
                 protocol={"type": "string", "enum": ["https", "http", "tcp", "udp", "grpc"]},
-                port={"type": "integer"},
+                port={
+                    "type": "integer",
+                    "description": "1 to 65535; 443 when the link has no port of its own.",
+                },
                 exposure={"type": "string", "enum": ["public", "private"]},
                 data_gb_month={
                     "type": "number",
@@ -186,7 +193,9 @@ def tool_definitions() -> list[dict[str, Any]]:
             "data_lake, static_site, hub_and_spoke. Returns the node ids added.",
             _object(
                 pattern_id=_STRING,
-                params=_pairs("Prop overrides as node_id.prop, for example dns.domain."),
+                params=_pairs(
+                    "Usually empty. Prop overrides as node_id.prop, for example dns.domain."
+                ),
             ),
             [{"pattern_id": "static_site", "params": [{"key": "dns.domain", "value": "x.com"}]}],
         ),
@@ -248,8 +257,19 @@ def _value(raw: str) -> Any:
         return raw
 
 
+def _known(given: Iterable[str], allowed: Iterable[str], what: str) -> None:
+    """Name the settings that exist, so a wrong guess is corrected in one step."""
+    allowed = list(allowed)
+    if wrong := [key for key in given if key not in allowed]:
+        raise ToolError(
+            f"{what} has no setting {', '.join(wrong)}. Its settings: "
+            f"{', '.join(allowed) or 'none'}"
+        )
+
+
 def _typed(pairs: list[dict[str, str]], specs: Mapping[str, Any]) -> dict[str, Any]:
     """Keep string fields as written; parse everything else."""
+    _known([p["key"] for p in pairs], specs, "this component")
     out = {}
     for pair in pairs:
         key, raw = pair["key"], pair["value"]
@@ -259,15 +279,87 @@ def _typed(pairs: list[dict[str, str]], specs: Mapping[str, Any]) -> dict[str, A
     return out
 
 
+_MAY_BE_EMPTY = ("props", "usage", "params", "alternatives")
+
+
+def _repaired(value: Any, schema: Mapping[str, Any]) -> Any:
+    """Undo slips that have one meaning: a list or object sent as JSON text, a number, list or
+    null sent where text is expected, and a left-out field whose empty value means "no change" or
+    "none". Anything else is left for the schema to reject."""
+    kind = schema.get("type")
+    if kind in ("array", "object") and isinstance(value, str):
+        parsed = _value(value)
+        if isinstance(parsed, str):  # "value": "["a"]", a list quoted without escapes
+            parsed = _value(value.replace('"[', "[").replace(']"', "]"))
+        value = parsed if isinstance(parsed, list | dict) else value
+    if kind == "string":
+        return value.strip() if isinstance(value, str) else json.dumps(value)
+    if kind == "array" and isinstance(value, list):
+        return [_repaired(v, schema.get("items", {})) for v in value]
+    if kind == "object" and isinstance(value, dict):
+        known = schema.get("properties", {})
+        blank: dict[str, Any] = {k: [] for k in _MAY_BE_EMPTY if k in known}
+        blank |= {k: "" for k, s in known.items() if "empty string" in s.get("description", "")}
+        return blank | {k: _repaired(v, known.get(k, {})) for k, v in value.items()}
+    return value
+
+
 class ToolRunner:
     """Checks a tool call against its schema, runs ``_<name>`` and reports errors as results."""
 
     schemas: Mapping[str, Draft202012Validator] = {}
+    ir: Any
+    catalog: Any
+    requirement_keys = ""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
         self.calls_valid: list[bool] = []
         self.call_errors: list[str] = []
+        self.target_set = False
+        self.began_with: set[str] = set()  # node ids at the start of the turn
+
+    def _check_empty(self) -> None:
+        """A pattern is a starting point: laid over parts added in this turn it doubles them."""
+        if any(n.id not in self.began_with for n in self.ir.nodes):
+            raise ToolError(
+                "you already added components in this turn, so a pattern would double them. Go on "
+                "with ir_add_node and ir_update_node, or remove those components first"
+            )
+
+    def _check_requirements(self, patch: dict[str, Any]) -> None:
+        """Refuse unknown keys, and refuse to lower a target set earlier in the same turn: the
+        design has to change to meet the target, never the target to match the design."""
+        needs = self.ir.requirements
+        _known(patch, type(needs).model_fields, "requirements")
+        for key, value in patch.items():  # "a, b" or "['a']" for a list
+            if isinstance(value, str) and isinstance(getattr(needs, key), list):
+                patch[key] = re.findall(r"[\w-]+", value)
+        if "availability_target_pct" not in patch:
+            return
+        new, old = patch["availability_target_pct"], needs.availability_target_pct
+        lower = not isinstance(new, int | float) or (old and Decimal(str(new)) < Decimal(str(old)))
+        if self.target_set and old is not None and lower:
+            raise ToolError(
+                f"the availability target stays at {old}: it is the user's requirement. "
+                "Change the design, or tell the user the target is not met"
+            )
+        self.target_set = self.target_set or new is not None
+
+    def _card(self, e: Any) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def _help(self, name: str, given: dict[str, Any]) -> dict[str, Any]:
+        """The facts that correct a refused call, so the model does not guess again."""
+        kinds = {n.id: n.kind for n in self.ir.nodes}
+        if name == "ir_set_requirements":
+            return {"keys": self.requirement_keys}
+        if name in ("ir_add_node", "ir_update_node"):
+            entry = self.catalog.kinds.get(given.get("kind") or kinds.get(given["id"], ""))
+            return {"component": self._card(entry)} if entry else {}
+        if name == "ir_connect" and (entry := self.catalog.kinds.get(kinds.get(given["source"]))):
+            return {"source_connects_to": entry.connects_to}
+        return {}
 
     def run(self, name: str, tool_input: Any) -> ToolResult:
         self.calls.append(name)
@@ -275,6 +367,7 @@ class ToolRunner:
             schema = self.schemas.get(name)
             if schema is None:
                 raise ToolError(f"there is no tool '{name}'")
+            tool_input = _repaired(tool_input, cast(dict[str, Any], schema.schema))
             problems = [e.message for e in schema.iter_errors(tool_input)]
             if problems:
                 raise ToolError(f"input does not match the tool schema: {'; '.join(problems[:3])}")
@@ -294,7 +387,10 @@ class ToolRunner:
             # Limits the schema states only in words, such as text lengths.
             message = "; ".join(f"{e['loc'][-1]}: {e['msg']}" for e in error.errors())
         return ToolResult(
-            json.dumps({"error": message, "fix": "correct the input and call again"}),
+            json.dumps(
+                {"error": message, "fix": "correct the input and call again"}
+                | self._help(name, tool_input)
+            ),
             is_error=True,
         )
 
@@ -303,10 +399,13 @@ class Workspace(ToolRunner):
     """The design as the agent sees it during one turn, with the operations it has made."""
 
     schemas = _SCHEMAS
+    requirement_keys = REQUIREMENT_KEYS
+    ir: ArchitectureIR
 
     def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
         super().__init__()
         self.ir = ir
+        self.began_with = {n.id for n in ir.nodes}
         self.catalog = catalog
         self.ops: list[Op] = []
 
@@ -331,6 +430,7 @@ class Workspace(ToolRunner):
 
     def _ir_set_requirements(self, given: dict[str, Any]) -> dict[str, Any]:
         patch = {p["key"]: _value(p["value"]) for p in given["patch"]}
+        self._check_requirements(patch)
         self._op(op="set_requirements", patch=patch)
         return {"requirements": self.ir.requirements.model_dump(mode="json", exclude_none=True)}
 
@@ -346,7 +446,7 @@ class Workspace(ToolRunner):
             id=given["id"] or None,
             kind=given["kind"],
             name=given["name"],
-            parent=given["parent"] or None,
+            parent=None if given["parent"] in ("", "none", "top level") else given["parent"],
             props=_typed(given["props"], self._specs(given["kind"], "props")),
         )
         return {"added": next(n.id for n in self.ir.nodes if n.id not in before)}
@@ -396,6 +496,7 @@ class Workspace(ToolRunner):
 
     def _ir_apply_pattern(self, given: dict[str, Any]) -> dict[str, Any]:
         params = {p["key"]: _value(p["value"]) for p in given["params"]}
+        self._check_empty()
         before = {n.id for n in self.ir.nodes}
         self._apply(pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
         return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
@@ -499,6 +600,21 @@ class Workspace(ToolRunner):
 
     # -- catalog
 
+    def _card(self, e: Any) -> dict[str, Any]:
+        """What the model needs to know to place, set and connect one kind."""
+        return {
+            "kind": e.kind,
+            "title": e.title,
+            "aws_service": e.clouds.aws.service,
+            "parent": [*e.allowed_parents, *(["top level"] if e.allow_root else [])],
+            "connects_to": e.connects_to,
+            "accepts_public": e.accepts_public,
+            "props": {
+                k: s.model_dump(exclude_none=True, exclude={"type"}) for k, s in e.props.items()
+            },
+            "usage": list(e.usage),
+        }
+
     def _catalog_search(self, given: dict[str, Any]) -> dict[str, Any]:
         words = [w for w in re.findall(r"[a-z0-9]+", given["query"].lower()) if len(w) > 2]
 
@@ -520,22 +636,7 @@ class Workspace(ToolRunner):
             p for p in load_patterns(self.catalog.root).values() if score(p.id, p.title, p.summary)
         ]
         result: dict[str, Any] = {
-            "kinds": [
-                {
-                    "kind": e.kind,
-                    "title": e.title,
-                    "aws_service": e.clouds.aws.service,
-                    "parent": [*e.allowed_parents, *(["top level"] if e.allow_root else [])],
-                    "connects_to": e.connects_to,
-                    "accepts_public": e.accepts_public,
-                    "props": {
-                        k: s.model_dump(exclude_none=True, exclude={"type"})
-                        for k, s in e.props.items()
-                    },
-                    "usage": list(e.usage),
-                }
-                for _, e in kinds[:6]
-            ],
+            "kinds": [self._card(e) for _, e in kinds[:6]],
             "patterns": [
                 {
                     "id": p.id,

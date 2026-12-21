@@ -4,6 +4,8 @@ import json
 from typing import Any
 
 import pytest
+import yaml
+from cloudforge.agent.context import system_blocks
 from cloudforge.agent.diff import changes
 from cloudforge.agent.patterns import load_patterns, pattern_ops
 from cloudforge.agent.tools import Workspace, tool_definitions
@@ -148,6 +150,7 @@ def test_string_props_stay_strings(catalog: Catalog) -> None:
         {"id": "", "kind": "kubernetes", "name": "K", "parent": "nowhere", "props": []},
     )
     assert failed
+    space = Workspace(space.ir, catalog)  # the next turn
     run(space, "ir_apply_pattern", {"pattern_id": "hub_and_spoke", "params": []})
     body, failed = run(
         space,
@@ -224,3 +227,113 @@ def test_diff_describes_the_turn(catalog: Catalog) -> None:
     assert "added site (static_site)" in lines
     assert "connected cdn to site" in lines
     assert "placement zones: 2 -> 3" in lines
+
+
+def test_a_harmless_formatting_slip_is_repaired_before_the_schema_check(catalog: Catalog) -> None:
+    """Smaller models send a list as JSON text, or a number or list where text is expected."""
+    space = Workspace(blank(), catalog)
+    slips: list[Any] = [
+        '[{"key": "availability_target_pct", "value": "99.9"}]',
+        [{"key": "priorities", "value": ["cost_first"]}, {"key": "rto_minutes", "value": 60}],
+        [{"key": "budget_monthly_usd", "value": None}],
+        [{"key": "compliance", "value": "privacy_act_au, essential_eight"}],
+    ]
+    for patch in slips:
+        body, failed = run(space, "ir_set_requirements", {"patch": patch})
+        assert not failed, body
+    needs = space.ir.requirements
+    assert needs.priorities == ["cost_first"] and needs.rto_minutes == 60
+    assert space.calls_valid == [True] * 4
+    assert needs.compliance == ["privacy_act_au", "essential_eight"]
+
+
+def test_a_left_out_field_that_may_be_empty_is_filled_in(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    assert not run(space, "ir_apply_pattern", {"pattern_id": "static_site"})[1]
+    renamed = {"id": "site", "name": "Docs"}
+    assert not run(space, "ir_update_node", renamed)[1]
+    quoted = '[{"key": "priorities", "value": "["cost_first"]"}]'
+    assert not run(space, "ir_set_requirements", {"patch": quoted})[1]
+    assert space.ir.requirements.priorities == ["cost_first"]
+    assert run(space, "ir_add_node", {"kind": "queue"})[1]  # a component needs a name
+
+
+def test_repair_never_guesses(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    assert run(space, "ir_set_requirements", {"patch": "make it cheap"})[1]
+    assert run(space, "ir_set_requirements", {"patch": [], "extra": 1})[1]
+    assert run(space, "ir_set_requirements", {})[1]
+    assert space.ir == blank() and space.calls_valid == [False, False, False]
+
+
+def test_the_model_is_told_every_framework_id_and_pattern(catalog: Catalog) -> None:
+    controls = yaml.safe_load((catalog.root / "compliance" / "controls.yaml").read_text("utf-8"))
+    described = tool_definitions()[0]["description"]
+    assert all(framework in described for framework in controls["frameworks"])
+    prompt = system_blocks(catalog)[0]["text"]
+    for pattern in load_patterns(catalog.root).values():
+        assert f"- {pattern.id}: {pattern.use_when}" in prompt
+
+
+def test_a_misplaced_pattern_param_says_what_is_allowed(catalog: Catalog) -> None:
+    given = {"pattern_id": "static_site", "params": [{"key": "primary_region", "value": "x"}]}
+    body, failed = run(Workspace(blank(), catalog), "ir_apply_pattern", given)
+    assert failed and "cdn" in body["error"] and "ir_set_placement" in body["error"]
+
+
+def _need(space: Workspace, value: str) -> bool:
+    patch = [{"key": "availability_target_pct", "value": value}]
+    return run(space, "ir_set_requirements", {"patch": patch})[1]
+
+
+def test_the_model_cannot_lower_a_target_to_match_its_design(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    assert not _need(space, "99.9")
+    assert _need(space, "99.83") and _need(space, "null")
+    assert float(space.ir.requirements.availability_target_pct or 0) == 99.9
+    assert not _need(space, "99.95")
+    later = Workspace(space.ir, catalog)  # in a new turn the user may have asked for less
+    assert not _need(later, "99.5")
+
+
+def test_an_unknown_setting_is_answered_with_the_known_ones(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    wrong = [{"key": "encryption_at_rest", "value": "true"}]
+    node = {"id": "db", "kind": "nosql_database", "name": "DB", "parent": "", "props": wrong}
+    body, failed = run(space, "ir_add_node", node)
+    assert failed and "encryption_at_rest" in body["error"]
+    assert all(prop in body["error"] for prop in catalog.kinds["nosql_database"].props)
+    patch = [{"key": "second_region", "value": "none"}]
+    body, failed = run(space, "ir_set_requirements", {"patch": patch})
+    assert failed and "second_region" in body["error"] and "rto_minutes" in body["error"]
+
+
+def test_a_refused_component_comes_with_its_catalog_entry(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    run(space, "ir_apply_pattern", {"pattern_id": "container_platform", "params": []})
+    node = {"id": "b", "kind": "backup_policy", "name": "Backups", "parent": "data", "props": []}
+    body, failed = run(space, "ir_add_node", node)
+    assert failed and body["component"]["parent"] == ["top level"]
+    assert "sql_database" in body["component"]["connects_to"]
+    assert not run(space, "ir_add_node", node | {"parent": "none", "kind": "backup_policy\n"})[1]
+    edge = {"protocol": "tcp", "port": 443, "exposure": "private", "data_gb_month": 0}
+    body, failed = run(space, "ir_connect", {"source": "b", "target": "svc", **edge})
+    assert failed and "sql_database" in body["source_connects_to"]
+
+
+def test_refused_requirements_come_with_the_allowed_values(catalog: Catalog) -> None:
+    patch = [{"key": "priorities", "value": '["Availability"]'}]
+    body, failed = run(Workspace(blank(), catalog), "ir_set_requirements", {"patch": patch})
+    assert failed and "availability_first" in body["keys"] and "essential_eight" in body["keys"]
+
+
+def test_a_pattern_is_not_laid_over_parts_added_in_the_same_turn(catalog: Catalog) -> None:
+    space = Workspace(blank(), catalog)
+    assert not run(space, "ir_apply_pattern", {"pattern_id": "static_site"})[1]
+    built = space.ir
+    answer, failed = run(space, "ir_apply_pattern", {"pattern_id": "serverless_api"})
+    assert failed and "already" in str(answer) and space.ir == built
+    # A later turn may extend the design with a pattern.
+    assert not run(Workspace(built, catalog), "ir_apply_pattern", {"pattern_id": "event_pipeline"})[
+        1
+    ]

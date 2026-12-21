@@ -27,7 +27,11 @@ from cloudforge.llm.config import (
 
 REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MILLION = Decimal(1_000_000)
-_OVERLOAD = {429, 500, 502, 503, 529}
+# How long a model that just failed is passed over when there is a fallback. A busy one comes back
+# sooner: its answers are better than the fallback's, and asking it again costs seconds.
+REST_S = 60.0
+BUSY_REST_S = 15.0
+_OVERLOAD = {429, 500, 502, 503, 504, 529}
 _RETIRED = {404, 410}  # the provider no longer serves this model
 
 
@@ -176,6 +180,7 @@ class LLMClient:
         )
         self.config = config.for_provider(self.provider)
         self._client = client
+        self._resting: dict[str, float] = {}  # model -> when it may be tried again
 
     @property
     def client(self) -> Any:
@@ -260,25 +265,40 @@ class LLMClient:
             emitted = True
             on_text(delta)
 
-        try:
-            return self._call(settings, settings.model, system, tools, messages, forward)
-        except anthropic.APIError as error:
-            # Never mix two models' text in one reply.
-            if settings.fallback_model and not emitted and _try_another(error):
-                try:
-                    result = self._call(
-                        settings, settings.fallback_model, system, tools, messages, forward
-                    )
-                except anthropic.APIError as second:
-                    raise _translate(second) from second
-                result.used_fallback = True
-                return result
-            raise _translate(error) from error
-        except TypeError as error:
-            # The SDK raises TypeError when it finds no credentials at all.
-            if "authentication" not in str(error):
-                raise
-            raise LLMError("auth", "no Anthropic credentials are configured") from error
+        # Never mix two models' text in one reply: once some was sent, no other model is asked.
+        return self._answer(
+            settings,
+            lambda model: self._call(settings, model, system, tools, messages, forward),
+            may_switch=lambda: not emitted,
+        )
+
+    def _answer(
+        self, settings: Task, ask: Callable[[str], Turn], may_switch: Callable[[], bool]
+    ) -> Turn:
+        """Ask the task's model, then its fallback if the first is busy, silent or withdrawn. A
+        model that just failed is asked last for a while, so one turn does not wait for it at
+        every step."""
+        order = [m for m in (settings.model, settings.fallback_model) if m]
+        if time.monotonic() < self._resting.get(settings.model, 0):
+            order.reverse()
+        for model in order:
+            try:
+                result = ask(model)
+            except anthropic.APIError as error:
+                if _try_another(error):
+                    busy = isinstance(error, anthropic.RateLimitError)
+                    self._resting[model] = time.monotonic() + (BUSY_REST_S if busy else REST_S)
+                    if model != order[-1] and may_switch():
+                        continue
+                raise _translate(error) from error
+            except TypeError as error:
+                # The SDK raises TypeError when it finds no credentials at all.
+                if "authentication" not in str(error):
+                    raise
+                raise LLMError("auth", "no Anthropic credentials are configured") from error
+            result.used_fallback = result.used_fallback or model != settings.model
+            return result
+        raise AssertionError("every task has a model")
 
     def _call(
         self,
@@ -353,7 +373,7 @@ class LLMClient:
         }
         if settings.effort:
             request["output_config"] = {"effort": settings.effort}
-        message, turn = self._create(request)
+        message, turn = self._create(settings, request)
         body = "".join(b.text for b in message.content if getattr(b, "type", "") == "text")
         return body, turn
 
@@ -378,7 +398,7 @@ class LLMClient:
         }
         if settings.effort:
             request["output_config"]["effort"] = settings.effort
-        message, turn = self._create(request)
+        message, turn = self._create(settings, request)
         body = next((b.text for b in message.content if getattr(b, "type", "") == "text"), "")
         try:
             data = json.loads(body)
@@ -388,18 +408,22 @@ class LLMClient:
             raise LLMError("bad_request", "the reply was not a JSON object", turn.cost_usd)
         return data, turn
 
-    def _create(self, request: dict[str, Any]) -> tuple[Any, Turn]:
+    def _create(self, settings: Task, request: dict[str, Any]) -> tuple[Any, Turn]:
         """A non-streamed call; refusals and cut-off replies are failures, not data."""
+        replies: list[Any] = []
+
+        def ask(model: str) -> Turn:
+            message, turn = self._create_with(request | {"model": model})
+            replies.append(message)
+            return turn
+
+        turn = self._answer(settings, ask, may_switch=lambda: True)
+        return replies[-1], turn
+
+    def _create_with(self, request: dict[str, Any]) -> tuple[Any, Turn]:
         started = time.monotonic()
         _retries.set(0)
-        try:
-            message = self.client.messages.create(**request)
-        except anthropic.APIError as error:
-            raise _translate(error) from error
-        except TypeError as error:
-            if "authentication" not in str(error):
-                raise
-            raise LLMError("auth", "no Anthropic credentials are configured") from error
+        message = self.client.messages.create(**request)
         usage = message.usage
         cost = self.cost(message.model, usage)
         if message.stop_reason == "refusal":

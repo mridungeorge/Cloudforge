@@ -13,6 +13,7 @@ from cloudforge.agent.graph import Emit, Stopped, _Turn
 from cloudforge.ai.catalog import AiCatalog
 from cloudforge.ai.models import AiIR
 from cloudforge.ai.ops import AiOp
+from cloudforge.ai.patterns import load_ai_patterns
 from cloudforge.ai.tools import AiWorkspace, ai_tool_definitions
 from cloudforge.llm.client import LLMClient, Turn
 from cloudforge.llm.config import TaskName
@@ -43,6 +44,9 @@ def ai_system_blocks(catalog: AiCatalog) -> list[dict[str, Any]]:
     )
     text = f'{prompt}\n<catalog_index version="{catalog.version}">\n{index}\n'
     text += f"Region keys: {', '.join(sorted(catalog.regions))}\n</catalog_index>\n"
+    patterns = load_ai_patterns(catalog.root).values()
+    text += "<patterns>\n" + "\n".join(f"- {p.id}: {p.use_when}" for p in patterns)
+    text += "\n</patterns>\n"
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
 
 
@@ -123,6 +127,19 @@ class _AiTurn(_Turn):
 
     def diff(self, before: Any, after: Any) -> list[str]:
         return ai_changes(before, after)
+
+    def target_note(self) -> str | None:
+        """The user, not the model or a pasted document, decides that nobody approves actions.
+        A missed availability target is in the review findings for AI designs."""
+        chosen = "act_autonomously"
+        if self.space.ir.requirements.autonomy != chosen:
+            return None
+        if self.original.requirements.autonomy == chosen:
+            return None
+        return (
+            "Please check: this design now lets the AI act without asking a person first. If you "
+            "did not ask for that, tell me to add approval."
+        )
 
     def engine_summary(self) -> str:
         found = self.space.evaluate()

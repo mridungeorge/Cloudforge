@@ -4,7 +4,9 @@ import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-_NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
+# The middle form is a decimal comma, as in 99,75 % or 35,03 USD.
+_NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?!\d)|\d+(?:\.\d+)?"
+_COMMA = re.compile(r"\d+,\d{1,2}")
 _FIGURE = re.compile(
     rf"(?:(?:US|AU|A)\$|\$|\b(?:USD|AUD)\s?)\s?(?P<money>{_NUMBER})(?P<k>[kKmM]\b)?"
     rf"|(?P<pct>{_NUMBER})\s?(?:%|percent\b|per cent\b)"
@@ -21,6 +23,10 @@ class Figure:
     scale: Decimal
 
 
+def _decimal(raw: str) -> Decimal:
+    return Decimal(raw.replace(",", "." if _COMMA.fullmatch(raw) else ""))
+
+
 def figures(text: str) -> list[Figure]:
     found = []
     for match in _FIGURE.finditer(text):
@@ -29,7 +35,7 @@ def figures(text: str) -> list[Figure]:
         found.append(
             Figure(
                 text=match.group().strip(),
-                value=Decimal(raw.replace(",", "")),
+                value=_decimal(raw),
                 is_money=match["pct"] is None,
                 scale=scale,
             )
@@ -44,11 +50,13 @@ class NumberGuard:
     def allow(self, source: str) -> None:
         """Every number in a tool result, the user's message or the design may be quoted."""
         for raw in re.findall(_NUMBER, source):
-            self.values.add(Decimal(raw.replace(",", "")))
+            self.values.add(_decimal(raw))
 
     def _supported(self, figure: Figure) -> bool:
         if not figure.is_money:
-            return figure.value in self.values
+            # 99,750 % can only be a decimal comma: no percentage runs to thousands here.
+            as_decimal = figure.value / 1000 if "," in figure.text else figure.value
+            return figure.value in self.values or as_decimal in self.values
         # Money may be rounded to the precision shown; percentages may not.
         step = Decimal(1).scaleb(int(figure.value.as_tuple().exponent))
         return any(

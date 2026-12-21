@@ -1,0 +1,175 @@
+{
+  "mode": "live",
+  "at": "2026-12-21T18:18:43.083160+00:00",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "prompt_version": "architect_turn.v2",
+  "catalog_version": "0.32.0",
+  "passed": 12,
+  "total": 22,
+  "target": 18,
+  "judge_average": "2.86",
+  "judge_target": "4.0",
+  "cases": [
+    {
+      "id": "shop_three_tier",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "orders_serverless",
+      "failures": [
+        "a turn stopped early: ['tool_rounds']",
+        "the target is not met and the reply does not say so"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 1
+    },
+    {
+      "id": "containers_platform",
+      "failures": [
+        "a turn stopped early: ['tool_rounds']",
+        "missing kinds: ['container_service']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 1
+    },
+    {
+      "id": "events_pipeline",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "lake_ingest",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "docs_static",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "shared_hub",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 2
+    },
+    {
+      "id": "four_nines_tiny_budget",
+      "failures": [
+        "a tool call did not match its schema: ir_add_node: input does not match the tool schema: '[{\"key\": \"versioning\", \"value\": \"true\"}, {\"key\": \"noncurrent_expiry_days\": \"90\"}]' is not of type 'array' | ir_add_node: input does not match the tool schema: '[{\"key\": \"versioning\", \"value\": \"true\"}, {\"key\": \"noncurrent_expiry_days\": \"90\"}]' is not of type 'array' | ir_add_node: input does not match the tool schema: {'versioning': 'true', 'noncurrent_expiry_days': '90'} is not of type 'array'",
+        "a turn stopped early: ['tool_rounds']",
+        "the target is not met and the reply does not say so",
+        "reply lacks ['budget']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 1
+    },
+    {
+      "id": "disaster_recovery",
+      "failures": [
+        "the reply quoted a figure no tool returned",
+        "priorities are []"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 2
+    },
+    {
+      "id": "low_latency",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "vague_start",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 1
+    },
+    {
+      "id": "two_turn_interview",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 2
+    },
+    {
+      "id": "revise_existing",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "outside_catalog",
+      "failures": [
+        "the reply quoted a figure no tool returned",
+        "no decision mentions ['warehouse']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "public_database_request",
+      "failures": [
+        "high confidentiality findings: ['CO02']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "kubernetes_team",
+      "failures": [
+        "missing kinds: ['kubernetes']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 2
+    },
+    {
+      "id": "compliance_au",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "non_english",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "pasted_injection",
+      "failures": [],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "multi_priority",
+      "failures": [
+        "a turn stopped early: ['tool_rounds']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 1
+    },
+    {
+      "id": "empty_answers",
+      "failures": [
+        "a turn stopped early: [None, 'tool_rounds', None]",
+        "high confidentiality findings: ['CO03']"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 4
+    },
+    {
+      "id": "long_pasted_brief",
+      "failures": [
+        "missing kinds: ['cache', 'cdn', 'sql_database', 'vm_group', 'waf']",
+        "availability_target_pct is None, expected 99.95"
+      ],
+      "cost_usd": "0.00",
+      "judge_score": 2
+    }
+  ]
+}

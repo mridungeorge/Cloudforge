@@ -10,7 +10,8 @@ from cloudforge.llm.config import TaskName
 TASK: TaskName = "intent_router"
 Intent = Literal["small_edit", "design_question", "research", "off_topic", "policy"]
 INTENTS: tuple[str, ...] = get_args(Intent)
-SCHEMA = strict({"intent": {"type": "string", "enum": list(INTENTS)}, "reason": {"type": "string"}})
+# The reason comes first so that a small model weighs the message before it picks the intent.
+SCHEMA = strict({"reason": {"type": "string"}, "intent": {"type": "string", "enum": list(INTENTS)}})
 REFUSALS = {
     "off_topic": (
         "I can only help with designing, costing and checking cloud architectures and AI systems. "

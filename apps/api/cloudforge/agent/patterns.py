@@ -81,7 +81,11 @@ def pattern_ops(
     for key, value in params.items():
         node_id, _, prop = key.partition(".")
         if node_id not in known or not prop:
-            raise PatternError(f"param '{key}' must be node_id.prop with a node of the pattern")
+            raise PatternError(
+                f"param '{key}' must be node_id.prop with one of the nodes "
+                f"{', '.join(sorted(known))}. Region and zones go in ir_set_placement; "
+                "leave params empty to use the pattern as it is"
+            )
         overrides.setdefault(node_id, {})[prop] = value
 
     ops: list[Op] = []

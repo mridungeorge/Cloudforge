@@ -84,6 +84,9 @@ class Provider(_Model):
     base_url: str
     base_url_env: str | None = None  # names a variable that points at a self-hosted endpoint
     api_key_env: str
+    # Longest silence inside a streamed reply before the fallback model is asked instead.
+    stream_silence_s: float | None = None
+    no_reasoning: list[str] = []  # models asked to answer without a hidden reasoning pass
     tasks: dict[TaskName, ProviderTask]
 
 

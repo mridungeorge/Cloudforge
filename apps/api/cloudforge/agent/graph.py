@@ -1,6 +1,7 @@
 """One user turn as a LangGraph state machine: model, tools, model, then the output check."""
 
 import copy
+import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -20,6 +21,7 @@ from cloudforge.ir.ops import Op
 from cloudforge.llm.client import LLMClient, LLMError, Turn
 from cloudforge.llm.config import TaskName
 
+log = logging.getLogger(__name__)
 TASK: TaskName = "architect_turn"
 Emit = Callable[[dict[str, Any]], None]
 _FAILURES: dict[str, "Stopped"] = {
@@ -30,6 +32,13 @@ _FAILURES: dict[str, "Stopped"] = {
 }
 Stopped = Literal["tool_rounds", "budget", "refusal", "max_tokens", "unavailable", "auth", "error"]
 _BOUNDARY = re.compile(r".*(?:[.!?:](?=\s)|\n)", re.DOTALL)
+# The reply already says a target is missed.
+_ADMITS = re.compile(
+    r"not meet|n't meet|not met|unmet|below|short of|misses|cannot confirm", re.IGNORECASE
+)
+# Rounds before the limit at which the model is told to finish.
+WRAP_UP = 2
+_BUILDERS = {"ir_apply_pattern", "ir_add_node"}
 # Longer than anyone types into chat: the user pasted a document (brief section 17).
 PASTED_CHARS = 1500
 
@@ -168,6 +177,10 @@ class _Turn:
         self.rounds = 0
         self.retried = False
         self.guard_failures = 0
+        self.unbuilt: dict[str, str] = {}  # building tools whose latest call failed, and why
+        self.told_unbuilt = False
+        self.told_empty = False
+        self.reminded = False
         self.last: Turn | None = None
         self.stopped: Stopped | None = None
         self.error: str | None = None
@@ -206,6 +219,9 @@ class _Turn:
                 continue
             outcome = self.space.run(block.name, block.input)
             self.guard.allow(outcome.content)
+            self.unbuilt.pop(block.name, None)
+            if outcome.is_error and block.name in _BUILDERS:
+                self.unbuilt[block.name] = outcome.content
             self.emit({"type": "tool", "name": block.name, "ok": not outcome.is_error})
             results.append(
                 {
@@ -215,17 +231,72 @@ class _Turn:
                     "is_error": outcome.is_error,
                 }
             )
+        if not self.reminded and len(self.space.ir.nodes) > len(self.original.nodes):
+            self.reminded = True
+            results.append(
+                {
+                    "type": "text",
+                    "text": (
+                        "Automated note: read the user's message again. Every component, target, "
+                        "budget and priority they named must be in the design before you reply; "
+                        "change what the pattern got wrong. Record anything the catalog lacks as "
+                        "an open decision and name it in the reply."
+                    ),
+                }
+            )
         self.messages.append({"role": "user", "content": results})
         if self.cost >= self.limit:
             self.stopped = "budget"
         elif self.rounds >= self.settings.max_tool_rounds:
             self.stopped = "tool_rounds"
+        elif self.rounds == self.settings.max_tool_rounds - WRAP_UP:
+            results.append(
+                {
+                    "type": "text",
+                    "text": (
+                        f"Automated note: {WRAP_UP} tool rounds are left in this turn. Make any "
+                        "last fix now, then write the reply and say what is still open."
+                    ),
+                }
+            )
         return {"route": "stop" if self.stopped else "model"}
 
     def check(self, state: _State) -> _State:
         self.reply.release()
         rejected = self.reply.rejected
+        assert self.last is not None
+        said = "".join(getattr(b, "text", "") for b in self.last.content)
+        if not said.strip() and not rejected:
+            if not self.told_empty and self.cost < self.limit:
+                self.told_empty = True
+                self.messages.pop()  # an empty assistant message is not a valid history
+                self.messages.append(
+                    {"role": "user", "content": "Automated check: your reply was empty. Go on."}
+                )
+                return {"route": "model"}
+            self.reply.say("The model gave no answer. Please send your message again.")
+            return {"route": "done"}
+        nothing_built = bool(self.unbuilt) and self.space.ir.nodes == self.original.nodes
+        if not rejected and nothing_built and not self.told_unbuilt and self.cost < self.limit:
+            self.told_unbuilt = True
+            self.reply.reset()
+            why = " ".join(f"{name}: {error}" for name, error in self.unbuilt.items())
+            self.messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Automated check: your tool calls added nothing to the design, because "
+                        f"they failed. {why} Correct them and build the design, or tell the "
+                        "user plainly that nothing was built."
+                    ),
+                }
+            )
+            return {"route": "model"}
         if not rejected:
+            if nothing_built:
+                self.reply.say("\n\nNo components were added to the design in this turn.")
+            if note := self.target_note():
+                self.reply.say(f"\n\n{note}")
             return {"route": "done"}
         self.guard_failures += 1
         self.reply.reset()
@@ -252,7 +323,10 @@ class _Turn:
         self.reply.release()
         if self.reply.rejected:
             self.reply.reset()
+        if self.stopped == "error":
+            log.warning("model request failed: %s", self.error)  # provider text stays in the log
         reason = {
+            "error": "I had to stop: the model provider did not accept the request.",
             "tool_rounds": "I reached the limit of tool rounds for one turn.",
             "budget": "I reached the spending limit for one turn.",
             "refusal": "The model declined this request. The design is unchanged.",
@@ -262,6 +336,23 @@ class _Turn:
         separator = "\n\n" if self.reply.shown else ""
         self.reply.say(separator + reason + ("" if self.stopped == "refusal" else listed))
         return {"route": "done"}
+
+    def target_note(self) -> str | None:
+        """The missed availability target, when the design changed and the reply leaves it out."""
+        if self.space.ir.nodes == self.original.nodes or _ADMITS.search(self.reply.shown):
+            return None
+        _, availability, _ = self.space.evaluate()
+        if not availability.target_pct or availability.meets_target:
+            return None
+        if availability.composite_pct is None:
+            return (
+                f"The availability target of {availability.target_pct}% is not met on the figures "
+                "available: a published SLA is missing for part of this design."
+            )
+        return (
+            f"The availability target of {availability.target_pct}% is not met: this design "
+            f"comes to {availability.composite_pct}% on published SLAs."
+        )
 
     def engine_summary(self) -> str:
         cost, availability, review = self.space.evaluate()

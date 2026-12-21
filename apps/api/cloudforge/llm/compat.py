@@ -287,7 +287,7 @@ class _Stream:
     def __init__(self, owner: "CompatClient", request: dict[str, Any]) -> None:
         self.owner = owner
         self.model = request["model"]
-        self.payload = translate(request, stream=True)
+        self.payload = owner.translate(request, stream=True)
         self.response: httpx2.Response | None = None
         self.texts: list[str] = []
         self.calls: dict[int, dict[str, str]] = {}
@@ -304,9 +304,16 @@ class _Stream:
 
     @property
     def text_stream(self) -> Iterator[str]:
+        """A connection lost or silent part-way is the provider's failure, not a crash."""
         assert self.response is not None
+        try:
+            yield from self._pieces(self.response)
+        except httpx2.TransportError as error:
+            raise anthropic.APIConnectionError(request=self.response.request) from error
+
+    def _pieces(self, response: httpx2.Response) -> Iterator[str]:
         visible = Visible()
-        for line in self.response.iter_lines():
+        for line in response.iter_lines():
             if not line.startswith("data:"):
                 continue
             data = line[5:].strip()
@@ -314,10 +321,9 @@ class _Stream:
                 break
             chunk = json.loads(data)
             if "error" in chunk:
-                raise anthropic.InternalServerError(
-                    f"stream failed: {str(chunk['error'])[:300]}",
-                    response=self.response,
-                    body=chunk,
+                # The status line already said 200, so only this tells us the provider failed.
+                raise anthropic.APIConnectionError(
+                    message=f"stream failed: {str(chunk['error'])[:300]}", request=response.request
                 )
             self.usage = chunk.get("usage") or self.usage
             for choice in chunk.get("choices") or []:
@@ -356,7 +362,7 @@ class _Messages:
         self.owner = owner
 
     def create(self, **request: Any) -> Message:
-        response = self.owner.post(translate(request, stream=False), stream=False)
+        response = self.owner.post(self.owner.translate(request, stream=False), stream=False)
         return to_message(response.json(), request["model"])
 
     def stream(self, **request: Any) -> _Stream:
@@ -398,12 +404,21 @@ class CompatClient:
             timeout=httpx2.Timeout(timeouts.total_s, connect=timeouts.connect_s),
             headers={"Authorization": f"Bearer {key}"} if key else {},
         )
+        silence = provider.stream_silence_s or timeouts.total_s
+        self.stream_timeout = httpx2.Timeout(silence, connect=timeouts.connect_s)
+        self.no_reasoning = set(provider.no_reasoning)
         self.max_retries = retries.max
         self.retry_on = set(retries.on_status) | _RETRY_ALSO
         self.sleep = sleep
         self.messages = _Messages(self)
         self.beta = SimpleNamespace(messages=self.messages)
         self.models = _Models(self)
+
+    def translate(self, request: dict[str, Any], stream: bool) -> dict[str, Any]:
+        payload = translate(request, stream)
+        if request["model"] in self.no_reasoning:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        return payload
 
     def post(self, payload: dict[str, Any], stream: bool) -> httpx2.Response:
         return self.send("POST", "/chat/completions", payload, stream)
@@ -414,18 +429,25 @@ class CompatClient:
         from cloudforge.llm.client import note_retry
 
         for attempt in range(self.max_retries + 1):
-            request = self.http.build_request(method, path, json=payload)
+            timeout = self.stream_timeout if stream else self.http.timeout
+            request = self.http.build_request(method, path, json=payload, timeout=timeout)
             last = attempt == self.max_retries
             try:
                 response = self.http.send(request, stream=stream)
             except httpx2.TransportError as error:
-                if last:
+                # A model that stayed silent this long is not asked again: the fallback is.
+                if last or isinstance(error, httpx2.ReadTimeout):
                     raise anthropic.APIConnectionError(request=request) from error
             else:
                 if response.status_code < 400:
                     return response
                 if last or response.status_code not in self.retry_on:
                     response.read()
+                    if response.status_code == 400 and "DEGRADED" in response.text:
+                        # The hosted model is out of service, not the request at fault.
+                        raise anthropic.APIConnectionError(
+                            message="the model is out of service", request=request
+                        )
                     raise _status_error(response)
                 response.close()
             note_retry(attempt + 1)
