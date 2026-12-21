@@ -17,6 +17,13 @@ from email.message import EmailMessage
 log = logging.getLogger(__name__)
 
 
+def configured() -> bool:
+    """Whether a reset link can reach the person, by mail or (in development) the log."""
+    return (
+        bool(os.environ.get("CLOUDFORGE_SMTP_HOST")) or os.environ.get("CLOUDFORGE_MAIL") == "log"
+    )
+
+
 def send(to: str, subject: str, body: str) -> None:
     host = os.environ.get("CLOUDFORGE_SMTP_HOST")
     if host:

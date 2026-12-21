@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cloudforge import ratelimit
+from cloudforge import mail, ratelimit
 from cloudforge.projects_store import StoreDep
 from cloudforge.store import Conflict, Store, actor
 from cloudforge.supabase import Session, SupabaseStore, signed_in
@@ -199,6 +199,20 @@ def require(needed: Role) -> Callable[..., Awaitable[None]]:
 VIEWER = [Depends(require("viewer"))]
 EDITOR = [Depends(require("editor"))]
 OWNER = [Depends(require("owner"))]
+
+
+class SignInOptions(BaseModel):
+    invite_only: bool
+    password_reset: bool
+
+
+@router.get("/options")
+def options(store: StoreDep) -> SignInOptions:
+    """What the sign-in page should offer a signed-out visitor. Public: it holds no names."""
+    return SignInOptions(
+        invite_only=os.environ.get("CLOUDFORGE_INVITE_ONLY") == "1",
+        password_reset=isinstance(store, SupabaseStore) or mail.configured(),
+    )
 
 
 def _may_sign_up(email: str) -> bool:

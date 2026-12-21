@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AuthPage } from "@/components/AuthPage";
-import { api } from "@/lib/api";
+import { api, type SignInOptions } from "@/lib/api";
 
 type Step = "password" | "create" | "code" | "forgot" | "sent";
 
@@ -15,8 +15,8 @@ const COPY: Record<Step, { title: string; text: string; button: string; busy: st
     busy: "Signing in…",
   },
   create: {
-    title: "Create an account to start designing",
-    text: "",
+    title: "Create your account",
+    text: "Use the email address your invitation was sent to.",
     button: "Create account",
     busy: "Creating your account…",
   },
@@ -48,8 +48,16 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Until the API answers, offer only sign in: most visitors here already have an account.
+  const [options, setOptions] = useState<SignInOptions>({ invite_only: true, password_reset: false });
+  useEffect(() => {
+    api.signInOptions().then(setOptions, () => {});
+  }, []);
   const creating = step === "create";
-  const copy = COPY[step];
+  const copy =
+    step === "create" && !options.invite_only
+      ? { ...COPY.create, title: "Create an account to start designing", text: "" }
+      : COPY[step];
 
   function go(next: Step) {
     setError("");
@@ -167,11 +175,13 @@ export default function SignIn() {
         {step === "password" && (
           <>
             <button type="button" className="link min-h-11" onClick={() => go("create")}>
-              Create an account
+              {options.invite_only ? "Have an invitation? Create your account" : "Create an account"}
             </button>
-            <button type="button" className="link min-h-11" onClick={() => go("forgot")}>
-              Forgot your password?
-            </button>
+            {options.password_reset && (
+              <button type="button" className="link min-h-11" onClick={() => go("forgot")}>
+                Forgot your password?
+              </button>
+            )}
           </>
         )}
         {step !== "password" && step !== "code" && (
@@ -180,6 +190,12 @@ export default function SignIn() {
           </button>
         )}
       </div>
+      {step === "password" && options.invite_only && (
+        <p className="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600">
+          CloudForge is open by invitation while it is in trial. To ask for access or a password
+          reset, contact the owner of this site.
+        </p>
+      )}
     </AuthPage>
   );
 }

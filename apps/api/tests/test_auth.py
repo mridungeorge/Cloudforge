@@ -31,6 +31,7 @@ OPEN = {
     ("POST", "/v1/auth/logout"),
     ("POST", "/v1/auth/recover"),  # a forgotten password means no session
     ("POST", "/v1/auth/reset"),
+    ("GET", "/v1/auth/options"),  # what a signed-out visitor is offered; no names
     ("GET", "/v1/github/callback"),  # checked by its state cookie instead
 }
 
@@ -238,3 +239,19 @@ def test_projects_made_before_sign_in_go_to_the_first_account(store: Store) -> N
     first, second = person("a@example.com"), person("b@example.com")
     assert [p["id"] for p in first.get("/v1/projects").json()] == [old.id]
     assert second.get("/v1/projects").json() == []
+
+
+def test_the_sign_in_page_learns_how_accounts_are_made(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Public, so a signed-out visitor sees the right links (invite-only Google Cloud site)."""
+    for name in ("CLOUDFORGE_INVITE_ONLY", "CLOUDFORGE_SMTP_HOST", "CLOUDFORGE_MAIL"):
+        monkeypatch.delenv(name, raising=False)
+    client = TestClient(app)
+    assert client.get("/v1/auth/options").json() == {
+        "invite_only": False,
+        "password_reset": False,
+    }
+    monkeypatch.setenv("CLOUDFORGE_INVITE_ONLY", "1")
+    monkeypatch.setenv("CLOUDFORGE_SMTP_HOST", "smtp.example.com")
+    assert client.get("/v1/auth/options").json() == {"invite_only": True, "password_reset": True}

@@ -80,6 +80,12 @@ export interface User {
   email: string;
 }
 
+/** What the sign-in page offers someone who is signed out. */
+export interface SignInOptions {
+  invite_only: boolean;
+  password_reset: boolean;
+}
+
 export interface LoginResult extends User {
   mfa_required: boolean;
 }
@@ -321,6 +327,7 @@ export const api = {
     request<User>("POST", "/v1/auth/signup", { email, password }),
   logIn: (email: string, password: string) =>
     request<LoginResult>("POST", "/v1/auth/login", { email, password }),
+  signInOptions: () => request<SignInOptions>("GET", "/v1/auth/options"),
   recover: (email: string) => request<void>("POST", "/v1/auth/recover", { email }),
   resetPassword: (token: string, password: string) =>
     request<void>("POST", "/v1/auth/reset", { token, password }),
