@@ -4,6 +4,7 @@ One fresh container per job: no network, read-only root, non-root user, CPU, mem
 limits. Only files rendered from validated IR are handed to it.
 """
 
+import shutil
 import subprocess
 import tempfile
 import uuid
@@ -73,12 +74,15 @@ def run_pipeline(
         work.mkdir()
         write_files(files, work)
         work.chmod(0o755)  # the sandbox user must be able to read it
+        # Copies, so every mount is inside this folder: when the API itself runs in a container
+        # and uses the host's Docker, only the temporary folder has to be shared (TMPDIR).
+        staged = Path(folder) / "pipeline.sh"
+        shutil.copyfile(root / "sandbox" / script, staged)
+        staged.chmod(0o644)
+        policies = Path(folder) / "policies"
+        shutil.copytree(root / "packages" / "catalog" / "policies", policies)
         out = Path(folder) / "out"
-        mounts = {
-            work: "/work",
-            root / "sandbox" / script: "/pipeline.sh",
-            root / "packages" / "catalog" / "policies": "/policies",
-        }
+        mounts = {work: "/work", staged: "/pipeline.sh", policies: "/policies"}
         command = [
             "docker", "run", "--rm", "--name", container,
             "--network", "none", "--read-only", "--tmpfs", "/tmp:exec,size=2g",

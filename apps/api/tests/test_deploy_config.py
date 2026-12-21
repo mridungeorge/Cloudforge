@@ -1,0 +1,38 @@
+"""Deployment files that tests can check without Docker or a cloud account (AFR-11, NFR-05)."""
+
+import re
+
+import yaml
+
+from .conftest import ROOT
+
+
+def test_the_api_image_holds_everything_the_api_reads() -> None:
+    """The AI starter templates and the AI sandbox script were once missing from the image, so
+    every AI export from a container would have failed."""
+    dockerfile = (ROOT / "apps" / "api" / "Dockerfile").read_text(encoding="utf-8")
+    copied = " ".join(re.findall(r"^COPY (?!--from)(.+)$", dockerfile, flags=re.MULTILINE))
+    for needed in (
+        "apps/api",
+        "packages/catalog",
+        "packages/templates",
+        "config",
+        "prompts",
+        "sandbox/pipeline.sh",
+        "sandbox/ai_pipeline.sh",
+    ):
+        assert needed in copied, f"apps/api/Dockerfile does not copy {needed}"
+    assert "docker" in dockerfile and "/usr/local/bin/docker" in dockerfile
+
+
+def test_the_api_shares_its_temporary_folder_with_the_host_at_the_same_path() -> None:
+    """Sandbox bind mounts are resolved by the host's Docker (see test_sandbox_runner)."""
+    compose = yaml.safe_load((ROOT / "deploy" / "gcp" / "compose.yaml").read_text("utf-8"))
+    api = compose["services"]["api"]
+    tmp = api["environment"]["TMPDIR"]
+    assert f"{tmp}:{tmp}" in api["volumes"]
+    assert "/var/run/docker.sock:/var/run/docker.sock" in api["volumes"]
+    exposed = {name: service.get("ports", []) for name, service in compose["services"].items()}
+    public = [p for ports in exposed.values() for p in ports if not p.startswith("127.0.0.1:")]
+    assert all(p.split(":")[0] in ("80", "443") for p in public), "only Caddy faces the internet"
+    assert not exposed["api"], "the API is reached through the web app only"

@@ -32,7 +32,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-02 | Recovery | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-03 | API latency, non-AI endpoints | `apps/api/tests/test_nfr.py` | tested |
 | NFR-04 | Engine recompute after an IR edit | `apps/api/tests/test_nfr.py` | tested |
-| NFR-05 | Generation and validation job | `apps/api/tests/test_export.py`, `tasks.py` | tested |
+| NFR-05 | Generation and validation job | `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `tasks.py` | tested |
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
 | NFR-07 | Cost accuracy | `apps/api/tests/test_crosscheck.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_size_map.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
@@ -56,7 +56,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | AFR-08 | Review findings in six lenses with one-click fixes | `apps/api/tests/test_ai_review.py` | tested |
 | AFR-09 | Eight reference patterns applied in one step | `apps/api/tests/test_ai_patterns.py`, `apps/api/tests/test_ai_review.py` | tested |
 | AFR-10 | Hosting lens switch and compare view | `apps/api/tests/test_ai_review.py` | tested |
-| AFR-11 | Starter project generated and passing the pipeline | `apps/api/tests/test_ai_generate.py` | tested |
+| AFR-11 | Starter project generated and passing the pipeline | `apps/api/tests/test_ai_generate.py`, `apps/api/tests/test_deploy_config.py` | tested |
 | AFR-12 | Priority profiles, library and learning path | `apps/api/tests/test_ai_guidance.py` | tested |
 | AFR-13 | Linked hosting design on a cloud lens | `apps/api/tests/test_ai_guidance.py` | tested |
 | AFR-14 | Lab bundle and evidence | `apps/api/tests/test_ai_guidance.py` | tested |

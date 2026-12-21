@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Start-up script for the CloudForge VM (Debian 12). Google runs it as root on every boot, so each
+# step is safe to repeat. It installs Docker from Docker's own signed apt repository, turns on
+# automatic security updates and creates the folders the containers share with the host.
+# No settings or keys are written here: release.sh does that from Secret Manager.
+set -euo pipefail
+
+if ! command -v docker >/dev/null; then
+  apt-get update
+  apt-get install -y ca-certificates curl gnupg unattended-upgrades
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
+  . /etc/os-release
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" \
+    > /etc/apt/sources.list.d/docker.list
+  apt-get update
+  apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+fi
+
+# Security updates install themselves; Docker's repository is included so the daemon stays patched.
+cat > /etc/apt/apt.conf.d/52cloudforge-upgrades <<'CONF'
+Unattended-Upgrade::Origins-Pattern { "origin=Debian,codename=${distro_codename}-security"; "origin=Docker"; };
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+CONF
+
+# Containers run as uid 10001 (see the Dockerfiles). jobs/ is the API's TMPDIR, shared at the same
+# path so the sandbox's bind mounts resolve; research/ holds the research queue database.
+install -d -m 0755 /srv/cloudforge
+install -d -m 0750 -o 10001 -g 10001 /srv/cloudforge/jobs /srv/cloudforge/research
+install -d -m 0700 /etc/cloudforge /srv/cloudforge/release
+
+systemctl enable --now docker
+install -d -m 0755 /var/lib/cloudforge
+touch /var/lib/cloudforge/ready

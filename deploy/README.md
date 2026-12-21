@@ -1,5 +1,8 @@
 # Deploying CloudForge
 
+**Google Cloud (one VM in Sydney, deployed from GitHub Actions) is in [`gcp/README.md`](gcp/README.md).**
+It runs export validation and keeps compute in Australia; the Vercel and Railway setup below does neither.
+
 Configuration only. Nothing here has been deployed: creating the Vercel and Railway projects,
 their accounts and their bills is the owner's decision (brief section 3, DECISIONS.md 202).
 

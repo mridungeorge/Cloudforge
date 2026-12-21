@@ -33,6 +33,11 @@ locked yet (needed for NFR-17).
 | actions/setup-node | v7 | |
 | Catalog | 0.32.0 | `packages/catalog/VERSION` (AI domain added at 0.32.0) |
 | Sandbox `/opt/aitools` | ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, PyYAML 6.0.4, types-PyYAML 6.0.12.20261122 | checks generated AI projects; image not rebuilt in this session |
+| Docker CLI in the API image | 29.10.2 | `docker:29.10.2-cli`, for export validation on the VM |
+| Caddy | 2.11.9 | HTTPS on the Google Cloud VM |
+| Web image base | `node:24-bookworm-slim` | tag only, not pinned by digest |
+| Docker Engine on the VM | latest from Docker's apt repository | not pinned; security updates install automatically |
+| google-github-actions/auth | v3 | |
 | anthropic (generated AI starter) | 2.16.0 | pinned in `packages/templates/ai/project` |
 
 ## Models (`config/llm.yaml`)

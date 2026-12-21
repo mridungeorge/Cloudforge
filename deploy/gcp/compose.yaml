@@ -1,0 +1,95 @@
+# CloudForge on one Google Cloud VM (deploy/gcp/README.md). Started by release.sh, never by hand:
+#   REGISTRY=... TAG=... DOMAIN=... DOCKER_GID=... docker compose -f compose.yaml up -d
+# Only Caddy is reachable from outside. The browser talks to the web app, which forwards /api/* to
+# the API on the internal network. Settings and keys come from /etc/cloudforge/app.env, which
+# release.sh writes from Secret Manager; none are in this file.
+name: cloudforge
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web]
+    networks: [edge]
+
+  web:
+    image: ${REGISTRY:?set REGISTRY}/web:${TAG:?set TAG}
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"] # loopback only, for release.sh's health check
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    depends_on: [api]
+    networks: [edge, app]
+
+  api:
+    image: ${REGISTRY}/api:${TAG}
+    restart: unless-stopped
+    env_file: /etc/cloudforge/app.env
+    environment:
+      # Export validation starts sandbox containers on the host's Docker. Bind mounts are
+      # resolved on the host, so the API's temporary folder is shared at the same path.
+      TMPDIR: /srv/cloudforge/jobs
+      CLOUDFORGE_SECURE_COOKIES: "1"
+      CLOUDFORGE_WEB_URL: https://${DOMAIN}
+      # The research review queue is the worker's database; both run as uid 10001.
+      CLOUDFORGE_RESEARCH_DB: /data/research.db
+    group_add: ["${DOCKER_GID:?set DOCKER_GID}"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/cloudforge/jobs:/srv/cloudforge/jobs
+      - /srv/cloudforge/research:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    networks: [app]
+
+  # Research worker and its egress proxy, as in apps/workers/research.compose.yaml: the worker has
+  # no route out except the proxy, which only opens tunnels to provider documentation hosts.
+  egress:
+    image: ${REGISTRY}/research:${TAG}
+    restart: unless-stopped
+    command: ["python", "apps/workers/egress_proxy.py", "--port", "3128"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    networks: [research, outside]
+
+  research:
+    image: ${REGISTRY}/research:${TAG}
+    restart: unless-stopped
+    command: ["python", "apps/workers/research_worker.py", "run", "--every", "24"]
+    depends_on: [egress]
+    env_file: /etc/cloudforge/research.env
+    environment:
+      CLOUDFORGE_EGRESS_PROXY: http://egress:3128
+      CLOUDFORGE_RESEARCH_DB: /data/research.db
+    volumes:
+      - /srv/cloudforge/research:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    networks: [research]
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+
+networks:
+  edge: {}
+  app: {}
+  research: {internal: true}
+  outside: {}
