@@ -233,6 +233,8 @@ class PostgresStore(Store):
                 copied = db.execute("select sha256 from copied_file").fetchone()
                 if copied and copied[0] != digest:
                     raise RuntimeError(f"{path} changed after it was copied to the database")
+                if copied:  # copied before, perhaps with no rows: every release runs this
+                    return {}
                 for table in ("users", "projects", "audit_log"):
                     if db.execute(f"select 1 from {table} limit 1").fetchone():
                         return {}

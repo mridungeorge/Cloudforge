@@ -207,3 +207,14 @@ def test_store_sql_has_no_character_the_postgres_rewrite_would_damage() -> None:
     """postgres.py turns every ? into a placeholder and % would start one."""
     source = (Path(__file__).parents[1] / "cloudforge" / "store.py").read_text("utf-8")
     assert "%" not in source
+
+
+@needs_postgres
+def test_an_empty_sqlite_store_can_be_copied_on_every_release(
+    postgres: PostgresStore, tmp_path: Path
+) -> None:
+    """The first copy on Google Cloud moved no rows, and the next release failed (2026-12-21)."""
+    path = tmp_path / "empty.db"
+    Store(path)
+    assert postgres.copy_from(path)["users"] == 0
+    assert postgres.copy_from(path) == {}
