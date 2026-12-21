@@ -83,3 +83,12 @@ def test_accounts_and_designs_are_kept_on_the_vm_disk_away_from_the_research_wor
 def test_terraform_cannot_replace_the_vm_that_holds_the_data() -> None:
     vm = (ROOT / "deploy" / "gcp" / "terraform" / "vm.tf").read_text("utf-8")
     assert re.search(r"^\s+deletion_protection\s*=\s*true", vm, flags=re.MULTILINE)
+
+
+def test_the_release_names_the_account_it_connects_as() -> None:
+    """The auth action hands gcloud a credentials file but no account name. With OS Login,
+    `gcloud compute ssh` then crashed with "quote_from_bytes() expected bytes" (2026-12-21)."""
+    path = ROOT / ".github" / "workflows" / "gcp-deploy.yml"
+    deploy = yaml.safe_load(path.read_text("utf-8"))["jobs"]["deploy"]
+    auth = next(s for s in deploy["steps"] if "/auth@" in s.get("uses", ""))
+    assert deploy["env"].get("CLOUDSDK_CORE_ACCOUNT") == auth["with"]["service_account"]

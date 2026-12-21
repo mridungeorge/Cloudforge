@@ -83,6 +83,8 @@ jobs:
     env:
       DOMAIN: ${{ vars.CLOUDFORGE_DOMAIN }}
       VM: cloudforge
+      # gcloud compute ssh looks up the OS Login user by this name; the auth step does not set it.
+      CLOUDSDK_CORE_ACCOUNT: ${{ vars.GCP_APP_DEPLOY_ACCOUNT }}
     steps:
       # The tag can be typed by hand and is passed to a remote shell, so check every value first.
       - name: Check inputs
