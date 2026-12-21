@@ -36,3 +36,18 @@ def test_the_api_shares_its_temporary_folder_with_the_host_at_the_same_path() ->
     public = [p for ports in exposed.values() for p in ports if not p.startswith("127.0.0.1:")]
     assert all(p.split(":")[0] in ("80", "443") for p in public), "only Caddy faces the internet"
     assert not exposed["api"], "the API is reached through the web app only"
+
+
+def test_every_github_variable_the_workflows_read_is_printed_or_documented() -> None:
+    gcp = ROOT / "deploy" / "gcp"
+    used = set()
+    for name in ("gcp-deploy.yml", "gcp-terraform.yml"):
+        text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        used |= set(re.findall(r"vars\.([A-Z_]+)", text))
+    outputs = (gcp / "terraform" / "outputs.tf").read_text(encoding="utf-8")
+    block = outputs.split('output "github_variables"')[1].split("\n}\n")[0]
+    printed = set(re.findall(r"^\s+([A-Z_]+)\s+=", block, flags=re.MULTILINE))
+    readme = (gcp / "README.md").read_text(encoding="utf-8")
+    terraform_workflow = (ROOT / ".github" / "workflows" / "gcp-terraform.yml").read_text("utf-8")
+    for variable in sorted(used - printed):
+        assert variable in readme or variable in terraform_workflow.split("\non:")[0], variable

@@ -38,6 +38,9 @@ locked yet (needed for NFR-17).
 | Web image base | `node:24-bookworm-slim` | tag only, not pinned by digest |
 | Docker Engine on the VM | latest from Docker's apt repository | not pinned; security updates install automatically |
 | google-github-actions/auth | v3 | |
+| actions/upload-artifact | v7 | eval results from CI |
+| Terraform (Google Cloud project) | 1.17.3 in CI; 1.9 or later accepted in Cloud Shell | `deploy/gcp/terraform` |
+| Terraform provider hashicorp/google | ~> 8.12 | latest 8.12.0 on 2026-12-21 |
 | anthropic (generated AI starter) | 2.16.0 | pinned in `packages/templates/ai/project` |
 
 ## Models (`config/llm.yaml`)

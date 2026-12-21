@@ -528,12 +528,14 @@ def snapshots() -> None:
     """Rewrite the generated-file snapshots. Review the diff before committing."""
     sys.path.insert(0, str(ROOT / "apps" / "api"))
     from cloudforge.catalog.loader import load_catalog
+    from cloudforge.deployment_review import write as write_deployment_review
     from cloudforge.generate.snapshot import update
     from cloudforge.landing import write
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
     update(catalog)
     write(catalog)  # the landing page's figures follow the catalogue and its prices
+    write_deployment_review(catalog)  # so does the deployment review's self-design
 
 
 def evals() -> None:

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Data flow from Cloud Armor policy",
+    "subtitle": "cloudforge-gcp (trial)",
+    "output": "dataflow-armor.html",
+    "feedback_links": false,
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    {
+      "label": "Internet"
+    },
+    {
+      "label": "Edge"
+    },
+    {
+      "label": "Compute"
+    },
+    {
+      "label": "Messaging and security"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "internet",
+      "type": "external",
+      "label": "Internet",
+      "sublabel": "users",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "armor",
+      "type": "cloud",
+      "label": "Cloud Armor policy",
+      "sublabel": "Cloud Armor",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "lb",
+      "type": "cloud",
+      "label": "HTTPS load balancer",
+      "sublabel": "External Application Load Balancer",
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "vm",
+      "type": "backend",
+      "label": "App VM",
+      "sublabel": "Compute Engine instance",
+      "stage": 2,
+      "row": 1
+    },
+    {
+      "id": "app_secret",
+      "type": "security",
+      "label": "App settings secret",
+      "sublabel": "Secret Manager",
+      "stage": 3,
+      "row": 1
+    }
+  ],
+  "flows": [
+    {
+      "id": "internet-to-armor",
+      "from": "internet",
+      "to": "armor",
+      "label": "HTTPS :443",
+      "classification": "public",
+      "variant": "emphasis"
+    },
+    {
+      "id": "armor-to-lb",
+      "from": "armor",
+      "to": "lb",
+      "label": "HTTPS :443",
+      "classification": "confidential",
+      "variant": "dashed"
+    },
+    {
+      "id": "lb-to-vm",
+      "from": "lb",
+      "to": "vm",
+      "label": "HTTP :80",
+      "classification": "confidential",
+      "variant": "default"
+    },
+    {
+      "id": "vm-to-app_secret",
+      "from": "vm",
+      "to": "app_secret",
+      "label": "HTTPS :443",
+      "classification": "confidential",
+      "variant": "default"
+    }
+  ]
+}

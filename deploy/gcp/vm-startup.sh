@@ -31,6 +31,25 @@ install -d -m 0755 /srv/cloudforge
 install -d -m 0750 -o 10001 -g 10001 /srv/cloudforge/jobs /srv/cloudforge/research
 install -d -m 0700 /etc/cloudforge /srv/cloudforge/release
 
+# Container logs go to Cloud Logging (docker logs still works through Docker's local cache).
+install -d -m 0755 /etc/docker
+cat > /etc/docker/daemon.json.new <<'JSON'
+{"log-driver": "gcplogs", "log-opts": {"gcp-meta-name": "cloudforge", "labels": "com.docker.compose.service"}}
+JSON
+if ! cmp -s /etc/docker/daemon.json.new /etc/docker/daemon.json; then
+  mv /etc/docker/daemon.json.new /etc/docker/daemon.json
+  systemctl restart docker # restart: unless-stopped brings the containers back
+else
+  rm /etc/docker/daemon.json.new
+fi
+
+# Google's Ops Agent: memory, disk and process metrics in Cloud Monitoring.
+if ! systemctl is-active --quiet google-cloud-ops-agent; then
+  curl -fsSL https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh -o /tmp/ops-agent.sh
+  bash /tmp/ops-agent.sh --also-install
+  rm -f /tmp/ops-agent.sh
+fi
+
 systemctl enable --now docker
 install -d -m 0755 /var/lib/cloudforge
 touch /var/lib/cloudforge/ready

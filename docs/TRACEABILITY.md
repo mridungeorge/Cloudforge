@@ -32,7 +32,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-02 | Recovery | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-03 | API latency, non-AI endpoints | `apps/api/tests/test_nfr.py` | tested |
 | NFR-04 | Engine recompute after an IR edit | `apps/api/tests/test_nfr.py` | tested |
-| NFR-05 | Generation and validation job | `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `tasks.py` | tested |
+| NFR-05 | Generation and validation job | `apps/api/tests/test_bill.py`, `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_deployment_review.py`, `apps/api/tests/test_eval_report.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `tasks.py` | tested |
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
 | NFR-07 | Cost accuracy | `apps/api/tests/test_crosscheck.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_size_map.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |
@@ -66,7 +66,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | ANFR-02 | Cost within 1% of hand calculation on golden designs | `apps/api/tests/test_ai_cost.py` | tested |
 | ANFR-03 | Engine recompute p95 under 500 ms for 100 nodes | `apps/api/tests/test_ai_engines.py` | tested |
 | ANFR-04 | Golden interviews: 18 of 20 produce an IR with the expected properties | `evals/ai_run.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
-| ANFR-05 | Hard-rule violations in final designs: 0 | `evals/ai_run.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
+| ANFR-05 | Hard-rule violations in final designs: 0 | `apps/api/tests/test_eval_report.py`, `evals/ai_run.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | ANFR-06 | Every cloud test still passes after each phase | `docs/signoff.yaml` | record awaiting sign-off |
 
 59 of 62 have a test. Awaiting sign-off: FR-17, NFR-01, NFR-02, NFR-07, NFR-08, NFR-12, NFR-13, NFR-14, NFR-15, NFR-16, NFR-18, ANFR-04, ANFR-05, ANFR-06.

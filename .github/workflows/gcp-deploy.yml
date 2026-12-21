@@ -1,6 +1,7 @@
 name: Deploy to Google Cloud
 
-# Puts main live on one Compute Engine VM in Sydney (deploy/gcp/README.md). It does nothing until
+# Puts main live on the Compute Engine VM in Sydney that deploy/gcp/terraform creates
+# (deploy/gcp/README.md). It does nothing until
 # the repository variable GCP_DEPLOY_ENABLED is "true". It runs after CI passes on a push to main,
 # or by hand: give a commit's full SHA as `tag` to go back to an earlier release without building.
 #
@@ -97,28 +98,9 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
           service_account: ${{ vars.GCP_APP_DEPLOY_ACCOUNT }}
 
-      - name: Create the VM if there is none
-        run: |
-          gcloud config set project "$PROJECT"
-          if ! gcloud compute instances describe "$VM" --zone "$ZONE" >/dev/null 2>&1; then
-            # 8 GB: the export sandbox alone may use 4 GB (apps/api/cloudforge/generate/pipeline.py).
-            gcloud compute instances create "$VM" --zone "$ZONE" \
-              --machine-type e2-standard-2 \
-              --image-family debian-12 --image-project debian-cloud \
-              --boot-disk-size 50GB --boot-disk-type pd-balanced \
-              --subnet "cloudforge-$REGION" --address cloudforge-ip --tags cloudforge \
-              --service-account "cloudforge-vm@$PROJECT.iam.gserviceaccount.com" \
-              --scopes cloud-platform \
-              --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring \
-              --metadata enable-oslogin=TRUE,block-project-ssh-keys=TRUE \
-              --metadata-from-file startup-script=deploy/gcp/vm-startup.sh
-          else
-            gcloud compute instances add-metadata "$VM" --zone "$ZONE" \
-              --metadata-from-file startup-script=deploy/gcp/vm-startup.sh
-          fi
-
       - name: Release
         run: |
+          gcloud config set project "$PROJECT"
           ssh() { gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --quiet --command "$1"; }
           # A new VM takes a minute or two before SSH answers.
           for attempt in $(seq 20); do
@@ -126,7 +108,8 @@ jobs:
             [ "$attempt" = 20 ] && exit 1
             sleep 15
           done
-          # Apply any change to the start-up script now rather than at the next reboot.
+          # Terraform keeps the start-up script in the VM's metadata; apply any change now
+          # rather than at the next reboot.
           ssh "sudo google_metadata_script_runner startup"
           ssh "rm -rf /tmp/cloudforge-release && mkdir -p /tmp/cloudforge-release"
           gcloud compute scp --zone "$ZONE" --tunnel-through-iap --quiet \

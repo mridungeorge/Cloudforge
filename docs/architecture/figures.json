@@ -1,0 +1,62 @@
+{
+  "catalog_version": "0.32.0",
+  "issues": [],
+  "availability_pct": "99.830",
+  "target_pct": "99.0",
+  "meets_target": true,
+  "single_points_of_failure": [
+    "the whole design runs in one zone",
+    "a single virtual machine"
+  ],
+  "findings": [
+    {
+      "id": "CO02",
+      "severity": "high",
+      "title": "Internal traffic is unencrypted",
+      "detail": "lb -> vm uses http"
+    },
+    {
+      "id": "CO04",
+      "severity": "high",
+      "title": "Sensitive data has no dedicated customer-managed key",
+      "detail": "data is encrypted with the shared platform key"
+    },
+    {
+      "id": "AV07",
+      "severity": "medium",
+      "title": "A single virtual machine is on a request path",
+      "detail": "App VM is one machine; use a virtual machine group"
+    },
+    {
+      "id": "ID02",
+      "severity": "medium",
+      "title": "The application behind the load balancer must authenticate callers",
+      "detail": "the load balancer does not authenticate requests"
+    },
+    {
+      "id": "OP02",
+      "severity": "medium",
+      "title": "Alerts go to a placeholder address",
+      "detail": "set a real alert_email on Logging, uptime check, alert, budget"
+    },
+    {
+      "id": "OP06",
+      "severity": "medium",
+      "title": "Virtual machines add patching work for a solo operator",
+      "detail": "a container service or functions need less patching"
+    }
+  ],
+  "google_cloud_priced": false,
+  "compare_usd_month": {
+    "aws": {
+      "region": "ap-southeast-2",
+      "on_demand_usd": "170.35",
+      "complete": true
+    },
+    "azure": {
+      "region": "australiaeast",
+      "on_demand_usd": "633.66",
+      "complete": true
+    }
+  }
+}

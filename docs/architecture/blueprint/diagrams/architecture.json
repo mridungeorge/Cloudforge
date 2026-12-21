@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "cloudforge-gcp: architecture on GCP",
+    "subtitle": "cloudforge-gcp (trial)",
+    "output": "architecture.html",
+    "feedback_links": false,
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "internet",
+      "type": "external",
+      "label": "Internet",
+      "sublabel": "users"
+    },
+    {
+      "id": "fw",
+      "type": "cloud",
+      "label": "Firewall rules",
+      "sublabel": "VPC firewall rules",
+      "explanation": "Firewall rules"
+    },
+    {
+      "id": "armor",
+      "type": "cloud",
+      "label": "Cloud Armor policy",
+      "sublabel": "Cloud Armor",
+      "explanation": "Web application firewall"
+    },
+    {
+      "id": "lb",
+      "type": "cloud",
+      "label": "HTTPS load balancer",
+      "sublabel": "External Application Load Balancer",
+      "explanation": "HTTP load balancer"
+    },
+    {
+      "id": "nat",
+      "type": "cloud",
+      "label": "Cloud NAT (model API, Supabase, image pulls)",
+      "sublabel": "Cloud NAT",
+      "explanation": "NAT egress"
+    },
+    {
+      "id": "vm",
+      "type": "backend",
+      "label": "App VM",
+      "sublabel": "Compute Engine instance",
+      "explanation": "Single VM"
+    },
+    {
+      "id": "vm_identity",
+      "type": "security",
+      "label": "VM service account",
+      "sublabel": "Service account",
+      "explanation": "Workload identity"
+    },
+    {
+      "id": "app_secret",
+      "type": "security",
+      "label": "App settings secret",
+      "sublabel": "Secret Manager",
+      "explanation": "Secrets"
+    },
+    {
+      "id": "tf_state",
+      "type": "database",
+      "label": "Terraform state bucket",
+      "sublabel": "Cloud Storage",
+      "explanation": "Object storage"
+    },
+    {
+      "id": "backup",
+      "type": "cloud",
+      "label": "Daily disk snapshots",
+      "sublabel": "Backup and DR Service",
+      "explanation": "Backup policy"
+    },
+    {
+      "id": "dns",
+      "type": "cloud",
+      "label": "App domain (optional Cloud DNS)",
+      "sublabel": "Cloud DNS",
+      "explanation": "DNS zone"
+    },
+    {
+      "id": "ops",
+      "type": "cloud",
+      "label": "Logging, uptime check, alert, budget",
+      "sublabel": "Cloud Monitoring + Logging",
+      "explanation": "Observability"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Region australia-southeast1 (Australia East (Sydney)), 1 zones",
+      "wraps": [
+        "fw",
+        "armor",
+        "lb",
+        "nat",
+        "vm",
+        "vm_identity",
+        "app_secret",
+        "tf_state",
+        "backup",
+        "dns",
+        "ops"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Edge subnet",
+      "wraps": [
+        "lb",
+        "nat"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "App subnet",
+      "wraps": [
+        "vm"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "internet-to-armor",
+      "from": "internet",
+      "to": "armor",
+      "label": "HTTPS :443",
+      "variant": "emphasis"
+    },
+    {
+      "id": "armor-to-lb",
+      "from": "armor",
+      "to": "lb",
+      "label": "HTTPS :443",
+      "variant": "default"
+    },
+    {
+      "id": "lb-to-vm",
+      "from": "lb",
+      "to": "vm",
+      "label": "HTTP :80",
+      "variant": "default"
+    },
+    {
+      "id": "vm_identity-to-app_secret",
+      "from": "vm_identity",
+      "to": "app_secret",
+      "label": "HTTPS :443",
+      "variant": "default"
+    },
+    {
+      "id": "vm-to-app_secret",
+      "from": "vm",
+      "to": "app_secret",
+      "label": "HTTPS :443",
+      "variant": "default"
+    },
+    {
+      "id": "backup-to-vm",
+      "from": "backup",
+      "to": "vm",
+      "label": "HTTPS :443",
+      "variant": "default"
+    },
+    {
+      "id": "backup-to-tf_state",
+      "from": "backup",
+      "to": "tf_state",
+      "label": "HTTPS :443",
+      "variant": "default"
+    }
+  ]
+}

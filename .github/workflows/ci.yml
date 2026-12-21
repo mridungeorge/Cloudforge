@@ -28,6 +28,32 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           CLOUDFORGE_LLM_PROVIDER: ${{ vars.CLOUDFORGE_LLM_PROVIDER }}
+      # Live runs write evals/results; the report goes on the run's summary page and the files
+      # are kept as an artifact, because the runner's disk is thrown away.
+      - if: always()
+        run: python evals/report.py >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-results
+          path: evals/results/
+          if-no-files-found: ignore
+
+  # The Google Cloud project's Terraform (deploy/gcp/terraform): formatted and valid. No
+  # credentials: validate reads the provider schema only.
+  gcp-terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - name: Format and validate
+        working-directory: deploy/gcp/terraform
+        run: |
+          terraform fmt -check -diff -recursive
+          terraform init -backend=false -input=false
+          terraform validate
 
   test:
     runs-on: ubuntu-latest

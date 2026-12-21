@@ -1,0 +1,85 @@
+name: Google Cloud infrastructure
+
+# Applies deploy/gcp/terraform to CloudForge's Google Cloud project. It does nothing until the
+# repository variable GCP_DEPLOY_ENABLED is "true". It runs after CI passes on a push to main that
+# changes the Terraform or the VM's start-up script, or by hand. The first apply is run by the
+# owner in Cloud Shell (deploy/gcp/bootstrap.sh), because it creates the identity used here.
+#
+# The `production` environment is where the owner can require approval before each apply.
+# Variables (printed by the first apply): GCP_APP_PROJECT_ID, GCP_APP_WORKLOAD_PROVIDER,
+# GCP_APP_TERRAFORM_ACCOUNT, GCP_APP_STATE_BUCKET, CLOUDFORGE_DOMAIN; optional
+# CLOUDFORGE_ALERT_EMAIL, GCP_BILLING_ACCOUNT, GCP_BUDGET_AMOUNT, GCP_BUDGET_CURRENCY,
+# GCP_MANAGE_DNS.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: gcp-terraform
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    if: >-
+      vars.GCP_DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    outputs:
+      infra: ${{ steps.diff.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - id: diff
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ "$MANUAL" = true ] || git diff --name-only HEAD~1 HEAD | grep -qE '^deploy/gcp/(terraform/|vm-startup\.sh)'; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  apply:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    defaults:
+      run:
+        working-directory: deploy/gcp/terraform
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_project_id: ${{ vars.GCP_APP_PROJECT_ID }}
+      TF_VAR_domain: ${{ vars.CLOUDFORGE_DOMAIN }}
+      TF_VAR_alert_email: ${{ vars.CLOUDFORGE_ALERT_EMAIL }}
+      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+      TF_VAR_budget_amount: ${{ vars.GCP_BUDGET_AMOUNT || '100' }}
+      TF_VAR_budget_currency: ${{ vars.GCP_BUDGET_CURRENCY || 'AUD' }}
+      TF_VAR_manage_dns: ${{ vars.GCP_MANAGE_DNS || 'false' }}
+      STATE_BUCKET: ${{ vars.GCP_APP_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
+          service_account: ${{ vars.GCP_APP_TERRAFORM_ACCOUNT }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform init -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform plan -out=tfplan
+      - run: terraform apply tfplan

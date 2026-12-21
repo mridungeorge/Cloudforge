@@ -1,0 +1,294 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "name": "cloudforge-gcp",
+    "environment": "trial",
+    "owner": "cloudforge"
+  },
+  "requirements": {
+    "workload_type": "web",
+    "users_peak_concurrent": 20,
+    "availability_target_pct": 99.0,
+    "rto_minutes": 240,
+    "rpo_minutes": 1440,
+    "data_classification": "confidential",
+    "data_residency": "Australia",
+    "budget_monthly_usd": 70,
+    "team_ops_maturity": "solo",
+    "priorities": [
+      "cost_first",
+      "simplicity_first",
+      "security_first"
+    ]
+  },
+  "placement": {
+    "primary_region": "au_east",
+    "zones": 1,
+    "dr_region": null,
+    "dr_strategy": "backup_restore"
+  },
+  "nodes": [
+    {
+      "id": "net",
+      "kind": "network",
+      "name": "cloudforge network",
+      "props": {
+        "cidr": "10.20.0.0/16"
+      }
+    },
+    {
+      "id": "edge_subnet",
+      "kind": "subnet_tier",
+      "name": "Edge subnet",
+      "parent": "net",
+      "props": {
+        "tier": "public"
+      }
+    },
+    {
+      "id": "fw",
+      "kind": "firewall_rules",
+      "name": "Firewall rules",
+      "parent": "net"
+    },
+    {
+      "id": "app_subnet",
+      "kind": "subnet_tier",
+      "name": "App subnet",
+      "parent": "net",
+      "props": {
+        "tier": "private"
+      }
+    },
+    {
+      "id": "armor",
+      "kind": "waf",
+      "name": "Cloud Armor policy",
+      "props": {
+        "rate_limit_per_5_min": 600
+      },
+      "usage": {
+        "requests_million_month": 0.5
+      }
+    },
+    {
+      "id": "lb",
+      "kind": "load_balancer_http",
+      "name": "HTTPS load balancer",
+      "parent": "edge_subnet",
+      "props": {
+        "health_check_path": "/api/health"
+      },
+      "usage": {
+        "hours_per_month": 730,
+        "requests_per_second_avg": 1
+      }
+    },
+    {
+      "id": "nat",
+      "kind": "nat_egress",
+      "name": "Cloud NAT (model API, Supabase, image pulls)",
+      "parent": "edge_subnet",
+      "props": {
+        "per_zone": false
+      },
+      "usage": {
+        "hours_per_month": 730,
+        "data_processed_gb_month": 10
+      }
+    },
+    {
+      "id": "vm",
+      "kind": "vm_single",
+      "name": "App VM",
+      "parent": "app_subnet",
+      "props": {
+        "vcpu": 2,
+        "memory_gb": 8,
+        "os_disk_gb": 50
+      },
+      "usage": {
+        "hours_per_month": 730
+      }
+    },
+    {
+      "id": "vm_identity",
+      "kind": "workload_identity",
+      "name": "VM service account",
+      "props": {
+        "service": "compute"
+      }
+    },
+    {
+      "id": "app_secret",
+      "kind": "secrets",
+      "name": "App settings secret",
+      "props": {
+        "recovery_window_days": 7
+      },
+      "usage": {
+        "secrets_count": 1
+      }
+    },
+    {
+      "id": "tf_state",
+      "kind": "object_storage",
+      "name": "Terraform state bucket",
+      "props": {
+        "versioning": true,
+        "noncurrent_expiry_days": 90
+      },
+      "usage": {
+        "storage_gb": 1,
+        "requests_million_month": 0.01
+      }
+    },
+    {
+      "id": "backup",
+      "kind": "backup_policy",
+      "name": "Daily disk snapshots",
+      "props": {
+        "frequency": "daily",
+        "retention_days": 30
+      },
+      "usage": {
+        "backup_storage_gb": 10
+      }
+    },
+    {
+      "id": "dns",
+      "kind": "dns_zone",
+      "name": "App domain (optional Cloud DNS)",
+      "props": {
+        "domain": "example.com"
+      },
+      "usage": {
+        "queries_million_month": 0.1
+      }
+    },
+    {
+      "id": "ops",
+      "kind": "observability",
+      "name": "Logging, uptime check, alert, budget",
+      "props": {
+        "log_retention_days": 365,
+        "alert_email": "alerts@example.com"
+      },
+      "usage": {
+        "logs_ingested_gb_month": 5,
+        "alarms_count": 2
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "internet",
+      "to": "armor",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "public",
+      "data_gb_month": 20
+    },
+    {
+      "from": "armor",
+      "to": "lb",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private",
+      "data_gb_month": 20
+    },
+    {
+      "from": "lb",
+      "to": "vm",
+      "protocol": "http",
+      "port": 80,
+      "exposure": "private",
+      "data_gb_month": 20
+    },
+    {
+      "from": "vm_identity",
+      "to": "app_secret",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private"
+    },
+    {
+      "from": "vm",
+      "to": "app_secret",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private"
+    },
+    {
+      "from": "backup",
+      "to": "vm",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private"
+    },
+    {
+      "from": "backup",
+      "to": "tf_state",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "d1",
+      "topic": "App VM",
+      "choice": "vm_single",
+      "why": "Runs Caddy, the web app, the API, the research worker and the export sandbox with Docker Compose. The API starts export-check containers through the host Docker socket, which serverless platforms cannot offer; one e2-standard-2 keeps the trial inside the free credit.",
+      "alternatives": [
+        "container_service",
+        "kubernetes"
+      ]
+    },
+    {
+      "id": "d2",
+      "topic": "data",
+      "choice": "Supabase Sydney (outside Google Cloud)",
+      "why": "Sign-in and the project database already run on Supabase in Sydney with row-level security tested in CI; moving them would add Cloud SQL cost during a trial.",
+      "alternatives": [
+        "sql_database"
+      ]
+    },
+    {
+      "id": "d3",
+      "topic": "HTTPS load balancer",
+      "choice": "HTTPS load balancer with Cloud Armor in front of a private VM",
+      "why": "CloudForge's own rules let only a load balancer, gateway, CDN or WAF face the internet. The trial deliberately runs Caddy on a public VM instead, to stay inside the free credit; docs/architecture/README.md lists that gap and what closing it costs.",
+      "alternatives": [
+        "Caddy on a public VM (the trial)"
+      ]
+    },
+    {
+      "id": "d4",
+      "topic": "Deploy identity",
+      "choice": "Workload identity federation for GitHub, no service account keys",
+      "why": "Deploys and Terraform run only from this repository's main branch; there is no long-lived key to leak.",
+      "alternatives": [
+        "service account key in a GitHub secret"
+      ]
+    },
+    {
+      "id": "d5",
+      "topic": "model",
+      "choice": "NVIDIA API for the model, Anthropic as the alternative",
+      "why": "Free tier for the trial. The model never produces prices, SLA figures or Terraform; engines and templates do.",
+      "alternatives": [
+        "Vertex AI"
+      ]
+    },
+    {
+      "id": "d6",
+      "topic": "Daily disk snapshots",
+      "choice": "Rebuild from Terraform and the latest disk snapshot",
+      "why": "User data lives in Supabase. The VM holds only the research review queue, so a daily snapshot kept 30 days and a four-hour rebuild target fit a trial run by one person.",
+      "alternatives": [
+        "warm standby in australia-southeast2"
+      ]
+    }
+  ]
+}
