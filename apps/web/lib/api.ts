@@ -329,8 +329,8 @@ export const api = {
     request<LoginResult>("POST", "/v1/auth/login", { email, password }),
   signInOptions: () => request<SignInOptions>("GET", "/v1/auth/options"),
   recover: (email: string) => request<void>("POST", "/v1/auth/recover", { email }),
-  resetPassword: (token: string, password: string) =>
-    request<void>("POST", "/v1/auth/reset", { token, password }),
+  resetPassword: (token: string, password: string, code?: string) =>
+    request<void>("POST", "/v1/auth/reset", { token, password, ...(code ? { code } : {}) }),
   githubStatus: () => request<GitHubStatus>("GET", "/v1/github/status"),
   githubRepos: () => request<string[]>("GET", "/v1/github/repos"),
   githubPush: (jobId: string, repo: string, branch: string, pullRequest: boolean) =>

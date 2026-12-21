@@ -5,6 +5,7 @@ Props travel as key/value strings and are typed here against the kind's catalog 
 """
 
 import json
+import logging
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
 from cloudforge.pricing.engine import Estimate
 from cloudforge.retrieval import search
 from cloudforge.review.engine import Review, evaluate_design
+
+log = logging.getLogger(__name__)
 
 CLOUDS = ["aws", "azure", "gcp"]
 REQUIREMENT_KEYS = (
@@ -386,6 +389,11 @@ class ToolRunner:
         except ValidationError as error:
             # Limits the schema states only in words, such as text lengths.
             message = "; ".join(f"{e['loc'][-1]}: {e['msg']}" for e in error.errors())
+        except Exception:
+            # A bug must not end the turn: its model calls would go uncharged. The details stay
+            # in the log; the model hears only that the call failed.
+            log.exception("tool %s failed", name)
+            message = "the tool failed; try another way"
         return ToolResult(
             json.dumps(
                 {"error": message, "fix": "correct the input and call again"}

@@ -9,14 +9,25 @@
 insert into auth.users (id) values (:alice), (:bob), (:carol);
 set role authenticated;
 
--- Alice and Bob each create a project and become its owner.
+-- A client cannot choose a project's id (security audit X-fecbbf3069).
 set request.jwt.claim.sub = :alice;
-insert into public.projects (id, name) values (:pa, 'alpha') returning id;
+select public.expect_error($$
+  insert into public.projects (id, name) values ('10000000-0000-0000-0000-0000000000ff', 'x')$$,
+  '42501');
+
+-- Alice and Bob each own a project. The fixed ids are written as the database owner.
+reset role;
+insert into public.projects (id, name, created_by) values (:pa, 'alpha', :alice) returning id;
+-- Versions are written by the API's functions, not directly (security audit F-913b03fd09).
+reset role;
 insert into public.ir_versions (id, project_id, version, document)
   values ('20000000-0000-0000-0000-00000000000a', :pa, 1, '{"schema_version": "1.0"}');
+set role authenticated;
 
+reset role;
+insert into public.projects (id, name, created_by) values (:pb, 'beta', :bob) returning id;
+set role authenticated;
 set request.jwt.claim.sub = :bob;
-insert into public.projects (id, name) values (:pb, 'beta') returning id;
 
 -- Bob sees nothing of Alice's and cannot write into it.
 do $$ begin
@@ -36,7 +47,7 @@ select public.expect_error($$
 select public.expect_error($$
   insert into public.layouts values
   ('20000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000b', '{}')$$,
-  '23503');
+  '42501');
 select public.expect_error('select * from public.review_item', '42501');
 select public.expect_error('select * from public.fetched_page', '42501');
 select public.expect_error($$
@@ -91,5 +102,21 @@ do $$ begin
   assert (select count(*) from public.ir_versions) = 0, 'versions cascade';
   assert (select count(*) from public.project_members
           where project_id = '10000000-0000-0000-0000-00000000000a') = 0, 'members cascade';
-  assert (select count(*) from public.audit_log) = 2, 'audit survives';
+  assert (select count(*) from public.audit_log) = 3, 'audit survives, with the deletion';
+  assert (select actor from public.audit_log where action = 'project.deleted')
+         = '00000000-0000-0000-0000-00000000000a', 'the deletion names who did it';
 end $$;
+
+-- With a verified second factor, a password-only session cannot create a project, by the
+-- function or directly (security audit X-c8a620006a).
+reset role;
+insert into auth.mfa_factors values (:carol, 'verified');
+set role authenticated;
+set request.jwt.claim.sub = :carol;
+set request.jwt.claims = '{"aal": "aal1"}';
+select public.expect_error($$select public.create_project('x', '{"schema_version": "1.0"}')$$, '42501');
+select public.expect_error($$insert into public.projects (name) values ('x')$$, '42501');
+set request.jwt.claims = '{"aal": "aal2"}';
+select public.create_project('carol''s', '{"schema_version": "1.0"}') is not null as created;
+reset role;
+set request.jwt.claims = '';

@@ -182,6 +182,7 @@ The sandbox checks every lab with yamllint, `docker compose config`, kubeconform
 | `POST /v1/engines/preview?node=ID` | The generated code entries for one node, for the inspector |
 | `POST /v1/engines/simulate` | Path trace, failure drill and load scaling for the simulate panel |
 | `/v1/auth/signup`, `login`, `logout`, `me` | Local accounts and sessions |
+| `GET /v1/auth/options` | Whether sign-up is by invitation and password reset is offered (no sign-in) |
 | `GET /v1/auth/me/export`, `DELETE /v1/auth/me` | Download all your data; delete your account |
 | `POST /v1/auth/recover`, `reset` | Mail a reset link; set a new password from it |
 | `/v1/auth/mfa`, `mfa/enroll`, `mfa/confirm`, `mfa/verify` | Two-step sign-in: status, set up, confirm, sign-in code; `DELETE` switches it off |

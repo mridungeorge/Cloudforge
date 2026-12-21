@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from cloudforge.main import app
 from fastapi.testclient import TestClient
 
@@ -55,3 +56,12 @@ def test_compare_gives_each_cloud_and_says_why_one_is_missing() -> None:
     assert totals["aws"] != totals["azure"]
     assert body["clouds"]["gcp"]["availability"]["composite_pct"] == "99.820"
     assert "Cloud Billing API key" in body["unavailable"]["gcp"]
+
+
+def test_engine_runs_are_limited_per_person(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each run can take seconds of CPU on the shared API (security audit follow-up)."""
+    monkeypatch.setenv("CLOUDFORGE_ENGINE_RUNS_PER_HOUR", "2")
+    doc = design("three_tier")
+    assert client.post("/v1/engines/evaluate", json=doc).status_code == 200
+    assert client.post("/v1/engines/compare", json=doc).status_code == 200
+    assert client.post("/v1/engines/evaluate", json=doc).status_code == 429

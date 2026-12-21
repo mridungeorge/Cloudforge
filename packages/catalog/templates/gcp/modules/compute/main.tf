@@ -106,8 +106,9 @@ resource "google_cloud_run_v2_service_iam_member" "invoker" {
   member   = var.members[each.value.caller]
 }
 
-# A service behind the load balancer takes traffic only from it: ingress is limited, so the
-# invoker check is turned off in place of granting access to everyone.
+# A service behind the load balancer takes traffic from it, so the invoker check is turned off
+# in place of granting access to everyone. Its ingress also admits requests from inside this
+# project's VPC networks: those callers are trusted, so keep untrusted workloads out of them.
 resource "google_cloud_run_v2_service" "this" {
   for_each = var.services
 

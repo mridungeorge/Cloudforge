@@ -33,7 +33,8 @@ def test_a_long_conversation_is_summarised_under_the_limit() -> None:
     assert messages[-1]["content"] == history[-1][1]
     first = messages[0]["content"]
     assert first.startswith("<earlier_conversation>")
-    assert "message 0" in first  # the user's earliest request is named in the summary
+    # Messages this long are pasted documents: the summary keeps their size, not their words.
+    assert "pasted a document of 20," in first and "message 0" not in first
     assert "The design is the record" in first
 
 

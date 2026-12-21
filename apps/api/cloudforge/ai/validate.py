@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from cloudforge.ai.catalog import AiCatalog
 from cloudforge.ai.models import USER, AiIR, AiNode
+from cloudforge.ir.models import _small_map
 from cloudforge.ir.validate import Issue
 
 
@@ -56,6 +57,12 @@ def _node(node: AiNode, catalog: AiCatalog) -> list[Issue]:
         message = f"{node.id}: kind '{node.kind}' is not in the AI catalog"
         return [Issue(code="unknown_kind", message=message, node_id=node.id)]
     issues: list[Issue] = []
+    for lens, values in node.overrides:  # free-form maps, so only their size is checked
+        try:
+            _small_map(values)
+        except ValueError as error:
+            message = f"{node.id}: overrides.{lens}: {error}"
+            issues.append(Issue(code="invalid_overrides", message=message, node_id=node.id))
     for code, resolve, values in (
         ("invalid_prop", catalog.resolve_props, node.props),
         ("invalid_usage", catalog.resolve_usage, node.usage),

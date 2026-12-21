@@ -12,6 +12,7 @@ HISTORY_MESSAGES = 40
 CHARS_PER_TOKEN = 4  # a conservative estimate for English text; no API call is made to count
 REQUEST_CHARS = 200  # how much of each earlier request the summary keeps
 SUMMARY_TOKENS = 4_000  # room kept for the summary itself
+PASTED_CHARS = 1500  # the same threshold as agent.graph.PASTED_CHARS, which imports this module
 
 
 def estimate_tokens(text: str) -> int:
@@ -19,7 +20,14 @@ def estimate_tokens(text: str) -> int:
 
 
 def _summary(dropped: Sequence[tuple[str, str]]) -> str:
-    asked = [" ".join(text.split())[:REQUEST_CHARS] for author, text in dropped if author == "user"]
+    # A pasted document is data, not a request, so only its size is kept (audit X-62694527ee).
+    asked = [
+        f"(pasted a document of {len(text):,} characters)"
+        if len(text) >= PASTED_CHARS
+        else " ".join(text.split())[:REQUEST_CHARS]
+        for author, text in dropped
+        if author == "user"
+    ]
     lines = [f"- {a}" for a in asked]
     while lines and estimate_tokens("\n".join(lines)) > SUMMARY_TOKENS:
         lines.pop(0)  # keep the most recent requests when even the list is too long

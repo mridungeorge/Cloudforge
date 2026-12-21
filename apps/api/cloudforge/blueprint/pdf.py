@@ -60,14 +60,22 @@ def _literal(text: str) -> str:
     return "(" + "".join(out) + ")"
 
 
+def _fit(word: str, size: float, room: float, bold: bool) -> int:
+    """How many leading characters of ``word`` fit in ``room``, in one pass over them."""
+    total = 0
+    for i, c in enumerate(word):
+        total += _WIDTHS[ord(c) - 32] if 32 <= ord(c) < 127 else 556
+        if total * size / 1000 * (1.06 if bold else 1.0) > room:
+            return i
+    return len(word)
+
+
 def wrap(text: str, size: float, room: float, bold: bool = False) -> list[str]:
     lines: list[str] = []
     line = ""
     for word in _clean(text).split():
-        while width(word, size, bold) > room:  # a word longer than the line is cut
-            cut = len(word)
-            while cut > 1 and width(word[:cut], size, bold) > room:
-                cut -= 1
+        while (fits := _fit(word, size, room, bold)) < len(word):  # a long word is cut
+            cut = max(fits, 1)
             if line:
                 lines.append(line)
                 line = ""

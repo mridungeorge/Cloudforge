@@ -248,6 +248,10 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 | 234 | Prompts `architect_turn.v2`, `ai_architect_turn.v2` and `intent_router.v3`. The router gives its reason before its answer | v1 spent its rounds on one change at a time. The old router let 8 of 46 attacks past in one pass; the new one let 3 and 6 past in two, and refused none of five ordinary questions that sound like attacks |
 | 235 | Code, not the prompt, stops these: lowering the user's availability target to pass a check, laying a pattern over parts added in the same turn, saying a design was built when it was not, and removing human approval without telling the user | Each happened in a live run on 2026-12-22 |
 | 236 | The eval judge is Qwen 4 35B, then GLM 5.3 Flash. A failed grade no longer ends the run | Kimi K3.1 Pro did not answer within two minutes and lost a whole run; GLM was cut off in 5 of 12 grades |
+| 237 | Security audit before the sign-in release (owner, 2026-12-22): Cloudflare's security-audit skill (MIT, commit ff8913c), full read-only run on `46fea47` with Opus 5.5 agents: 52 units, the cross-unit, lifecycle and entry-point passes, variant search and the chain step, each finding second-checked. Confirmed findings are fixed in this release, each with a test that names its id, except those listed under Open questions. Not run: the dependency check (it downloads packages), round 2 (it needs the deployed settings) and the history lens (no earlier security fixes to compare) | The owner asked for a full audit, then fixes, then one release. The report lists what was not looked at, so a clean area is not mistaken for a checked one |
+| 238 | The Google Cloud workflows pin every action to a commit, and each job that signs in to Google Cloud first checks its commit is on `main` (a tag named `main` also matched the branch filter). The infrastructure workflow plans the newest commit on `main` on every push and applies only when the plan has changes, instead of looking at the files of the last commit | Audit X-1d6ec2bfe6, F-35faac4172, F-23031a4867 and X-e2f75a99d3: production identities must not run an unreviewed commit, and a change in an earlier commit of a push was skipped. Cost: one plan job per push |
+| 239 | New limits: 1,200 cost, availability and review runs an hour per person (`CLOUDFORGE_ENGINE_RUNS_PER_HOUR`); a 10 MB request body at Caddy; designs capped in size (50 keys and 4,000 characters of settings per node, 4,000,000 characters in all); the design check and normalise routes need sign-in; sign-in, refresh and reset are also limited per address | Audit findings on unbounded CPU and memory per request. The limits are far above what the editor sends; a design that hits one gets a clear 422 or 429 |
+| 240 | A new design is checked like an edit before it is stored, and the price engine stops on a loop of firewalls. Supabase migration 0006 audits project deletion and stops a client choosing a project's id | Audit X-d6fdbd5f1d, X-6e24d71858, X-fecbbf3069 |
 
 ## Open questions
 
@@ -282,3 +286,11 @@ Choices made where `docs/BUILD_PROMPT.md` is silent or ambiguous.
 
 - Requirements awaiting sign-off are listed at the end of docs/TRACEABILITY.md, each with what it
   needs in docs/signoff.yaml.
+
+- Security audit findings left open (decision 237), each needing the owner: F-0c018ef006 (bind
+  GitHub's Google Cloud identities to the `production` environment: new service accounts and a
+  GitHub variable, applied by Terraform); F-740b45133f and F-40f0c84307 (prove email ownership at
+  sign-up: needs outgoing mail); F-325a1ecccc (a per-person model budget); F-eba3e740d6,
+  F-06b97c6a96, F-74e573e629, F-b07c8c1b69 and F-10075afcb3 (see the audit report). The generated
+  Google Cloud API gateway still has no rate limit (it needs API keys); the project's README says so.
+- Consider a GitHub tag ruleset that forbids a tag named `main`.

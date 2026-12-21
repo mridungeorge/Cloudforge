@@ -23,8 +23,6 @@ OPEN = {
     ("GET", "/health"),
     ("GET", "/v1/catalog"),
     ("GET", "/v1/ir/schema"),
-    ("POST", "/v1/ir/normalize"),
-    ("POST", "/v1/ir/validate"),
     ("GET", "/v1/chat/status"),
     ("POST", "/v1/auth/signup"),
     ("POST", "/v1/auth/login"),

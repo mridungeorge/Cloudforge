@@ -1,8 +1,8 @@
 name: Google Cloud infrastructure
 
 # Applies deploy/gcp/terraform to CloudForge's Google Cloud project. It does nothing until the
-# repository variable GCP_DEPLOY_ENABLED is "true". It runs after CI passes on a push to main that
-# changes the Terraform or the VM's start-up script, or by hand. The first apply is run by the
+# repository variable GCP_DEPLOY_ENABLED is "true". It runs after CI passes on a push to main, or by
+# hand. Every run plans; the apply job runs only when the plan finds a change. The first apply is run by the
 # owner in Cloud Shell (deploy/gcp/bootstrap.sh), because it creates the identity used here.
 #
 # The `production` environment is where the owner can require approval before each apply.
@@ -33,27 +33,31 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     outputs:
-      infra: ${{ steps.diff.outputs.infra }}
+      current: ${{ steps.tip.outputs.current }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          fetch-depth: 2
-      - id: diff
+      # Runs can finish out of order, and one run covers a whole push. So only the newest commit
+      # on main is planned, against the live state: an older commit never applies last, and a
+      # change in an earlier commit of a push is not missed (security audit X-e2f75a99d3).
+      - id: tip
         env:
-          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          if [ "$MANUAL" = true ] || git diff --name-only HEAD~1 HEAD | grep -qE '^deploy/gcp/(terraform/|vm-startup\.sh)'; then
-            echo "infra=true" >> "$GITHUB_OUTPUT"
+          tip=$(git ls-remote "$REPO" refs/heads/main | cut -f1)
+          if [ "$tip" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
           else
-            echo "infra=false" >> "$GITHUB_OUTPUT"
+            echo "a newer commit is on main; its run plans instead"
+            echo "current=false" >> "$GITHUB_OUTPUT"
           fi
 
   # Shows what would change. The apply job then waits for approval, so read this job's log first.
   plan:
     needs: changes
-    if: needs.changes.outputs.infra == 'true'
+    if: needs.changes.outputs.current == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
     timeout-minutes: 10
     defaults:
       run:
@@ -70,22 +74,38 @@ jobs:
       TF_VAR_manage_dns: ${{ vars.GCP_MANAGE_DNS || 'false' }}
       STATE_BUCKET: ${{ vars.GCP_APP_STATE_BUCKET }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: google-github-actions/auth@v3
+          fetch-depth: 0
+      # A tag named `main` also matches the "main" filters, so check the commit is really on main.
+      - name: Check the commit is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD origin/main || { echo "commit is not on main"; exit 1; }
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
           service_account: ${{ vars.GCP_APP_TERRAFORM_ACCOUNT }}
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.17.3"
+          terraform_wrapper: false  # the plan step reads terraform's own exit code
       - run: terraform init -backend-config="bucket=$STATE_BUCKET"
-      - run: terraform plan -lock=false
+      # Exit code 2 means the plan has changes; 1 is an error.
+      - id: plan
+        run: |
+          set +e
+          terraform plan -lock=false -detailed-exitcode
+          code=$?
+          set -e
+          if [ "$code" = 1 ]; then exit 1; fi
+          if [ "$code" = 2 ]; then changes=true; else changes=false; fi
+          echo "changes=$changes" >> "$GITHUB_OUTPUT"
 
   apply:
     needs: [changes, plan]
-    if: needs.changes.outputs.infra == 'true'
+    if: needs.plan.outputs.changes == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -104,14 +124,20 @@ jobs:
       TF_VAR_manage_dns: ${{ vars.GCP_MANAGE_DNS || 'false' }}
       STATE_BUCKET: ${{ vars.GCP_APP_STATE_BUCKET }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: google-github-actions/auth@v3
+          fetch-depth: 0
+      # A tag named `main` also matches the "main" filters, so check the commit is really on main.
+      - name: Check the commit is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD origin/main || { echo "commit is not on main"; exit 1; }
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
           service_account: ${{ vars.GCP_APP_TERRAFORM_ACCOUNT }}
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.17.3"
       - run: terraform init -backend-config="bucket=$STATE_BUCKET"

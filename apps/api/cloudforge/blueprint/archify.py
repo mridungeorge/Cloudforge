@@ -5,6 +5,7 @@ mode: an architecture diagram of the whole design, and a request sequence and a 
 each entry point. Layout is left to Archify ("auto"), so no coordinates are invented here.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -33,6 +34,7 @@ _COLUMNS: tuple[tuple[str, frozenset[str]], ...] = (
 )
 _STEP = 28  # vertical gap between sequence messages
 _ROWS = 5  # Archify's data flow rows per stage
+_MAX_TRIALS = 2000  # row placements tried before a data flow is reported as not fitting
 # Archify measures sublabels at about 3.6 px a character at its smallest legible size; labels are
 # larger. These widths keep every name readable without shortening it.
 _SUB_PX = 4.0
@@ -248,21 +250,30 @@ def _rows(order: list[str], stage: dict[str, int], pairs: list[tuple[str, str]])
             for cell in blocked(a, b, rows)
         )
 
+    too_many = "too many components on one entry point's path for a data flow diagram"
+    trials = 0
+
     def place(i: int, rows: dict[str, int]) -> dict[str, int] | None:
+        nonlocal trials
         if i == len(order):
             return rows
         node = order[i]
         # Prefer the row of whatever feeds this node, so lines stay straight.
         feeders = [rows[a] for a, b in pairs if b == node and a in rows]
         for row in dict.fromkeys([*feeders, *range(_ROWS)]):
+            trials += 1
+            if trials > _MAX_TRIALS:  # the search is exponential; stop instead of hanging
+                raise LayoutError(too_many)
             trial = rows | {node: row}
             if fits(trial) and (found := place(i + 1, trial)):
                 return found
         return None
 
+    if any(count > _ROWS for count in Counter(stage[n] for n in order).values()):
+        raise LayoutError(too_many)
     found = place(0, {})
     if found is None:
-        raise LayoutError("too many components on one entry point's path for a data flow diagram")
+        raise LayoutError(too_many)
     return found
 
 

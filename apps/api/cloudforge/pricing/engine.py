@@ -164,11 +164,13 @@ def _transfer(ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> tuple[De
 
     def behind(node_id: str) -> Node:
         node = nodes[node_id]
+        seen = {node.id}  # a loop of firewalls must not walk forever
         while node.kind in ("waf", "dns_zone"):
-            following = [e.to for e in ir.edges if e.from_ == node.id]
-            if not following:
+            following = [e.to for e in ir.edges if e.from_ == node.id and e.to in nodes]
+            if not following or following[0] in seen:
                 break
             node = nodes[following[0]]
+            seen.add(node.id)
         return node
 
     def zonal(node_id: str) -> bool:

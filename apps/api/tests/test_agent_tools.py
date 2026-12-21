@@ -337,3 +337,19 @@ def test_a_pattern_is_not_laid_over_parts_added_in_the_same_turn(catalog: Catalo
     assert not run(Workspace(built, catalog), "ir_apply_pattern", {"pattern_id": "event_pipeline"})[
         1
     ]
+
+
+def test_an_unexpected_tool_failure_is_a_tool_error_not_a_crash(
+    catalog: Catalog, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A crash ended the turn before its model calls were charged (security audit X-533d3f0577)."""
+    space = Workspace(blank(), catalog)
+
+    def broken(_: dict[str, Any]) -> dict[str, Any]:
+        raise KeyError("a node the design does not have")
+
+    monkeypatch.setattr(space, "_ir_record_decision", broken)
+    given = {"topic": "Region", "choice": "Sydney", "why": "Data residency.", "alternatives": []}
+    result = space.run("ir_record_decision", given)
+    assert result.is_error and "the tool failed" in result.content
+    assert "a node the design does not have" not in result.content

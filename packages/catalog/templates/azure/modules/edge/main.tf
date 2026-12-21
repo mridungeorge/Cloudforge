@@ -356,6 +356,9 @@ resource "azurerm_cdn_frontdoor_custom_domain" "this" {
   }
 }
 
+# The origin is an application gateway in front of a dynamic app, and Front Door caches a
+# response that has no Cache-Control under the URL alone. With no cache block this route caches
+# nothing, so one user's page is never served to another.
 resource "azurerm_cdn_frontdoor_route" "this" {
   for_each = var.cdns
 
@@ -369,12 +372,6 @@ resource "azurerm_cdn_frontdoor_route" "this" {
   forwarding_protocol             = "HttpsOnly"
   https_redirect_enabled          = true
   link_to_default_domain          = false
-
-  cache {
-    query_string_caching_behavior = "UseQueryString"
-    compression_enabled           = true
-    content_types_to_compress     = ["text/html", "text/css", "application/javascript", "application/json"]
-  }
 }
 
 resource "azurerm_cdn_frontdoor_firewall_policy" "this" {

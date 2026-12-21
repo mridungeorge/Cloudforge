@@ -2,12 +2,16 @@
 
 ``embed`` is a bag-of-words stand-in. Replace ``embed`` and ``Index`` with your embedding model
 and index store; the retriever's settings (top_k, context_tokens, citations) come from the design.
+
+When the design turns on ``access_filter``, a passage goes only to the users named in its
+``readers``. A passage added with no readers, or a request with no user, gets nothing.
 """
 
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 
 from app.design import Design, Node
 
@@ -16,6 +20,7 @@ from app.design import Design, Node
 class Passage:
     text: str
     source: str
+    readers: frozenset[str] = field(default=frozenset(), compare=False)
 
 
 def embed(text: str) -> Counter[str]:
@@ -32,8 +37,8 @@ class Index:
     def __init__(self) -> None:
         self.rows: list[tuple[Counter[str], Passage]] = []
 
-    def add(self, text: str, source: str) -> None:
-        self.rows.append((embed(text), Passage(text, source)))
+    def add(self, text: str, source: str, readers: Iterable[str] = ()) -> None:
+        self.rows.append((embed(text), Passage(text, source, frozenset(readers))))
 
     def search(self, query: str, limit: int) -> list[Passage]:
         wanted = embed(query)
@@ -56,11 +61,15 @@ class Retriever:
         rerankers = design.callees(node.id, "reranker")
         self.top_n = int(rerankers[0].props["top_n"]) if rerankers else None
 
-    def search(self, query: str) -> list[Passage]:
+    def search(self, query: str, user: str = "") -> list[Passage]:
+        """Passages for the query; with the access filter on, only those ``user`` may read."""
+        filtered = bool(self.node.props.get("access_filter", False))
         found: list[Passage] = []
         for index in self.indexes:
             found += [
-                p for p in index.search(query, int(self.node.props["top_k"])) if p not in found
+                p
+                for p in index.search(query, int(self.node.props["top_k"]))
+                if p not in found and (not filtered or (user and user in p.readers))
             ]
         if self.top_n is not None:  # the stand-in reranker keeps the best-scoring passages
             found = found[: self.top_n]

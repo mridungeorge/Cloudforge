@@ -211,6 +211,7 @@ def run_infracost(
         done = subprocess.run(
             ["docker", "run", "--rm", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL",
              "--security-opt", "no-new-privileges", "--memory", "2g",
+             "--pids-limit", "256", "--cpus", "2",
              "-e", "INFRACOST_API_KEY", "-e", "INFRACOST_SKIP_UPDATE_CHECK=true",
              "-e", "INFRACOST_NO_COLOR=true", "-v", f"{work}:/work:ro", IMAGE,
              "infracost", "breakdown", "--path", f"/work/infra/envs/{environment}",

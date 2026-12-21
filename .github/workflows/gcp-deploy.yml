@@ -54,10 +54,16 @@ jobs:
           - {image: research, context: ., file: apps/workers/Dockerfile.research}
           - {image: sandbox, context: sandbox, file: sandbox/Dockerfile}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
-      - uses: google-github-actions/auth@v3
+          fetch-depth: 0
+      # A tag named `main` also matches the "main" filters, so check the commit is really on main.
+      - name: Check the commit is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD origin/main || { echo "commit is not on main"; exit 1; }
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
           service_account: ${{ vars.GCP_APP_DEPLOY_ACCOUNT }}
@@ -92,10 +98,16 @@ jobs:
           [[ $TAG =~ ^[0-9a-f]{40}$ ]] || { echo "tag must be a full commit SHA"; exit 1; }
           [[ $PROJECT =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || { echo "GCP_APP_PROJECT_ID is not set"; exit 1; }
           [[ $DOMAIN =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "CLOUDFORGE_DOMAIN is not set"; exit 1; }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
-      - uses: google-github-actions/auth@v3
+          fetch-depth: 0
+      # release.sh runs as root on the VM, so only a commit that is on main may be deployed.
+      - name: Check the commit is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$TAG" origin/main || { echo "tag is not a commit on main"; exit 1; }
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
           service_account: ${{ vars.GCP_APP_DEPLOY_ACCOUNT }}

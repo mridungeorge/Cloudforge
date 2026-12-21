@@ -12,6 +12,7 @@ With Supabase configured, Supabase Auth sends its own mail. For the SQLite store
 import logging
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 log = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ def send(to: str, subject: str, body: str) -> None:
         with smtplib.SMTP(
             host, int(os.environ.get("CLOUDFORGE_SMTP_PORT", "587")), timeout=20
         ) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=ssl.create_default_context())
             if user := os.environ.get("CLOUDFORGE_SMTP_USER"):
                 smtp.login(user, os.environ.get("CLOUDFORGE_SMTP_PASSWORD", ""))
             smtp.send_message(message)

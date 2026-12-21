@@ -2,9 +2,11 @@
 model, tools with approval, output checks.
 
 Every limit (steps, spend, timeout, tokens of context) is read from the design's node props.
+An agent loop called as a tool shares its caller's spend and time, so nesting cannot raise them.
 """
 
 import json
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -20,11 +22,24 @@ from app.tracing import Tracer
 Approve = Callable[[str, dict[str, Any]], bool]
 ORCHESTRATORS = ("workflow", "agent_loop")
 NO_LIMIT = 1000  # a design that sets max_steps to 0 still stops somewhere
+DAY_S = 86_400
 
 
 def deny(tool_id: str, arguments: dict[str, Any]) -> bool:
     """The default approver refuses, so nothing acts until you connect a real approval step."""
     return False
+
+
+@dataclass(frozen=True)
+class Caller:
+    """Who is asking. Memory and access-filtered retrieval are kept apart by these ids; a caller
+    with no id gets no session or user memory and no access-filtered passages."""
+
+    user: str = ""
+    session: str = ""
+
+
+ANYONE = Caller()
 
 
 @dataclass
@@ -54,14 +69,15 @@ class Runtime:
         tracing = self.design.of("tracing")
         self.tracer = tracer or Tracer(tracing[0].props if tracing else None)
         self.indexes = {n.id: Index() for n in self.design.of("vector_index", "keyword_index")}
-        self.memory: dict[str, list[str]] = {n.id: [] for n in self.design.of("memory_store")}
+        # (store id, session or user id) -> (time saved, text)
+        self.memory: dict[tuple[str, str], list[tuple[float, str]]] = {}
 
     # -- entry
 
-    def run(self, entry_id: str, text: str) -> Result:
-        return self.walk(self.design.nodes[entry_id], text, Result(""))
+    def run(self, entry_id: str, text: str, caller: Caller = ANYONE) -> Result:
+        return self.walk(self.design.nodes[entry_id], text, Result(""), caller)
 
-    def walk(self, node: Node, text: str, result: Result) -> Result:
+    def walk(self, node: Node, text: str, result: Result, caller: Caller = ANYONE) -> Result:
         self.tracer.record(node.id, "enter", text)
         if node.kind == "input_guardrail":
             checked = guardrails.check_input(guardrails.load(self.design.root, node.id), text)
@@ -73,7 +89,7 @@ class Runtime:
                 return result
             text = checked.text
         if node.kind in ORCHESTRATORS:
-            return self.orchestrate(node, text, result)
+            return self.orchestrate(node, text, result, caller)
         if node.kind == "chat_model":
             result.text = self.call_model(
                 node, "", [{"role": "user", "content": text}], [], result
@@ -85,7 +101,7 @@ class Runtime:
         if not following:
             result.stopped = f"{node.id} calls nothing that can answer"
             return result
-        return self.walk(following[0], text, result)
+        return self.walk(following[0], text, result, caller)
 
     # -- workflow and agent loop
 
@@ -117,7 +133,29 @@ class Runtime:
         definition: dict[str, Any] = json.loads(path.read_text("utf-8"))
         return definition
 
-    def orchestrate(self, node: Node, text: str, result: Result) -> Result:
+    def history(self, store: Node, caller: Caller) -> list[tuple[float, str]] | None:
+        """The store's history for this caller, by the store's scope, without expired entries.
+        None when the scope needs an id the caller does not have."""
+        scope = store.props.get("scope", "session")
+        who = "" if scope == "shared" else caller.user if scope == "user" else caller.session
+        if scope != "shared" and not who:
+            return None
+        kept = time.time() - float(store.props.get("retention_days", 30)) * DAY_S
+        entries = self.memory.setdefault((store.id, who), [])
+        entries[:] = [entry for entry in entries if entry[0] >= kept]
+        return entries
+
+    def orchestrate(
+        self,
+        node: Node,
+        text: str,
+        result: Result,
+        caller: Caller = ANYONE,
+        deadline: float = math.inf,
+        spend_cap: float = math.inf,
+    ) -> Result:
+        """``deadline`` and ``spend_cap`` are what a calling loop has left; this loop's own limits
+        can only lower them."""
         models = self.models_of(node)
         if not models:
             result.stopped = f"{node.id} has no model to call"
@@ -127,7 +165,8 @@ class Runtime:
         retrieved = False
         for retriever in self.design.callees(node.id, "retriever"):
             retrieved = True
-            for passage in Retriever(self.design, retriever, self.indexes).search(text):
+            found = Retriever(self.design, retriever, self.indexes).search(text, caller.user)
+            for passage in found:
                 cited = retriever.props["citations"]
                 context.append(f"[{passage.source}] {passage.text}" if cited else passage.text)
                 if cited and passage.source not in result.sources:
@@ -135,7 +174,7 @@ class Runtime:
         stores = self.design.callees(node.id, "memory_store")
         for store in stores:
             budget = int(store.props["history_tokens"])
-            history = " ".join(self.memory[store.id]).split()
+            history = " ".join(entry for _, entry in self.history(store, caller) or []).split()
             context.insert(0, "Earlier: " + " ".join(history[-budget:])) if history else None
         system = (self.design.root / "prompts" / f"{model.id}.md").read_text("utf-8")
         if context:
@@ -144,10 +183,18 @@ class Runtime:
         definitions = [self.tool_definition(name, tool) for name, tool in tools.items()]
         messages: list[dict[str, Any]] = [{"role": "user", "content": text}]
         limit = int(node.props["max_steps"]) or NO_LIMIT
-        spend_limit = float(node.props.get("max_spend_usd_per_run", 0))
-        deadline = time.monotonic() + float(node.props.get("timeout_s", 3600))
+        spend_cap = min(spend_cap, float(node.props.get("max_spend_usd_per_run", 0)) or math.inf)
+        deadline = min(deadline, time.monotonic() + float(node.props.get("timeout_s", 3600)))
         reply = Reply("")
         started = result.usd
+
+        def over() -> str | None:
+            if result.usd - started >= spend_cap:
+                return f"{node.id} reached its spend limit"
+            if time.monotonic() >= deadline:
+                return f"{node.id} ran out of time"
+            return None
+
         while True:
             result.steps += 1
             try:
@@ -160,25 +207,20 @@ class Runtime:
             if result.steps >= limit:
                 result.stopped = f"{node.id} reached its limit of {limit} steps"
                 break
-            if spend_limit and result.usd - started >= spend_limit:
-                result.stopped = f"{node.id} reached its spend limit"
-                break
-            if time.monotonic() >= deadline:
-                result.stopped = f"{node.id} ran out of time"
-                break
             messages.append({"role": "assistant", "content": reply.content})
-            answers = [
-                {
-                    "type": "tool_result",
-                    "tool_use_id": call.id,
-                    "content": self.run_tool(tools.get(call.name), call.name, call.input, result),
-                }
-                for call in reply.tool_calls
-            ]
+            answers = []
+            for call in reply.tool_calls:  # limits are checked before every call, not per reply
+                result.stopped = over()
+                if result.stopped:
+                    break
+                left = spend_cap - (result.usd - started)
+                tool = tools.get(call.name)
+                content = self.run_tool(tool, call.name, call.input, result, caller, deadline, left)
+                answers.append({"type": "tool_result", "tool_use_id": call.id, "content": content})
+            if result.stopped:
+                break
             messages.append({"role": "user", "content": answers})
         result.text = reply.text
-        for store in stores:
-            self.memory[store.id] += [text, reply.text]
         for guard in self.design.callees(node.id, "output_guardrail"):
             rules = guardrails.load(self.design.root, guard.id)
             checked = guardrails.check_output(rules, result.text, result.sources, retrieved)
@@ -188,6 +230,11 @@ class Runtime:
                 result.text = "I can't share that reply."
                 break
             result.text = checked.text
+        if result.blocked is None:  # remember only what passed the output checks
+            for store in stores:
+                entries = self.history(store, caller)
+                if entries is not None:
+                    entries += [(time.time(), text), (time.time(), result.text)]
         return result
 
     # -- model and tools
@@ -226,12 +273,20 @@ class Runtime:
         return reply
 
     def run_tool(
-        self, tool: Node | None, name: str, arguments: dict[str, Any], result: Result
+        self,
+        tool: Node | None,
+        name: str,
+        arguments: dict[str, Any],
+        result: Result,
+        caller: Caller = ANYONE,
+        deadline: float = math.inf,
+        spend_left: float = math.inf,
     ) -> str:
         if tool is None:
             return f"there is no tool named {name}"
         if tool.kind == "agent_loop":
-            inner = self.orchestrate(tool, str(arguments.get("task", "")), Result(""))
+            task = str(arguments.get("task", ""))
+            inner = self.orchestrate(tool, task, Result(""), caller, deadline, spend_left)
             result.usd += inner.usd
             result.tools_run += inner.tools_run
             result.tools_refused += inner.tools_refused

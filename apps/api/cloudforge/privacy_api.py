@@ -25,10 +25,12 @@ def export_my_data(user: CurrentUser, store: StoreDep) -> Response:
     ratelimit.check("export", user.id)
     projects: list[dict[str, Any]] = []
     for summary in store.list_projects(user.id):
-        state = store.get(summary.id)
+        # AI projects live in the same store under their own design type (audit X-d7587e87e9).
+        state = store.ai_get(summary.id) if summary.domain == "ai" else store.get(summary.id)
         projects.append(
             {
                 "id": summary.id,
+                "domain": summary.domain,
                 "name": summary.name,
                 "created_at": summary.created_at,
                 "role": store.role(summary.id, user.id),

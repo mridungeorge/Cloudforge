@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from cloudforge import ratelimit
 from cloudforge.agent.context import load_prompt
-from cloudforge.agent.graph import TASK, TurnResult, run_turn
+from cloudforge.agent.graph import TASK, TurnResult, run_turn, user_text
 from cloudforge.assist import call_row
 from cloudforge.assist import router as intent
 from cloudforge.auth import EDITOR, VIEWER, CurrentUser
@@ -118,6 +118,15 @@ class Domain:
 CLOUD = Domain(TASK, run_turn, _save)
 
 
+def replayed(messages: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Earlier messages for the model. A pasted document stays wrapped as data in later turns too,
+    not only in the turn it was pasted."""
+    return [
+        (m["author"], user_text(m["text"]) if m["author"] == "user" else m["text"])
+        for m in messages
+    ]
+
+
 def _work(
     llm: LLMClient,
     store: Store,
@@ -130,7 +139,7 @@ def _work(
 ) -> None:
     trace = uuid.uuid4().hex
     try:
-        history = [(m["author"], m["text"]) for m in store.messages(start.id)]
+        history = replayed(store.messages(start.id))
         store.add_message(start.id, "user", message, trace, start.version, start.version)
         # Guardrail 1: off-topic and policy requests never reach the architect.
         routed = intent.route(llm, message)

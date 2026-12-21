@@ -15,6 +15,7 @@ from cloudforge.catalog.models import (
 )
 from cloudforge.catalog_schemas import FILE_SCHEMAS
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 from .conftest import ROOT
 
@@ -97,3 +98,15 @@ def test_ai_catalog_files_match_their_json_schema(name: str) -> None:
     assert files
     for path in files:
         Draft202012Validator(schema).validate(yaml.safe_load(path.read_text("utf-8")))
+
+
+@pytest.mark.parametrize(
+    "path", ["/health\" }\nx: {{ lookup('pipe','id') }}", "/a b", "{{ x }}", "health", "/x;y", ""]
+)
+def test_a_health_check_path_must_be_a_plain_url_path(catalog: Catalog, path: str) -> None:
+    """The path goes into exported nginx and Ansible files (security audit F-e2e92a90b1)."""
+    with pytest.raises(ValidationError):
+        catalog.resolve_props("load_balancer_http", {"health_check_path": path})
+    assert catalog.resolve_props(
+        "load_balancer_http", {"health_check_path": "/healthz/ready-1.json"}
+    )

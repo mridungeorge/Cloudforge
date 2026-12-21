@@ -29,6 +29,12 @@ data "aws_iam_policy_document" "platform_key" {
       type        = "Service"
       identifiers = ["cloudwatch.amazonaws.com", "cloudtrail.amazonaws.com", "sns.amazonaws.com", "events.amazonaws.com"]
     }
+    # Only on behalf of this account's own resources, so other accounts cannot borrow the key.
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account]
+    }
   }
 
   # CloudWatch Logs is scoped by the encryption context it sends.

@@ -1,5 +1,6 @@
 """Deployment files that tests can check without Docker or a cloud account (AFR-11, NFR-05)."""
 
+import json
 import re
 
 import yaml
@@ -136,3 +137,94 @@ def test_an_infrastructure_change_is_shown_before_it_is_approved() -> None:
 def test_the_public_site_is_invite_only() -> None:
     compose = yaml.safe_load((ROOT / "deploy" / "gcp" / "compose.yaml").read_text("utf-8"))
     assert compose["services"]["api"]["environment"]["CLOUDFORGE_INVITE_ONLY"] == "1"
+
+
+def test_only_a_commit_on_main_is_deployed() -> None:
+    """A hand-started deploy names any SHA; release.sh runs as root (audit F-35faac4172)."""
+    path = ROOT / ".github" / "workflows" / "gcp-deploy.yml"
+    steps = yaml.safe_load(path.read_text("utf-8"))["jobs"]["deploy"]["steps"]
+    checkout = next(i for i, s in enumerate(steps) if "/checkout@" in s.get("uses", ""))
+    assert steps[checkout]["with"]["fetch-depth"] == 0
+    guard = next(i for i, s in enumerate(steps) if "merge-base --is-ancestor" in s.get("run", ""))
+    first_remote = next(i for i, s in enumerate(steps) if "/auth@" in s.get("uses", ""))
+    assert checkout < guard < first_remote
+
+
+def test_cloud_workflows_pin_actions_to_a_commit() -> None:
+    """These jobs hold production cloud identities; a moved tag must not change the code they run
+    (security audit F-23031a4867)."""
+    for name in ("gcp-deploy.yml", "gcp-terraform.yml"):
+        text = (ROOT / ".github" / "workflows" / name).read_text("utf-8")
+        for used in re.findall(r"uses:\s*(\S+)", text):
+            assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", used), (name, used)
+
+
+def _forwarded_allow_ips() -> str:
+    dockerfile = (ROOT / "apps" / "api" / "Dockerfile").read_text(encoding="utf-8")
+    assert "--forwarded-allow-ips" not in dockerfile, "set FORWARDED_ALLOW_IPS instead"
+    assert "--proxy-headers" in dockerfile
+    found = re.search(r"^ENV .*FORWARDED_ALLOW_IPS=(\S+)", dockerfile, flags=re.MULTILINE)
+    assert found, "the API image must say which proxies it trusts"
+    return found.group(1).strip("\"'")
+
+
+def test_the_api_takes_the_client_address_only_from_its_own_proxies() -> None:
+    """The sign-in and reset limits are keyed on the client address, so a client must not be able
+    to choose it with its own X-Forwarded-For header."""
+    from uvicorn.middleware.proxy_headers import _TrustedHosts
+
+    trusted = _TrustedHosts(_forwarded_allow_ips())
+    assert not trusted.always_trust
+    # Caddy -> web -> API on the compose networks: the address Caddy saw is kept.
+    assert "172.18.0.3" in trusted
+    assert trusted.get_trusted_client_address("198.51.100.7, 172.18.0.2")[0] == "198.51.100.7"
+    # A client that forges the header still ends up as itself.
+    forged = "10.0.0.1, 198.51.100.7, 172.18.0.2"
+    assert trusted.get_trusted_client_address(forged)[0] == "198.51.100.7"
+    # A peer on a public address is not a proxy, so its header is ignored.
+    assert "203.0.113.9" not in trusted
+
+
+def test_railway_runs_one_api_process_while_limits_are_in_memory() -> None:
+    """ratelimit.py counts in memory, so a second replica would double every limit."""
+    railway = json.loads((ROOT / "deploy" / "railway" / "api.json").read_text("utf-8"))
+    assert railway["deploy"]["numReplicas"] == 1
+
+
+def test_every_job_with_a_cloud_identity_checks_the_commit_is_on_main() -> None:
+    """A tag named `main` passes the workflow_run branch filter (audit X-1d6ec2bfe6)."""
+    for name in ("gcp-deploy.yml", "gcp-terraform.yml"):
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text("utf-8"))["jobs"]
+        for job_name, job in jobs.items():
+            steps = job.get("steps", [])
+            auth = [i for i, s in enumerate(steps) if "/auth@" in s.get("uses", "")]
+            if not auth:
+                continue
+            guard = [
+                i for i, s in enumerate(steps) if "merge-base --is-ancestor" in s.get("run", "")
+            ]
+            assert guard and guard[0] < auth[0], (name, job_name)
+
+
+def test_the_proxy_caps_the_size_of_a_request() -> None:
+    caddy = (ROOT / "deploy" / "gcp" / "Caddyfile").read_text("utf-8")
+    assert re.search(r"request_body\s*\{\s*max_size 10MB\s*\}", caddy)
+
+
+def test_infrastructure_runs_plan_the_tip_of_main_and_apply_only_changes() -> None:
+    """A change in an earlier commit of a push was skipped (audit X-e2f75a99d3)."""
+    path = ROOT / ".github" / "workflows" / "gcp-terraform.yml"
+    jobs = yaml.safe_load(path.read_text("utf-8"))["jobs"]
+    tip = "\n".join(s.get("run", "") for s in jobs["changes"]["steps"])
+    assert "git ls-remote" in tip and "refs/heads/main" in tip and "git diff" not in tip
+    assert jobs["plan"]["if"] == "needs.changes.outputs.current == 'true'"
+    plan = "\n".join(s.get("run", "") for s in jobs["plan"]["steps"])
+    assert "-detailed-exitcode" in plan
+    assert jobs["apply"]["if"] == "needs.plan.outputs.changes == 'true'"
+
+
+def test_the_supabase_service_key_is_read_only_inside_an_environment() -> None:
+    """Security audit X-0f9a2c11ea."""
+    path = ROOT / ".github" / "workflows" / "ops-alerts.yml"
+    job = yaml.safe_load(path.read_text("utf-8"))["jobs"]["check"]
+    assert job["environment"] == "ops-alerts"

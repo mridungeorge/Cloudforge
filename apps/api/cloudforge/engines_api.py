@@ -6,6 +6,8 @@ from typing import Literal, get_args
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from cloudforge import ratelimit
+from cloudforge.auth import CurrentUser
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
@@ -87,14 +89,18 @@ def outlook(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Outlook:
 
 
 @router.post("/evaluate", response_model=Evaluation)
-def evaluate(ir: ArchitectureIR, catalog: CatalogDep, cloud: Cloud = "aws") -> Evaluation:
+def evaluate(
+    ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
+) -> Evaluation:
+    ratelimit.check("engines", user.id)
     _check(ir, catalog)
     return _evaluate(ir, catalog, cloud)
 
 
 @router.post("/compare", response_model=Comparison)
-def compare(ir: ArchitectureIR, catalog: CatalogDep) -> Comparison:
+def compare(ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser) -> Comparison:
     """The same design on every cloud that has data, for the side-by-side view (FR-07)."""
+    ratelimit.check("engines", user.id)
     _check(ir, catalog)
     return Comparison(
         clouds={cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS},

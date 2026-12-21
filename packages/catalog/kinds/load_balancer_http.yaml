@@ -14,6 +14,8 @@ props:
   health_check_path:
     type: string
     default: /
+    # Written into exported nginx, Ansible and Terraform files, so a plain URL path only.
+    pattern: /[A-Za-z0-9._~/-]{0,200}
 usage:
   hours_per_month:
     type: number

@@ -37,9 +37,9 @@ that exists, with the file that implements it, or the gap that remains.
 | T-10 | Information disclosure | The system prompt leaks | Adversarial inputs check for prompt leaks | Live run pending (T-05) |
 | T-11 | Denial of service | Floods of model or export requests | Per-user and per-address rate limits on model and generation routes (`ratelimit.py`); sandbox time limit | No Cloud Armor or edge rate limit; limits are in memory on one VM |
 | T-12 | Denial of service | Cost runaway on the cloud or model bill | Billing budget alerts counted before credits; model routes rate-limited | Budgets alert, they do not stop spending |
-| T-13 | Tampering | Supply chain: a compromised action, image or package | Lockfiles (`pnpm install --frozen-lockfile`), pinned image tags, Docker from Docker's signed repository | GitHub Actions pinned by tag, not commit SHA; no Dependabot; base images pinned by tag, not digest; no automated secret scan |
+| T-13 | Tampering | Supply chain: a compromised action, image or package | Lockfiles (`pnpm install --frozen-lockfile`), pinned image tags, Docker from Docker's signed repository | Actions in CI pinned by tag (the Google Cloud workflows pin commits); no Dependabot; base images pinned by tag, not digest; no automated secret scan |
 | T-14 | Repudiation | A change to infrastructure or prices cannot be traced | Every infrastructure change is a commit applied by GitHub; Cloud Audit Logs; research approvals record the reviewer | None known |
-| T-15 | Elevation | The GitHub Terraform identity is misused | Limited to `main` and the `production` environment | It is near-owner on the project; a malicious merge to `main` could change IAM. Require reviews on `main` |
+| T-15 | Elevation | The GitHub Terraform identity is misused | Limited to `main` and the `production` environment; each job checks its commit is on `main` before it signs in, and only the newest commit is planned | It is near-owner on the project; a malicious merge to `main` could change IAM. Require reviews on `main` |
 
 ## Top risks to act on first
 
@@ -47,5 +47,5 @@ that exists, with the file that implements it, or the gap that remains.
    before real customer data.
 2. **T-08 model provider.** The app now tells people who receives their text. NVIDIA's trial terms
    allow internal testing only, so use a licensed endpoint before opening sign-up to the public.
-3. **T-13 and T-15 supply chain and `main`.** Pin actions to commit SHAs, turn on Dependabot, add a
+3. **T-13 and T-15 supply chain and `main`.** Pin CI's actions to commit SHAs, turn on Dependabot, add a
    secret scan to CI, and require a review on `main`.

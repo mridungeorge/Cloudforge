@@ -119,13 +119,13 @@ def ir_schema() -> dict[str, Any]:
     return ir_json_schema()
 
 
-@app.post("/v1/ir/normalize")
+@app.post("/v1/ir/normalize", dependencies=[Depends(auth.current_user)])
 def normalize(ir: ArchitectureIR) -> ArchitectureIR:
     """Parse and return the IR in canonical form."""
     return ir
 
 
-@app.post("/v1/ir/validate")
+@app.post("/v1/ir/validate", dependencies=[Depends(auth.current_user)])
 def validate(ir: ArchitectureIR, catalog: CatalogDep) -> ValidationResult:
     issues = validate_graph(ir, catalog)
     return ValidationResult(valid=not issues, issues=issues)

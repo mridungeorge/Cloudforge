@@ -8,5 +8,9 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+	# The largest design the API accepts is about 4 MB; nothing is uploaded.
+	request_body {
+		max_size 10MB
+	}
 	reverse_proxy web:3000
 }

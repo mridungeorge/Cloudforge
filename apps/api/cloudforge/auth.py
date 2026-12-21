@@ -26,6 +26,7 @@ from cloudforge.supabase import Session, SupabaseStore, signed_in
 
 COOKIE = "cf_session"
 REFRESH_COOKIE = "cf_refresh"
+GITHUB_COOKIE = "cf_github"  # github_api.TOKEN_COOKIE; ends with the CloudForge session
 SESSION_DAYS = 7
 MIN_PASSWORD = 12
 SCRYPT = {"n": 2**14, "r": 8, "p": 1}
@@ -61,6 +62,19 @@ class Identity(BaseModel):
         return not self.mfa or self.aal == "aal2"
 
 
+# No control characters: Postgres drops NUL, so "a@b.co\x00" would reach a@b.co's account under
+# a rate-limit key of its own.
+_PART = r"[^@\s\x00-\x1f\x7f]+"
+EMAIL = re.compile(rf"{_PART}@{_PART}\.{_PART}")
+
+
+def normal_email(value: str) -> str:
+    value = value.strip().lower()
+    if not EMAIL.fullmatch(value):
+        raise ValueError("enter an email address")
+    return value
+
+
 class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(max_length=254)
@@ -69,10 +83,7 @@ class Credentials(BaseModel):
     @field_validator("email")
     @classmethod
     def normal(cls, value: str) -> str:
-        value = value.strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
-            raise ValueError("enter an email address")
-        return value
+        return normal_email(value)
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:
@@ -111,13 +122,36 @@ def _set_cookie(response: Response, request: Request, name: str, value: str) -> 
     )
 
 
+def _expiry() -> str:
+    return (datetime.now(UTC) + timedelta(days=SESSION_DAYS)).isoformat()
+
+
 def _start_session(
-    response: Response, request: Request, store: Store, user_id: str, aal: str = "aal1"
-) -> None:
+    response: Response,
+    request: Request,
+    store: Store,
+    user_id: str,
+    password_hash: str,
+    aal: str = "aal1",
+) -> bool:
+    """False, with no session, if the password checked is no longer the account's
+    (X-56eddedf7c)."""
     token = secrets.token_urlsafe(32)
-    expires = datetime.now(UTC) + timedelta(days=SESSION_DAYS)
-    store.add_session(_token_hash(token), user_id, expires.isoformat(), aal)
+    if not store.add_session(_token_hash(token), user_id, _expiry(), aal, password_hash):
+        return False
     _set_cookie(response, request, COOKIE, token)
+    return True
+
+
+def renew_session(
+    response: Response, request: Request, store: Store, old_token: str, aal: str
+) -> bool:
+    """Replace a session with a new token, as when it passes MFA (X-81e9a0ee3a)."""
+    token = secrets.token_urlsafe(32)
+    if not store.rotate_session(_token_hash(old_token), _token_hash(token), _expiry(), aal):
+        return False
+    _set_cookie(response, request, COOKIE, token)
+    return True
 
 
 def set_session_cookies(response: Response, request: Request, session: Session) -> None:
@@ -129,9 +163,11 @@ def _supabase_user(request: Request, store: SupabaseStore) -> Identity | None:
     """Who the session belongs to, renewing an expired access token."""
     if (token := request.cookies.get(COOKIE)) and (found := store.auth.user(token)):
         return Identity(**found, token=token)
-    if (refresh := request.cookies.get(REFRESH_COOKIE)) and (
-        session := store.auth.refresh(refresh)
-    ):
+    refresh = request.cookies.get(REFRESH_COOKIE)
+    if refresh:
+        # X-5a7ad4a0ce: each refresh spends this API's shared Supabase Auth quota.
+        ratelimit.check("auth", f"refresh:{ratelimit.address(request)}")
+    if refresh and (session := store.auth.refresh(refresh)):
         request.state.renewed = session  # main.py sends the new cookies
         if found := store.auth.user(session.access_token):
             return Identity(**found, token=session.access_token)
@@ -150,7 +186,7 @@ async def _identify(request: Request, store: StoreDep) -> Identity:
         found = Identity(**row, token=cookie)
     if found is None:
         raise HTTPException(401, "sign in to continue")
-    actor.set(found.email)
+    actor.set(found.id)  # X-ffab5de08f: the audit log keeps the id, not the email
     return found
 
 
@@ -236,18 +272,22 @@ def sign_up(body: Credentials, request: Request, response: Response, store: Stor
                 raise HTTPException(403, "check your email to confirm the account, then sign in")
             set_session_cookies(response, request, session)
             return User(id=session.user_id, email=session.email)
-        user_id = store.add_user(body.email, hash_password(body.password))
+        password_hash = hash_password(body.password)
+        user_id = store.add_user(body.email, password_hash)
     except Conflict as error:
         raise HTTPException(409, str(error)) from error
     except ValueError as error:  # Supabase's own password and email rules
         raise HTTPException(422, str(error)) from error
-    _start_session(response, request, store, user_id)
+    if not _start_session(response, request, store, user_id, password_hash):
+        raise HTTPException(401, "sign in to continue")
     return User(id=user_id, email=body.email)
 
 
 @router.post("/login")
 def log_in(body: Credentials, request: Request, response: Response, store: StoreDep) -> LoginResult:
     ratelimit.check("auth", f"login:{ratelimit.address(request)}:{body.email}")
+    ratelimit.check("auth", f"login-account:{body.email}")  # guesses spread over addresses
+    ratelimit.check("auth", f"login-from:{ratelimit.address(request)}")  # X-f75d2eead0
     refused = HTTPException(401, "that email and password do not match")
     if isinstance(store, SupabaseStore):
         session = store.auth.log_in(body.email, body.password)
@@ -262,7 +302,8 @@ def log_in(body: Credentials, request: Request, response: Response, store: Store
     if not password_matches(body.password, stored) or user is None:
         raise refused
     factor = store.mfa_factor(user["id"])
-    _start_session(response, request, store, user["id"])
+    if not _start_session(response, request, store, user["id"], stored):
+        raise refused
     return LoginResult(
         id=user["id"], email=body.email, mfa_required=bool(factor and factor["verified"])
     )
@@ -270,14 +311,28 @@ def log_in(body: Credentials, request: Request, response: Response, store: Store
 
 @router.post("/logout", status_code=204)
 def log_out(request: Request, store: StoreDep) -> Response:
-    if token := request.cookies.get(COOKIE):
-        if isinstance(store, SupabaseStore):
-            store.auth.sign_out(token)
-        else:
-            store.end_session(_token_hash(token))
+    token = request.cookies.get(COOKIE)
+    if isinstance(store, SupabaseStore):
+        # An expired access token cannot end the session, so trade the refresh token for a
+        # fresh one first; otherwise the refresh token would stay usable.
+        # Over the per-address refresh limit, skip the trade but still clear the cookies
+        # (security audit X-5a7ad4a0ce).
+        refresh = request.cookies.get(REFRESH_COOKIE)
+        fresh = None
+        if refresh:
+            try:
+                ratelimit.check("auth", f"refresh:{ratelimit.address(request)}")
+                fresh = store.auth.refresh(refresh)
+            except HTTPException:
+                pass
+        if fresh or token:
+            store.auth.sign_out(fresh.access_token if fresh else token or "")
+    elif token:
+        store.end_session(_token_hash(token))
     response = Response(status_code=204)
     response.delete_cookie(COOKIE, path="/")
     response.delete_cookie(REFRESH_COOKIE, path="/")
+    response.delete_cookie(GITHUB_COOKIE, path="/")
     return response
 
 

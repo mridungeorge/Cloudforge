@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from cloudforge import export_api, github
+from cloudforge import auth, export_api, github
 from cloudforge.main import app
 from cloudforge.projects import get_store
 from cloudforge.store import Store
@@ -160,3 +160,16 @@ def test_without_a_connection_a_push_is_refused(
     refused = client.post(f"/v1/exports/{job}/github", json={"repo": "ann/infra", "branch": "b"})
     assert refused.status_code == 401
     app.dependency_overrides.clear()
+
+
+def test_a_github_connection_belongs_to_the_user_who_made_it(
+    connected: tuple[TestClient, FakeGitHub],
+) -> None:
+    """A shared browser keeps the cookie after sign-out (security audit F-a1c5496e77)."""
+    client, _ = connected
+    assert client.get("/v1/github/repos").status_code == 200
+    app.dependency_overrides[auth.current_user] = lambda: auth.User(
+        id="someone-else", email="other@example.com"
+    )
+    assert client.get("/v1/github/status").json()["connected"] is False
+    assert client.get("/v1/github/repos").status_code == 401

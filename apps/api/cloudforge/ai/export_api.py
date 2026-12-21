@@ -67,6 +67,13 @@ _jobs: "OrderedDict[str, _Job]" = OrderedDict()
 _lock = threading.Lock()
 
 
+def _trim() -> None:
+    """Drop the oldest finished jobs past KEPT. Running jobs stay, so MAX_RUNNING counts them."""
+    finished = [key for key, job in _jobs.items() if job.status.status != "running"]
+    for key in finished[: max(0, len(_jobs) - KEPT)]:
+        del _jobs[key]
+
+
 def failed_nodes(output: str, files: dict[str, str]) -> list[str]:
     """The design nodes whose own files a failing step names."""
     return sorted(
@@ -149,8 +156,7 @@ def start_export(
         )
         job = _Job(status, project_id, files)
         _jobs[status.id] = job
-        while len(_jobs) > KEPT:
-            _jobs.popitem(last=False)
+        _trim()
     store.record(project_id, "export.created", id=status.id, version=status.version, lens=lens)
     response = status.model_copy()
     threading.Thread(target=_run, args=(job,), daemon=True).start()

@@ -115,8 +115,9 @@ resource "aws_instance" "this" {
   monitoring                  = true
 
   metadata_options {
-    http_endpoint = "enabled"
-    http_tokens   = "required"
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
   }
 
   root_block_device {
@@ -367,6 +368,19 @@ resource "aws_eks_cluster" "this" {
   depends_on = [aws_iam_role_policy_attachment.cluster]
 }
 
+# Pods must not reach the node role's credentials through the instance metadata service.
+resource "aws_launch_template" "eks_node" {
+  for_each = var.clusters
+
+  name_prefix = "${var.name}-${each.key}-node-"
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+}
+
 resource "aws_eks_node_group" "this" {
   for_each = var.clusters
 
@@ -375,6 +389,11 @@ resource "aws_eks_node_group" "this" {
   node_role_arn   = aws_iam_role.node[each.key].arn
   subnet_ids      = each.value.subnet_ids
   instance_types  = [each.value.instance_type]
+
+  launch_template {
+    id      = aws_launch_template.eks_node[each.key].id
+    version = aws_launch_template.eks_node[each.key].latest_version
+  }
 
   scaling_config {
     min_size     = each.value.min_nodes

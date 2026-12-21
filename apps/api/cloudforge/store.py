@@ -67,7 +67,8 @@ create table if not exists versions (
 create trigger if not exists versions_immutable
   before update of project_id, version, parent, document on versions
   begin select raise(abort, 'versions are immutable'); end;
--- Append-only, and deliberately without a foreign key so it outlives a deleted project.
+-- Append-only, and deliberately without a foreign key so it outlives a deleted project. The actor
+-- is a user id, so a deleted account's email does not stay behind (X-ffab5de08f).
 create table if not exists audit_log (
   id integer primary key autoincrement,
   project_id text not null,
@@ -208,7 +209,7 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-# Who is acting, set for the current request by sign-in.
+# Who is acting (their user id), set for the current request by sign-in.
 actor: ContextVar[str | None] = ContextVar("actor", default=None)
 
 
@@ -453,14 +454,45 @@ class Store:
             return dict(row) if row else None
 
     def add_session(
-        self, token_hash: str, user_id: str, expires_at: str, aal: str = "aal1"
-    ) -> None:
+        self,
+        token_hash: str,
+        user_id: str,
+        expires_at: str,
+        aal: str = "aal1",
+        password_hash: str | None = None,
+    ) -> bool:
+        """Start a session. Given the hash a sign-in checked, only while it is still the
+        account's: a reset in between ends sessions and must not miss this one (X-56eddedf7c)."""
         with self._db(write=True) as db:
             db.execute("delete from sessions where expires_at <= ?", (_now(),))
+            if password_hash is None:
+                db.execute(
+                    "insert into sessions (token_hash, user_id, expires_at, aal) "
+                    "values (?, ?, ?, ?)",
+                    (token_hash, user_id, expires_at, aal),
+                )
+                return True
+            added = db.execute(
+                "insert into sessions (token_hash, user_id, expires_at, aal) "
+                "select ?, id, ?, ? from users where id = ? and password_hash = ?",
+                (token_hash, expires_at, aal, user_id, password_hash),
+            )
+            return added.rowcount == 1
+
+    def rotate_session(self, old_hash: str, new_hash: str, expires_at: str, aal: str) -> bool:
+        """End a live session and start its successor in one step (X-81e9a0ee3a)."""
+        with self._db(write=True) as db:
+            row = db.execute(
+                "delete from sessions where token_hash = ? and expires_at > ? returning user_id",
+                (old_hash, _now()),
+            ).fetchone()
+            if row is None:
+                return False
             db.execute(
                 "insert into sessions (token_hash, user_id, expires_at, aal) values (?, ?, ?, ?)",
-                (token_hash, user_id, expires_at, aal),
+                (new_hash, row["user_id"], expires_at, aal),
             )
+            return True
 
     def session_user(self, token_hash: str) -> dict[str, Any] | None:
         with self._db() as db:
@@ -488,6 +520,12 @@ class Store:
     def set_password(self, user_id: str, password_hash: str) -> None:
         with self._db(write=True) as db:
             db.execute("update users set password_hash = ? where id = ?", (password_hash, user_id))
+
+    def reset_password(self, user_id: str, password_hash: str) -> None:
+        """Set a new password and end every session in one transaction (X-025a9417f5)."""
+        with self._db(write=True) as db:
+            db.execute("update users set password_hash = ? where id = ?", (password_hash, user_id))
+            db.execute("delete from sessions where user_id = ?", (user_id,))
 
     def add_reset(self, token_hash: str, user_id: str, expires_at: str) -> None:
         with self._db(write=True) as db:
@@ -605,8 +643,12 @@ class Store:
     def audit_log(self, project_id: str) -> list[dict[str, Any]]:
         with self._db() as db:
             self._project(db, project_id)
+            # The actor is a user id, or an email in rows written before X-ffab5de08f; either
+            # way a deleted account shows as null.
             rows = db.execute(
-                "select actor, action, detail, at from audit_log where project_id = ? order by id",
+                "select u.email as actor, a.action, a.detail, a.at from audit_log a "
+                "left join users u on u.id = a.actor or u.email = a.actor "
+                "where a.project_id = ? order by a.id",
                 (project_id,),
             )
             return [dict(r) | {"detail": json.loads(r["detail"])} for r in rows]

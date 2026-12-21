@@ -3,12 +3,14 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role
+from cloudforge import ratelimit
+from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role, normal_email
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR, Placement, Project, Text
 from cloudforge.ir.ops import Op, OpError, apply_ops
+from cloudforge.ir.validate import validate_graph
 from cloudforge.projects_store import StoreDep, get_store
 from cloudforge.store import Conflict, NotFound, ProjectState, ProjectSummary, VersionInfo
 
@@ -51,7 +53,12 @@ def _found(error: NotFound) -> HTTPException:
 
 
 @router.post("", status_code=201)
-def create_project(body: NewProject, store: StoreDep, user: CurrentUser) -> ProjectState:
+def create_project(
+    body: NewProject, store: StoreDep, catalog: CatalogDep, user: CurrentUser
+) -> ProjectState:
+    # The engines trust a stored design, so a new one is checked like an edit is.
+    if body.ir and (issues := validate_graph(body.ir, catalog)):
+        raise HTTPException(422, {"issues": [i.model_dump() for i in issues]})
     return store.create(body.name, body.ir or _blank(body.name), user.id)
 
 
@@ -144,6 +151,11 @@ class MemberChange(BaseModel):
     email: str = Field(max_length=254)
     role: Role
 
+    @field_validator("email")
+    @classmethod
+    def normal(cls, value: str) -> str:
+        return normal_email(value)
+
 
 @router.get("/{project_id}/members", dependencies=VIEWER)
 def list_members(project_id: str, store: StoreDep) -> list[Member]:
@@ -151,8 +163,13 @@ def list_members(project_id: str, store: StoreDep) -> list[Member]:
 
 
 @router.put("/{project_id}/members", dependencies=OWNER)
-def set_member(project_id: str, body: MemberChange, store: StoreDep) -> list[Member]:
-    found = store.find_user(project_id, body.email.strip().lower())
+def set_member(
+    project_id: str, body: MemberChange, store: StoreDep, user: CurrentUser
+) -> list[Member]:
+    # Any signed-in person can own a project, so the lookup below can test whether an email has
+    # an account; the limit keeps that slow.
+    ratelimit.check("auth", f"members:{user.id}")
+    found = store.find_user(project_id, body.email)
     if found is None:
         raise HTTPException(404, "nobody has signed up with that email yet")
     try:

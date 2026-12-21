@@ -5,6 +5,7 @@ from typing import Any
 
 import anthropic
 import httpx2 as httpx
+import pytest
 from cloudforge.agent.graph import run_turn
 from cloudforge.catalog.loader import Catalog
 from cloudforge.ir.models import ArchitectureIR, Placement, Project
@@ -219,10 +220,14 @@ def test_the_request_is_repeated_once_when_the_first_components_arrive(catalog: 
     assert "named" in first[-1]["text"] and len(second) == 1
 
 
-def test_provider_error_text_is_not_shown_to_the_user(catalog: Catalog) -> None:
+def test_provider_error_text_is_not_shown_to_the_user(
+    catalog: Catalog, caplog: pytest.LogCaptureFixture
+) -> None:
     request = httpx.Request("POST", "https://example.com")
     response = httpx.Response(400, request=request)
     refused = anthropic.BadRequestError("Function id 948fe171", response=response, body=None)
     result, _ = turn(catalog, FakeAnthropic(refused))
-    assert result.stopped == "error" and "948fe171" in (result.message or "")
+    # The provider's text is kept in the server log only (llm/client.py _translate).
+    assert result.stopped == "error" and "948fe171" not in (result.message or "")
+    assert "948fe171" in caplog.text
     assert "948fe171" not in result.text and "Nothing was changed" in result.text

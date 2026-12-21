@@ -48,6 +48,8 @@ class FieldSpec(_Entry):
     min: float | None = None
     max: float | None = None
     enum: list[str] | None = None
+    # A regular expression that a string must match in full, for values written into exports.
+    pattern: str | None = None
     description: str | None = None
 
 

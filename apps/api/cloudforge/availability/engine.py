@@ -24,6 +24,8 @@ CAVEAT = (
 # These do not serve requests, so they are never part of a request path.
 NOT_ON_PATH = {"backup_policy", "observability", "workload_identity"}
 MAX_PATHS = 50
+MAX_CANDIDATES = 20
+"""Single-node upgrades tried as options; each one re-evaluates the whole design."""
 
 
 class Component(BaseModel):
@@ -330,7 +332,11 @@ def _candidates(ir: ArchitectureIR, catalog: Catalog) -> list[tuple[str, list[di
                    max_nodes=max(2, p["max_nodes"]))  # fmt: skip
         if node.kind in ("sql_database", "cache") and not p["multi_zone"]:
             update(node, f"make {node.id} multi-zone", multi_zone=True)
-    for description, op in upgrades:
+    singles = upgrades
+    if len(singles) > MAX_CANDIDATES:  # bound the work on very large designs
+        on_path = {n for path in request_paths(ir) for n in path}
+        singles = [u for u in upgrades if u[1]["id"] in on_path][:MAX_CANDIDATES]
+    for description, op in singles:
         found.append((description, [op]))
     if ir.placement.zones < 2:
         found.append(("use two zones", [{"op": "set_placement", "patch": {"zones": 2}}]))

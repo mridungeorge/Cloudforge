@@ -2,14 +2,15 @@
 for (limits, approvals, checks), never how good an answer is. Answer quality is what evals/ is for.
 """
 
+import time
 from typing import Any
 
 import pytest
 
 from app import handlers
-from app.client import StubClient
-from app.design import Design, Node
-from app.pipeline import Runtime
+from app.client import Reply, StubClient
+from app.design import Design, ModelSettings, Node
+from app.pipeline import Caller, Result, Runtime
 from app.tracing import Tracer
 
 DESIGN = Design()
@@ -130,8 +131,76 @@ def test_retrieval_returns_passages_with_their_sources() -> None:
     made = runtime()
     stores = DESIGN.callees(retriever.id, "vector_index", "keyword_index")
     assert stores, "the retriever is joined to no index"
-    made.indexes[stores[0].id].add("Refunds are paid within five working days.", "policy.md")
-    from app.pipeline import Result
-
-    result = made.orchestrate(owner, "When are refunds paid?", Result(""))
+    made.indexes[stores[0].id].add(
+        "Refunds are paid within five working days.", "policy.md", readers=["tester"]
+    )
+    result = made.orchestrate(owner, "When are refunds paid?", Result(""), Caller(user="tester"))
     assert result.sources == (["policy.md"] if retriever.props["citations"] else [])
+
+
+def test_an_access_filtered_retriever_keeps_passages_from_other_users() -> None:
+    retrievers = [
+        (owner, r)
+        for owner in ORCHESTRATORS
+        for r in DESIGN.callees(owner.id, "retriever")
+        if r.props.get("access_filter") and r.props["citations"]
+    ]
+    if not retrievers:
+        pytest.skip("the design has no access-filtered retriever with citations")
+    owner, retriever = retrievers[0]
+    made = runtime()
+    store = DESIGN.callees(retriever.id, "vector_index", "keyword_index")[0]
+    made.indexes[store.id].add("Salaries are reviewed in March.", "hr.md", readers=["ann"])
+    question = "When are salaries reviewed?"
+    assert made.orchestrate(owner, question, Result(""), Caller(user="bob")).sources == []
+    assert made.orchestrate(owner, question, Result("")).sources == []
+    assert made.orchestrate(owner, question, Result(""), Caller(user="ann")).sources == ["hr.md"]
+
+
+class Recorder(StubClient):
+    """The stub model, keeping every system prompt it was sent."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.systems: list[str] = []
+
+    def complete(
+        self,
+        node: Node,
+        settings: ModelSettings,
+        system: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+    ) -> Reply:
+        self.systems.append(system)
+        return super().complete(node, settings, system, messages, tools)
+
+
+def remembering() -> list[tuple[Node, Node]]:
+    return [
+        (owner, store)
+        for owner in ORCHESTRATORS
+        for store in DESIGN.callees(owner.id, "memory_store")
+        if int(store.props["history_tokens"])
+    ]
+
+
+@pytest.mark.parametrize("owner,store", remembering(), ids=lambda n: n.id)
+def test_memory_is_kept_apart_by_its_scope(owner: Node, store: Node) -> None:
+    client = Recorder()
+    made = Runtime(DESIGN, client, tracer=Tracer(None))
+    ann, bob = Caller(user="ann", session="s1"), Caller(user="bob", session="s2")
+    made.orchestrate(owner, "my code word is heliotrope", Result(""), ann)
+    made.orchestrate(owner, "what is my code word?", Result(""), bob)
+    made.orchestrate(owner, "what is my code word?", Result(""), ann)
+    shared = store.props.get("scope") == "shared"
+    assert ("heliotrope" in client.systems[-2]) == shared, "another caller saw the history"
+    assert "heliotrope" in client.systems[-1], "the same caller lost their history"
+
+
+@pytest.mark.parametrize("owner,tool", owned_tools(action=False), ids=lambda n: n.id)
+def test_a_loop_with_no_time_or_spend_left_runs_no_tool(owner: Node, tool: Node) -> None:
+    late = runtime().orchestrate(owner, f"call:{tool.id}", Result(""), deadline=time.monotonic())
+    assert late.tools_run == [] and late.stopped and "time" in late.stopped
+    spent = runtime().orchestrate(owner, f"call:{tool.id}", Result(""), spend_cap=0.0)
+    assert spent.tools_run == [] and spent.stopped and "spend" in spent.stopped

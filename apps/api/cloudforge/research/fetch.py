@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from protego import Protego
 
@@ -28,6 +28,12 @@ from cloudforge.research.sources import Settings, host_allowed
 
 TIMEOUT_SECONDS = 30
 MAX_BYTES = 5 * 1024 * 1024
+MAX_REDIRECTS = 5
+_REDIRECTS = {301, 302, 303, 307, 308}
+
+
+class OffList(Exception):
+    """A redirect pointed at a host that is not on the allowed list."""
 
 
 @dataclass
@@ -87,10 +93,27 @@ class Fetcher:
                 headers={"User-Agent": self.settings.user_agent},
                 timeout=TIMEOUT_SECONDS,
                 retries=1,
-                follow_redirects=True,
-                max_redirects=5,
+                follow_redirects=False,  # followed one hop at a time in _get, each one checked
                 proxy=proxy,
             ).__enter__()
+            # curl stops reading past the limit, so a large page is never held in memory whole.
+            # Scrapling has no option for it; without this, fetch() still checks the size after.
+            from curl_cffi import CurlOpt
+
+            curl = getattr(self._session, "_curl_session", None)
+            if curl is not None:
+                curl.curl_options[CurlOpt.MAXFILESIZE_LARGE] = MAX_BYTES
+        for _ in range(MAX_REDIRECTS + 1):
+            if not host_allowed(url, self.settings.allowed_hosts):
+                raise OffList(url)
+            response = self._hop(url, extra)
+            headers = {k.lower(): str(v) for k, v in dict(response.headers or {}).items()}
+            if response.status not in _REDIRECTS or not headers.get("location"):
+                return response
+            url = urljoin(url, headers["location"])
+        raise OffList(f"more than {MAX_REDIRECTS} redirects")
+
+    def _hop(self, url: str, extra: dict[str, str] | None) -> Any:
         host = urlsplit(url).hostname or ""
         wait = (
             self._last.get(host, -1e9) + self.settings.min_seconds_between_requests - self.clock()
@@ -142,7 +165,11 @@ class Fetcher:
                 conditional["If-Modified-Since"] = cached["last_modified"]
         try:
             response = self._get(url, conditional)
+        except OffList as error:
+            return Page(url, now, 0, "", b"", f"redirected off the list to {error}")
         except Exception as error:
+            if "maximum file size" in str(error).lower():
+                return Page(url, now, 0, "", b"", "page is larger than 5 MB")
             return Page(url, now, 0, "", b"", f"unreachable: {type(error).__name__}")
         final = str(getattr(response, "url", url) or url)
         if not host_allowed(final, self.settings.allowed_hosts):

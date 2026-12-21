@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthPage } from "@/components/AuthPage";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 /** Set a new password from an emailed link. The token is in the URL fragment, which the
  * browser never sends to a server; local links use #token=, Supabase uses #access_token=. */
@@ -12,6 +12,9 @@ export default function Reset() {
   const [password, setPassword] = useState("");
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  // Accounts with two-step sign-in also give a code from their authenticator app.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     const found = new URLSearchParams(window.location.hash.slice(1));
@@ -23,9 +26,10 @@ export default function Reset() {
     event.preventDefault();
     setError("");
     try {
-      await api.resetPassword(token, password);
+      await api.resetPassword(token, password, needsCode ? code : undefined);
       setDone(true);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setNeedsCode(true);
       setError((e as Error).message);
     }
   }
@@ -60,6 +64,22 @@ export default function Reset() {
           <p id="password-help" className="text-sm text-slate-600">
             At least 12 characters
           </p>
+          {needsCode && (
+            <>
+              <label htmlFor="code">Authentication code</label>
+              <input
+                id="code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9 ]{6,7}"
+                required
+                className="field"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </>
+          )}
           {!token && (
             <p role="alert" className="alert">
               This page needs the link from the email.

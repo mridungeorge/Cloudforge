@@ -51,6 +51,8 @@ def _annotation(spec: FieldSpec) -> Any:
         return Literal[tuple(spec.enum)]
     if spec.type == "cidr":
         return Annotated[str, AfterValidator(_cidr)]
+    if spec.pattern is not None:
+        return Annotated[str, Field(pattern=f"^(?:{spec.pattern})$")]
     base: type = {"integer": int, "number": float, "string": str, "boolean": bool}[spec.type]
     if spec.min is None and spec.max is None:
         return base

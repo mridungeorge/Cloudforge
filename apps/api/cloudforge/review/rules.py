@@ -7,6 +7,7 @@ needs a human choice.
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import cached_property
 from typing import Any
 
 from cloudforge.availability.engine import Availability, request_paths
@@ -47,7 +48,7 @@ class Facts:
     def target(self) -> float:
         return self.ir.requirements.availability_target_pct or 0.0
 
-    @property
+    @cached_property
     def on_path(self) -> set[str]:
         return {n for path in request_paths(self.ir) for n in path}
 
@@ -272,15 +273,20 @@ def empty_backup(f: Facts) -> Iterator[Hit]:
 
 @rule("RE13")
 def visibility_too_short(f: Facts) -> Iterator[Hit]:
+    functions: dict[str, tuple[Node, dict[str, Any]]] | None = None
     for node, p in f.of("queue"):
         for edge in f.ir.edges:
             if edge.from_ != node.id:
                 continue
-            for fn, fp in f.of("function"):
-                needed = fp["timeout_seconds"] * 6
-                if fn.id == edge.to and p["visibility_timeout_seconds"] < needed:
-                    fix = update(node.id, visibility_timeout_seconds=needed)
-                    yield node.id, f"needs at least {needed} seconds for {fn.name}", fix
+            if functions is None:  # resolved once per design, not once per edge
+                functions = {fn.id: (fn, fp) for fn, fp in f.of("function")}
+            if edge.to not in functions:
+                continue
+            fn, fp = functions[edge.to]
+            needed = fp["timeout_seconds"] * 6
+            if p["visibility_timeout_seconds"] < needed:
+                fix = update(node.id, visibility_timeout_seconds=needed)
+                yield node.id, f"needs at least {needed} seconds for {fn.name}", fix
 
 
 @rule("RE14")

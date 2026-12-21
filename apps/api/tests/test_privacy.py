@@ -47,6 +47,16 @@ def test_export_holds_everything_about_my_projects(people: tuple[TestClient, Tes
     assert "password_hash" not in found.text
 
 
+def test_export_includes_ai_projects(people: tuple[TestClient, TestClient]) -> None:
+    """Being added to an AI project broke the export with a 500 (security audit X-d7587e87e9)."""
+    ann, _ = people
+    pid = ann.post("/v1/ai/projects", json={"name": "Assistant"}).json()["id"]
+    found = ann.get("/v1/auth/me/export")
+    assert found.status_code == 200, found.text
+    [project] = found.json()["projects"]
+    assert project["id"] == pid and project["domain"] == "ai"
+
+
 def test_deleting_my_account_removes_my_projects_and_keeps_shared_ones(
     people: tuple[TestClient, TestClient], store: Store
 ) -> None:

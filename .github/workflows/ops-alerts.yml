@@ -3,6 +3,9 @@ name: Ops alerts
 # Every hour: the model-operations alerts from brief section 18 (tool error rate above 5%, cache
 # hit rate below 50%, a design session costing USD 5 or more, slow turns, a missed eval target).
 # Runs only once the production database is configured; a failed run is itself a notification.
+# The service-role key bypasses row security, so store these secrets in the `ops-alerts`
+# environment with its deployment branches set to `main`, never as repository secrets: a
+# workflow on any branch can read those (security audit X-0f9a2c11ea).
 
 on:
   schedule:
@@ -16,6 +19,7 @@ jobs:
   check:
     if: vars.OPS_ALERTS_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: ops-alerts
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

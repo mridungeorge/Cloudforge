@@ -1,9 +1,10 @@
 """Walking an AI design: who calls whom on the way to an answer."""
 
+from collections import defaultdict, deque
 from typing import Any
 
 from cloudforge.ai.catalog import AiCatalog
-from cloudforge.ai.models import CALLS, USER, AiIR, AiNode
+from cloudforge.ai.models import CALLS, USER, AiEdge, AiIR, AiNode
 
 
 class Design:
@@ -15,6 +16,13 @@ class Design:
         self.nodes: dict[str, AiNode] = {n.id: n for n in ir.nodes}
         self._props: dict[str, dict[str, Any]] = {}
         self._usage: dict[str, dict[str, Any]] = {}
+        # Edges indexed by each end, in document order, so walks do not rescan every edge.
+        self._out: defaultdict[str, list[AiEdge]] = defaultdict(list)
+        self._in: defaultdict[str, list[AiEdge]] = defaultdict(list)
+        for e in ir.edges:
+            self._out[e.from_].append(e)
+            self._in[e.to].append(e)
+        self._reachable: dict[str, list[AiNode]] = {}
 
     def props(self, node_id: str) -> dict[str, Any]:
         if node_id not in self._props:
@@ -37,32 +45,35 @@ class Design:
     def callees(self, node_id: str, carries: frozenset[str] = CALLS) -> list[AiNode]:
         return [
             self.nodes[e.to]
-            for e in self.ir.edges
-            if e.from_ == node_id and e.carries in carries and e.to in self.nodes
+            for e in self._out.get(node_id, ())
+            if e.carries in carries and e.to in self.nodes
         ]
 
     def callers(self, node_id: str, carries: frozenset[str] = CALLS) -> list[AiNode]:
         return [
             self.nodes[e.from_]
-            for e in self.ir.edges
-            if e.to == node_id and e.carries in carries and e.from_ in self.nodes
+            for e in self._in.get(node_id, ())
+            if e.carries in carries and e.from_ in self.nodes
         ]
 
     def entries(self) -> list[AiNode]:
         """Where callers come in."""
-        return [self.nodes[e.to] for e in self.ir.edges if e.from_ == USER and e.to in self.nodes]
+        return [self.nodes[e.to] for e in self._out.get(USER, ()) if e.to in self.nodes]
 
     def reachable(self, start: str) -> list[AiNode]:
         """Everything a request entering at ``start`` can touch, nearest first."""
-        seen, queue, found = {start}, [start], []
+        if start in self._reachable:
+            return list(self._reachable[start])
+        seen, queue, found = {start}, deque([start]), []
         while queue:
-            current = queue.pop(0)
+            current = queue.popleft()
             found.append(self.nodes[current])
             for node in self.callees(current):
                 if node.id not in seen:
                     seen.add(node.id)
                     queue.append(node.id)
-        return found
+        self._reachable[start] = found
+        return list(found)
 
     def on_request_path(self) -> set[str]:
         """Ids of the parts some request waits for."""

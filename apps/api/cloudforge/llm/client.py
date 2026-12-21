@@ -1,6 +1,7 @@
 """The only code that calls a model. Settings come from config/llm.yaml, never from callers."""
 
 import json
+import logging
 import os
 import random
 import time
@@ -25,6 +26,7 @@ from cloudforge.llm.config import (
     load_config,
 )
 
+log = logging.getLogger(__name__)
 REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MILLION = Decimal(1_000_000)
 # How long a model that just failed is passed over when there is a fallback. A busy one comes back
@@ -465,4 +467,6 @@ def _translate(error: anthropic.APIError) -> LLMError:
         return LLMError("auth", "the model provider rejected the credentials")
     if _overloaded(error):
         return LLMError("unavailable", "the model provider is not responding; try again shortly")
-    return LLMError("bad_request", f"the model request failed: {error.message}")
+    # The provider's text can echo the request or account details: it stays in the server log.
+    log.warning("model request failed: %s", error.message)
+    return LLMError("bad_request", "the model request failed")

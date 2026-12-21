@@ -467,9 +467,11 @@ resource "aws_cloudfront_origin_access_control" "s3" {
 resource "aws_cloudfront_cache_policy" "this" {
   for_each = var.cdns
 
-  name        = "${var.name}-${each.key}"
-  min_ttl     = 0
-  default_ttl = each.value.cache_seconds
+  name    = "${var.name}-${each.key}"
+  min_ttl = 0
+  # A load balancer or API answers per user and the cache key holds no cookie or auth header,
+  # so only a response whose own Cache-Control allows it is cached.
+  default_ttl = each.value.origin_type == "site" ? each.value.cache_seconds : 0
   max_ttl     = 31536000
 
   parameters_in_cache_key_and_forwarded_to_origin {

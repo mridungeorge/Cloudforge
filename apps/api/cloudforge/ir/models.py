@@ -3,8 +3,9 @@
 These check document shape only. Rules that need the catalog live in ``validate.py``.
 """
 
+import json
 from decimal import Decimal
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -14,6 +15,7 @@ from pydantic import (
     PlainSerializer,
     StringConstraints,
     WithJsonSchema,
+    model_validator,
 )
 
 INTERNET = "internet"
@@ -35,6 +37,31 @@ def _unique(values: list[Any]) -> list[Any]:
     if len(values) != len(set(values)):
         raise ValueError("entries must be unique")
     return values
+
+
+# Size bounds on free-form parts of a stored design. Checked by validators rather than schema
+# keywords, so the published JSON schema does not change.
+MAP_KEYS = 50
+MAP_CHARS = 4000
+LIST_ITEMS = 20
+DOCUMENT_CHARS = 4_000_000
+
+
+def _small_map(value: dict[str, Any]) -> dict[str, Any]:
+    if len(value) > MAP_KEYS:
+        raise ValueError(f"at most {MAP_KEYS} entries")
+    if len(json.dumps(value, default=str)) > MAP_CHARS:
+        raise ValueError(f"at most {MAP_CHARS} characters of JSON")
+    return value
+
+
+def _short_list(values: list[Any]) -> list[Any]:
+    if len(values) > LIST_ITEMS:
+        raise ValueError(f"at most {LIST_ITEMS} entries")
+    return values
+
+
+JsonMap = Annotated[dict[str, Any], AfterValidator(_small_map)]
 
 
 PriorityProfile = Literal[
@@ -76,7 +103,7 @@ class Requirements(_Model):
     rto_minutes: Count | None = None
     rpo_minutes: Count | None = None
     data_classification: Literal["public", "internal", "confidential", "restricted"] | None = None
-    compliance: list[Id] = Field(default_factory=list)
+    compliance: Annotated[list[Id], AfterValidator(_short_list)] = Field(default_factory=list)
     data_residency: Text | None = None
     budget_monthly_usd: Money | None = None
     team_ops_maturity: Literal["solo", "small_team", "platform_team"] | None = None
@@ -95,9 +122,9 @@ class Placement(_Model):
 
 
 class Overrides(_Model):
-    aws: dict[str, Any] = Field(default_factory=dict)
-    azure: dict[str, Any] = Field(default_factory=dict)
-    gcp: dict[str, Any] = Field(default_factory=dict)
+    aws: JsonMap = Field(default_factory=dict)
+    azure: JsonMap = Field(default_factory=dict)
+    gcp: JsonMap = Field(default_factory=dict)
 
 
 class Node(_Model):
@@ -105,8 +132,8 @@ class Node(_Model):
     kind: Id
     name: Text
     parent: Id | None = None
-    props: dict[str, Any] = Field(default_factory=dict)
-    usage: dict[str, Any] = Field(default_factory=dict)
+    props: JsonMap = Field(default_factory=dict)
+    usage: JsonMap = Field(default_factory=dict)
     overrides: Overrides = Field(default_factory=Overrides)
 
 
@@ -124,7 +151,7 @@ class Decision(_Model):
     topic: Text
     choice: Text
     why: Annotated[str, Field(min_length=1, max_length=2000)]
-    alternatives: list[Text] = Field(default_factory=list)
+    alternatives: Annotated[list[Text], AfterValidator(_short_list)] = Field(default_factory=list)
 
 
 # A Checkov or Trivy check id, and why this design accepts it (brief section 12).
@@ -147,3 +174,9 @@ class ArchitectureIR(_Model):
     edges: list[Edge] = Field(default_factory=list, max_length=5000)
     decisions: list[Decision] = Field(default_factory=list, max_length=500)
     suppressions: list[Suppression] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def _not_too_large(self) -> Self:
+        if len(self.model_dump_json()) > DOCUMENT_CHARS:
+            raise ValueError(f"the design is too large: at most {DOCUMENT_CHARS} characters")
+        return self

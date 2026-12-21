@@ -18,7 +18,11 @@ COPY prompts prompts
 COPY packages/templates packages/templates
 COPY sandbox/pipeline.sh sandbox/ai_pipeline.sh sandbox/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
+# X-Forwarded-For is believed only from proxies on private networks (on the VM: Caddy, then the
+# web app, on the compose networks). The sign-in limits key on the client address, so a client
+# must not be able to set it. Override for a host whose proxy has another address.
+ENV FORWARDED_ALLOW_IPS=127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 RUN useradd --uid 10001 --no-create-home api
 USER 10001
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn cloudforge.main:app --app-dir apps/api --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn cloudforge.main:app --app-dir apps/api --host 0.0.0.0 --port ${PORT} --proxy-headers"]
