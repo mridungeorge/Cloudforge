@@ -32,7 +32,7 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 | Cloud Logging and Monitoring | container logs kept 365 days, the Ops Agent's VM metrics, an uptime check on `/api/health` |
 | Disk snapshots | a daily snapshot of the VM disk, kept 30 days in Sydney |
 | Alerting | an email when the uptime check fails |
-| Billing budget | email at 25, 50, 75, 90 and 100% of the monthly amount, counted before credits |
+| Billing budget | email at 50, 90 and 100% of the monthly amount, counted before credits |
 | Cloud DNS (optional) | the domain's zone, when `GCP_MANAGE_DNS` is `true` |
 
 ## One-time setup
@@ -68,7 +68,8 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
    `CLOUDFORGE_REVIEWERS`, `OPS_ALERT_WEBHOOK_URL`, ...). The research worker receives only the
    model lines.
 6. **GitHub.** Add the printed variables under Settings > Secrets and variables > Actions >
-   Variables. Create an environment named `production` (Settings > Environments) and add yourself
+   Variables, and the printed secrets (alert email, billing account) under Secrets: the
+   repository is public, and Actions logs show variables but mask secrets. Create an environment named `production` (Settings > Environments) and add yourself
    as a required reviewer, so every apply and release waits for you. Set `GCP_DEPLOY_ENABLED` to
    `true` last.
 

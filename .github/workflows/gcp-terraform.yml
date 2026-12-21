@@ -8,8 +8,8 @@ name: Google Cloud infrastructure
 # The `production` environment is where the owner can require approval before each apply.
 # Variables (printed by the first apply): GCP_APP_PROJECT_ID, GCP_APP_WORKLOAD_PROVIDER,
 # GCP_APP_TERRAFORM_ACCOUNT, GCP_APP_STATE_BUCKET, CLOUDFORGE_DOMAIN; optional
-# CLOUDFORGE_ALERT_EMAIL, GCP_BILLING_ACCOUNT, GCP_BUDGET_AMOUNT, GCP_BUDGET_CURRENCY,
-# GCP_MANAGE_DNS.
+# GCP_BUDGET_AMOUNT, GCP_BUDGET_CURRENCY, GCP_MANAGE_DNS. Secrets, so a public repository's logs
+# never show them: CLOUDFORGE_ALERT_EMAIL and GCP_BILLING_ACCOUNT (both optional).
 
 on:
   workflow_run:
@@ -63,8 +63,8 @@ jobs:
       TF_INPUT: "0"
       TF_VAR_project_id: ${{ vars.GCP_APP_PROJECT_ID }}
       TF_VAR_domain: ${{ vars.CLOUDFORGE_DOMAIN }}
-      TF_VAR_alert_email: ${{ vars.CLOUDFORGE_ALERT_EMAIL }}
-      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+      TF_VAR_alert_email: ${{ secrets.CLOUDFORGE_ALERT_EMAIL }}
+      TF_VAR_billing_account: ${{ secrets.GCP_BILLING_ACCOUNT }}
       TF_VAR_budget_amount: ${{ vars.GCP_BUDGET_AMOUNT || '100' }}
       TF_VAR_budget_currency: ${{ vars.GCP_BUDGET_CURRENCY || 'AUD' }}
       TF_VAR_manage_dns: ${{ vars.GCP_MANAGE_DNS || 'false' }}

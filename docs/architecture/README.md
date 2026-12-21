@@ -48,7 +48,7 @@ month. The Google bill will be compared with this estimate once a month of billi
 | CO04 | high | No customer-managed encryption key | Accepted. Data is encrypted at rest with Google-managed keys; user data is in Supabase. Cloud KMS keys add rotation and access work for one operator. Revisit if a customer's contract asks for it. |
 | AV07 | medium | A single VM is on the request path | Accepted for the trial: 99.830% still meets the 99.0% target. Close it with a managed instance group of two behind the load balancer, keeping the research worker as a single instance. |
 | ID02 | medium | The application behind the load balancer must authenticate callers | Already met: every project route needs a Supabase session (`apps/api/cloudforge/auth.py`), cookies are `HttpOnly` and `SameSite=Strict`, and model and export routes are rate-limited (`ratelimit.py`). |
-| OP02 | medium | Alerts go to a placeholder address | On purpose: this file is public. The real address comes from the GitHub variable `CLOUDFORGE_ALERT_EMAIL` into Terraform. |
+| OP02 | medium | Alerts go to a placeholder address | On purpose: this file is public. The real address comes from the GitHub secret `CLOUDFORGE_ALERT_EMAIL` into Terraform, marked sensitive so plan output hides it. |
 | OP06 | medium | VMs add patching work for a solo operator | Reduced: security updates install daily (`deploy/gcp/vm-startup.sh`) and the VM can be rebuilt from Terraform. Remaining gap: nothing reboots the VM for kernel updates. |
 
 ## What changed in the real deployment

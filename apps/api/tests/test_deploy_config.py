@@ -51,3 +51,14 @@ def test_every_github_variable_the_workflows_read_is_printed_or_documented() -> 
     terraform_workflow = (ROOT / ".github" / "workflows" / "gcp-terraform.yml").read_text("utf-8")
     for variable in sorted(used - printed):
         assert variable in readme or variable in terraform_workflow.split("\non:")[0], variable
+
+
+def test_personal_values_reach_terraform_as_secrets_and_stay_out_of_plans() -> None:
+    """The repository is public, and Actions logs print variables but mask secrets."""
+    workflow = (ROOT / ".github" / "workflows" / "gcp-terraform.yml").read_text(encoding="utf-8")
+    variables = (ROOT / "deploy" / "gcp" / "terraform" / "variables.tf").read_text("utf-8")
+    for name, variable in (("CLOUDFORGE_ALERT_EMAIL", "alert_email"),
+                           ("GCP_BILLING_ACCOUNT", "billing_account")):  # fmt: skip
+        assert f"secrets.{name}" in workflow and f"vars.{name}" not in workflow
+        block = variables.split(f'variable "{variable}"')[1].split("\n}")[0]
+        assert re.search(r"sensitive\s*=\s*true", block), variable

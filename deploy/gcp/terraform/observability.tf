@@ -1,6 +1,6 @@
 # Alerts by email: the site is down, or spending passes the budget's thresholds.
 resource "google_monitoring_notification_channel" "email" {
-  count        = var.alert_email == "" ? 0 : 1
+  count        = nonsensitive(var.alert_email) == "" ? 0 : 1
   display_name = "CloudForge owner"
   type         = "email"
   labels = {
@@ -34,7 +34,7 @@ resource "google_monitoring_uptime_check_config" "app" {
 }
 
 resource "google_monitoring_alert_policy" "down" {
-  count        = var.domain != "" && var.alert_email != "" ? 1 : 0
+  count        = var.domain != "" && nonsensitive(var.alert_email) != "" ? 1 : 0
   display_name = "CloudForge is down"
   combiner     = "OR"
 
@@ -61,7 +61,7 @@ resource "google_monitoring_alert_policy" "down" {
 }
 
 resource "google_billing_budget" "monthly" {
-  count           = var.billing_account == "" ? 0 : 1
+  count           = nonsensitive(var.billing_account) == "" ? 0 : 1
   billing_account = var.billing_account
   display_name    = "CloudForge monthly"
 
@@ -79,7 +79,7 @@ resource "google_billing_budget" "monthly" {
   }
 
   dynamic "threshold_rules" {
-    for_each = [0.25, 0.5, 0.75, 0.9, 1.0]
+    for_each = [0.5, 0.9, 1.0]
     content {
       threshold_percent = threshold_rules.value
     }

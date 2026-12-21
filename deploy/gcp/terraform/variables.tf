@@ -30,12 +30,14 @@ variable "alert_email" {
   description = "Where uptime and budget alerts go. Empty sends no alerts."
   type        = string
   default     = ""
+  sensitive   = true # kept out of plan output, which a public repository's logs show
 }
 
 variable "billing_account" {
   description = "Billing account id (XXXXXX-XXXXXX-XXXXXX) for the budget. Empty skips the budget."
   type        = string
   default     = ""
+  sensitive   = true
 }
 
 variable "budget_amount" {

@@ -53,6 +53,7 @@ Done. Next (deploy/gcp/README.md):
 3. In GitHub, add these repository variables, then GCP_DEPLOY_ENABLED = true last:
 $(terraform output -json github_variables | python3 -c \
   "import json,sys; [print(f'     {k} = {v}') for k, v in json.load(sys.stdin).items()]")
+   and these as repository secrets (Actions logs mask secrets, not variables):
      CLOUDFORGE_ALERT_EMAIL = $EMAIL
 $( [[ -n $BILLING ]] && echo "     GCP_BILLING_ACCOUNT = $BILLING" )
 DONE
