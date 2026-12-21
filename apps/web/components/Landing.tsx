@@ -4,16 +4,15 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
+import { LogoMark } from "@/components/Logo";
+import { MetroMap } from "@/components/MetroMap";
 import figures from "@/lib/landing-figures.json";
 import {
   CLOUD_ROWS,
   downtime,
-  LINES,
   listOf,
   meterPct,
   money,
-  STATIONS,
-  ZONES,
   type Figures,
 } from "@/lib/landing";
 
@@ -81,45 +80,6 @@ function Tick() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.4" />
-    </svg>
-  );
-}
-
-function MetroMap() {
-  return (
-    <svg
-      id="lp-map"
-      viewBox="0 0 1000 540"
-      role="img"
-      aria-label="The sample design as a metro map: traffic runs from the internet through DNS, CDN and WAF in the public subnet, to the load balancer and web servers in the app subnet, to the database and cache in the data subnet. Storage, backups, monitoring, NAT egress and firewall rules sit on the platform line."
-    >
-      {ZONES.map((z) => (
-        <g key={z.label}>
-          <rect x="110" y={z.y} width="880" height={z.h} rx="14" fill={z.colour} fillOpacity=".08" />
-          <text className="zone-l" x="976" y={z.y + 26} textAnchor="end">
-            {z.label}
-          </text>
-        </g>
-      ))}
-      {LINES.map((l) => (
-        <path key={`ghost-${l.d}`} d={l.d} fill="none" stroke={l.colour} strokeOpacity=".14"
-          strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-      {LINES.map((l) => (
-        <path key={l.d} className="ln" d={l.d} fill="none" stroke={l.colour} strokeWidth="16"
-          strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-      {STATIONS.filter((s) => s.flagged).map((s) => (
-        <circle key={`flag-${s.id}`} className={`flag${s.minor ? " minor" : ""}`} cx={s.x} cy={s.y} r="26" />
-      ))}
-      {STATIONS.map((s) => (
-        <g key={s.id} className={`st${s.minor ? " minor" : ""}`} data-line={s.line} data-id={s.id}>
-          <circle cx={s.x} cy={s.y} r={s.end ? 14 : 11} />
-          <text x={s.x} y={s.above ? s.y - 26 : s.y + 42} textAnchor="middle">
-            {s.name}
-          </text>
-        </g>
-      ))}
     </svg>
   );
 }
@@ -227,11 +187,7 @@ export default function Landing() {
       </a>
       <header>
         <Link className="logo" href="/" aria-label="CloudForge home">
-          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M2 9h10l6 6h8" fill="none" stroke="#e6261f" strokeWidth="4" />
-            <path d="M2 19h8l6-6" fill="none" stroke="#0a5cff" strokeWidth="4" />
-            <circle cx="14" cy="14" r="5.5" fill="var(--lp-bg)" stroke="currentColor" strokeWidth="3" />
-          </svg>
+          <LogoMark />
           CloudForge
         </Link>
         <nav aria-label="Main">

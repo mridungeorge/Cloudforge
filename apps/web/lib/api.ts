@@ -172,9 +172,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
-  // A signed-out visitor is sent to sign in; the sign-in calls report their own errors.
-  if (response.status === 401 && !path.startsWith("/v1/auth/")) {
+  // A signed-out visitor is sent to sign in; the sign-in calls report their own errors. The
+  // promise stays open, so the page being left never shows the refusal.
+  if (response.status === 401 && (method === "GET" || !path.startsWith("/v1/auth/"))) {
     window.location.assign("/signin");
+    return new Promise<never>(() => {});
   }
   if (!response.ok) {
     const detail = (await response.json().catch(() => null))?.detail;
@@ -183,7 +185,9 @@ export async function request<T>(method: string, path: string, body?: unknown): 
       ? issues.map((i) => i.message).join("; ")
       : typeof detail === "string"
         ? detail
-        : `request failed (${response.status})`;
+        : response.status >= 500
+          ? "CloudForge is not answering right now. Try again in a minute."
+          : `request failed (${response.status})`;
     throw new ApiError(response.status, message, issues);
   }
   const text = response.status === 204 ? "" : await response.text();

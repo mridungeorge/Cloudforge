@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppBar } from "@/components/AppBar";
 import { api, type ProjectSummary } from "@/lib/api";
 import { aiApi } from "@/lib/ai";
 
 export default function Home() {
   const router = useRouter();
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [name, setName] = useState("");
   const [domain, setDomain] = useState<"cloud" | "ai">("cloud");
   const [error, setError] = useState("");
@@ -18,82 +19,89 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">CloudForge</h1>
-        <Link className="ml-auto mr-3 text-sm underline" href="/account">
-          Account
-        </Link>
-        <button
-          className="text-sm underline"
-          onClick={() => api.logOut().then(() => router.push("/signin"))}
-        >
-          Sign out
-        </button>
-      </div>
-      <form
-        className="mb-6 flex gap-2"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          try {
-            if (domain === "ai") {
-              const made = await aiApi.create(name.trim());
-              router.push(`/ai/${made.id}`);
-            } else {
-              const project = await api.createProject(name.trim());
-              router.push(`/p/${project.id}`);
+    <>
+      <AppBar />
+      <main className="page roomy">
+        <h1>Your CloudForge designs</h1>
+        <form
+          className="mt-8 flex flex-wrap items-end gap-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            try {
+              if (domain === "ai") {
+                const made = await aiApi.create(name.trim());
+                router.push(`/ai/${made.id}`);
+              } else {
+                const project = await api.createProject(name.trim());
+                router.push(`/p/${project.id}`);
+              }
+            } catch (e) {
+              setError((e as Error).message);
             }
-          } catch (e) {
-            setError((e as Error).message);
-          }
-        }}
-      >
-        <label className="sr-only" htmlFor="name">
-          Project name
-        </label>
-        <input
-          id="name"
-          className="field"
-          placeholder="Project name"
-          value={name}
-          maxLength={200}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <label className="sr-only" htmlFor="domain">
-          What to design
-        </label>
-        <select
-          id="domain"
-          className="field w-auto"
-          value={domain}
-          onChange={(e) => setDomain(e.target.value as "cloud" | "ai")}
+          }}
         >
-          <option value="cloud">Cloud system</option>
-          <option value="ai">AI system</option>
-        </select>
-        <button className="btn-primary whitespace-nowrap" disabled={!name.trim()}>
-          New design
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <ul className="divide-y rounded border bg-white">
-        {projects.map((p) => (
-          <li key={p.id}>
-            <Link
-              className="flex justify-between px-3 py-2 hover:bg-slate-100"
-              href={p.domain === "ai" ? `/ai/${p.id}` : `/p/${p.id}`}
+          <div className="flex min-w-60 flex-1 flex-col gap-2">
+            <label htmlFor="name">Project name</label>
+            <input
+              id="name"
+              className="field"
+              value={name}
+              maxLength={200}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="domain">What to design</label>
+            <select
+              id="domain"
+              className="field w-auto"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value as "cloud" | "ai")}
             >
-              {p.name}
-              <span className="text-xs text-slate-500">{p.domain === "ai" ? "AI" : "Cloud"}</span>
-            </Link>
-          </li>
-        ))}
-        {projects.length === 0 && <li className="px-3 py-2 text-slate-500">No designs yet.</li>}
-      </ul>
-    </main>
+              <option value="cloud">Cloud system</option>
+              <option value="ai">AI system</option>
+            </select>
+          </div>
+          <button className="btn-primary" disabled={!name.trim()}>
+            New design
+          </button>
+        </form>
+        {error && (
+          <p role="alert" className="alert mt-6">
+            {error}
+          </p>
+        )}
+        {projects === null && !error && (
+          <p role="status" className="mt-10 text-slate-600">
+            Loading your designs…
+          </p>
+        )}
+        {projects?.length === 0 && (
+          <div className="mt-10 border-t border-slate-200 pt-6">
+            <p className="font-medium">No designs yet.</p>
+            <p className="mt-1 text-slate-600">
+              Name your first one above, then describe it in chat or draw it on the canvas.
+            </p>
+          </div>
+        )}
+        {projects && projects.length > 0 && (
+          <ul className="mt-10 divide-y divide-slate-200 border-y border-slate-200">
+            {projects.map((p) => (
+              <li key={p.id}>
+                <Link
+                  className="flex items-center justify-between gap-4 px-3 py-4 font-medium transition-colors hover:bg-slate-100 active:bg-slate-200"
+                  href={p.domain === "ai" ? `/ai/${p.id}` : `/p/${p.id}`}
+                >
+                  <span className="min-w-0 truncate">{p.name}</span>
+                  <span className="text-sm font-normal text-slate-600">
+                    {p.domain === "ai" ? "AI system" : "Cloud system"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </>
   );
 }

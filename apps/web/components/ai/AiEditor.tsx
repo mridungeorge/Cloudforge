@@ -258,7 +258,7 @@ function Canvas({ projectId }: { projectId: string }) {
             <Controls />
           </ReactFlow>
         </main>
-        <aside className="flex w-96 shrink-0 flex-col border-l bg-slate-50" aria-label="Design details">
+        <aside className="flex w-96 shrink-0 flex-col border-l bg-white" aria-label="Design details">
           <Tabs label="Design details" tabs={TABS} selected={tab} onSelect={setTab}>
             {tab === "inspect" && (
               <AiInspector ir={state.ir} node={node} kinds={kinds} evaluation={evaluation} onOps={edit} />

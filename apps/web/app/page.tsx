@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
-import { Figtree, JetBrains_Mono } from "next/font/google";
 import Landing from "@/components/Landing";
 import "./landing.css";
-
-const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-figtree" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: "CloudForge: design, price and export cloud and AI architecture",
@@ -13,9 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return (
-    <div className={`${figtree.variable} ${mono.variable}`} style={{ minHeight: "100%" }}>
-      <Landing />
-    </div>
-  );
+  return <Landing />;
 }

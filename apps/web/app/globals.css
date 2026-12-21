@@ -1,30 +1,94 @@
+/* Hallmark · shape: app screen · theme: brand (CloudForge metro) · genre: modern-minimal · redesign: full · screens: sign in, reset, designs, account, members · signature: the product's own metro map beside the form · copy: the owner's */
+/* Hallmark · critique: one white surface, one primary action a screen, the map carries the colour; the editor keeps its layout and takes the shared tokens */
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
+
+@theme inline {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+/* The greys the app already uses, set to the landing page's. */
+@theme {
+  --color-slate-50: #f7f8fa;
+  --color-slate-100: #f1f3f5;
+  --color-slate-200: #e3e6ea;
+  --color-slate-300: #cdd2d9;
+  --color-slate-500: #5f6875;
+  --color-slate-600: #4a5260;
+  --color-slate-700: #343b46;
+  --color-slate-900: #0e1116;
+  --color-blue-600: #0a5cff;
+}
+
+/* The brand, declared once: white paper, one ink, four line colours, one blue for actions. */
+:root {
+  color-scheme: light;
+  --lp-bg: #ffffff;
+  --lp-ink: #0e1116;
+  --lp-soft: #4a5260;
+  --lp-rule: #e3e6ea;
+  --lp-panel: #ffffff;
+  --lp-red: #e6261f;
+  --lp-blue: #0a5cff;
+  --lp-amber: #ffb400;
+  --lp-green: #00a05a;
+  --lp-deep: #0e1116;
+  --lp-on-deep: #f2f4f7;
+  --lp-on-deep-soft: #a9b1bd;
+  --lp-on-accent: #ffffff;
+  --lp-sev-high: #c4170f;
+  --lp-sev-medium: #9a5b00;
+  --lp-sev-low: #4a5260;
+  --lp-shadow: rgb(14 17 22 / 0.12);
+  --lp-error: #b3140d;
+  --lp-error-bg: #fdecea;
+  --lp-field: #767e8a;
+  --lp-gap: clamp(24px, 4vw, 64px);
+  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
 
 html,
 body {
   height: 100%;
+  overflow-x: clip;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  @apply font-sans;
 }
 
-.btn {
-  @apply rounded border border-slate-300 bg-white px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-40;
+/* Hairlines, not the ink colour Tailwind falls back to. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--lp-rule);
+  }
 }
 
-.btn-primary {
-  @apply rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700 disabled:opacity-40;
-}
+@layer components {
+  .btn {
+    @apply whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm transition-colors hover:bg-slate-100 active:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn[aria-pressed="true"] {
+    @apply border-slate-900 bg-slate-900 text-white;
+  }
 
-.field {
-  @apply w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm;
+  .btn-primary {
+    @apply rounded-lg bg-slate-900 px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-blue-600 active:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-slate-900;
+  }
+
+  .field {
+    @apply w-full rounded-lg border bg-white px-2 py-1 text-sm;
+    border-color: var(--lp-field);
+  }
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 1px;
+  outline: 2px solid var(--lp-blue);
+  outline-offset: 2px;
 }
 
 .react-flow__node-group,
@@ -44,11 +108,170 @@ body {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 3px solid #0f172a;
+  border-block-end: 3px solid var(--lp-ink);
 }
 .ai-tab[aria-selected="false"] {
   @apply text-slate-500 hover:text-slate-900;
 }
 .react-flow__node-ai {
   padding: 0;
+}
+
+/* The metro map, on the landing page and beside the sign-in form. */
+.metro-map .zone-l { font: 600 17px var(--font-figtree), sans-serif; fill: var(--lp-soft); }
+.metro-map .st text { font: 600 20px var(--font-figtree), sans-serif; fill: var(--lp-ink); paint-order: stroke; stroke: var(--lp-bg); stroke-width: 6px; }
+.metro-map .st circle { fill: var(--lp-bg); stroke: var(--lp-ink); stroke-width: 5; }
+.metro-map .flag { fill: none; stroke: var(--lp-red); stroke-width: 4; }
+
+/* Pages around the editor: sign in, reset, designs, account and members. */
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+.page h1,
+.auth h1 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.page h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.page p,
+.auth p {
+  max-width: 62ch;
+}
+.roomy .btn,
+.roomy .btn-primary {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.roomy a.btn {
+  display: inline-flex;
+  align-items: center;
+}
+.roomy .field {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+.roomy .field[aria-invalid="true"] {
+  border-color: var(--lp-error);
+}
+.roomy label {
+  font-size: 16px;
+  font-weight: 500;
+}
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--lp-field);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s var(--lp-ease);
+}
+.link:hover {
+  text-decoration-color: var(--lp-blue);
+}
+.link:active {
+  color: var(--lp-blue);
+}
+.alert {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--lp-error-bg);
+  color: var(--lp-error);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  min-height: 64px;
+  padding: 0 max(4vw, 16px);
+  border-bottom: 1px solid var(--lp-rule);
+}
+.bar a,
+.bar button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  color: var(--lp-soft);
+}
+.bar .logo,
+.bar a:hover,
+.bar button:hover,
+.bar [aria-current="page"] {
+  color: var(--lp-ink);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 100dvh;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  padding: 0 max(4vw, 16px) 48px;
+}
+.auth-form > .logo {
+  align-self: flex-start;
+  min-height: 64px;
+}
+.auth-form main {
+  width: 100%;
+  max-width: 400px;
+  margin: auto 0;
+}
+.auth-map {
+  display: grid;
+  align-items: center;
+  padding: 48px;
+  border-left: 1px solid var(--lp-rule);
+}
+.auth-map svg {
+  width: 100%;
+  max-width: 860px;
+  height: auto;
+  margin: 0 auto;
+}
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-map {
+    display: none;
+  }
+  .auth-form main {
+    margin: 48px 0 auto;
+  }
+}
+@media (max-width: 480px) {
+  .bar {
+    column-gap: 16px;
+  }
+  .bar .logo span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-primary,
+  .link {
+    transition: none;
+  }
 }

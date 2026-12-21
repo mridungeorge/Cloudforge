@@ -140,7 +140,7 @@ export const STATIONS: Station[] = [
   { id: "cdn", name: "CDN", x: 290, y: 110, line: 0, above: true },
   { id: "waf", name: "WAF", x: 410, y: 110, line: 0, above: true },
   { id: "alb", name: "Load balancer", x: 560, y: 210, line: 1 },
-  { id: "web", name: "Web servers", x: 680, y: 210, line: 1 },
+  { id: "web", name: "Web servers", x: 680, y: 210, line: 1, above: true },
   { id: "db", name: "Database", x: 820, y: 310, line: 2, flagged: true },
   { id: "cache", name: "Cache", x: 920, y: 310, line: 2, end: true },
   { id: "assets", name: "Object storage", x: 110, y: 470, line: 3 },

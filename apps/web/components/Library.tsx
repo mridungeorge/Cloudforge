@@ -83,7 +83,7 @@ export function Library({ projectId, version, cloud, onApply, onClose }: Props) 
             if (!inGroup.length) return null;
             return (
               <div key={group} className="mb-2">
-                <h3 className="text-xs font-semibold uppercase text-slate-500">{title}</h3>
+                <h3 className="text-xs font-semibold text-slate-600 first-letter:uppercase">{title}</h3>
                 <ul>
                   {inGroup.map((e) => (
                     <li key={e.id}>

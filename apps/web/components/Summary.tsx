@@ -204,7 +204,7 @@ export function Summary({
         <ul className="max-h-56 overflow-y-auto border-t px-3 py-2">
           {review.findings.map((f, i) => (
             <li key={i} className="flex items-start gap-2 border-t py-1">
-              <span className="w-16 shrink-0 text-xs uppercase">{f.severity}</span>
+              <span className="w-16 shrink-0 text-xs first-letter:uppercase">{f.severity}</span>
               <span className="flex-1">
                 <strong>{f.title}</strong>
                 {f.node_id && ` (${f.node_id})`}. {f.detail}

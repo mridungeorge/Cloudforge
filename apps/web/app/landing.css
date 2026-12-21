@@ -1,40 +1,12 @@
 /* Hallmark · theme: custom metro map (by request) · genre: modern-minimal · job: start a design · hero: settled · nav: logo, two anchors, sign in, one action · footer: source line and three links · posture: committed · surface: absolute */
 /* Hallmark · critique: the map is the product's own design with engine figures; one ink, four line colours as zone meaning, one blue accent for actions */
-/* Hallmark · waive 7b · paper is #fff in light, a tinted #0e1116 at night · a metro diagram reads on pure white paper and the four line colours were chosen against it */
+/* Hallmark · waive 7b · paper is #fff · the owner asked for a white site, and a metro diagram reads on pure white paper and the four line colours were chosen against it */
 /* Hallmark · waive 47c · the cards show live engine output from landing-figures.json, not a drawn app screen · prices and availability are the product's real results */
 /* Hallmark · waive 8 · the story replaces the feature row; the ledger is a single list with proofs · the shape follows what the product does: describe, price, check, export */
 /* Hallmark · answered F8 · one scroll pattern only: the pinned story, scrubbed by ScrollTrigger and skipped under reduced motion */
 
 /* The public landing page. Approved mock: docs/mock/landing.html. Scoped under .lp; tokens
-   are declared once here and resolve against .lp's colour scheme. */
-:root:has(.lp) {
-  color-scheme: light dark;
-}
-:root {
-  --lp-bg: light-dark(#ffffff, #0e1116);
-  --lp-ink: light-dark(#0e1116, #f2f4f7);
-  --lp-soft: light-dark(#4a5260, #a9b1bd);
-  --lp-rule: light-dark(#e3e6ea, #272c35);
-  --lp-panel: light-dark(#ffffff, #161a21);
-  --lp-red: light-dark(#e6261f, #ff4a42);
-  --lp-blue: light-dark(#0a5cff, #4d8bff);
-  --lp-amber: #ffb400;
-  --lp-green: light-dark(#00a05a, #2fc27f);
-  --lp-deep: light-dark(#0e1116, #05070a);
-  --lp-on-deep: #f2f4f7;
-  --lp-on-deep-soft: #a9b1bd;
-  --lp-on-accent: #ffffff;
-  --lp-sev-high: #c4170f;
-  --lp-sev-medium: #9a5b00;
-  --lp-sev-low: #4a5260;
-  --lp-shadow: rgb(14 17 22 / 0.12);
-  --lp-gap: clamp(24px, 4vw, 64px);
-  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-html,
-body {
-  overflow-x: clip;
-}
+   are declared once in globals.css. */
 .lp {
   background: var(--lp-bg);
   color: var(--lp-ink);
@@ -85,10 +57,6 @@ body {
 .lp .steps { display: none; }
 .lp .map { position: relative; }
 .lp .map svg { display: block; width: 100%; height: auto; }
-.lp .zone-l { font: 600 17px var(--font-figtree), sans-serif; fill: var(--lp-soft); }
-.lp .st text { font: 600 20px var(--font-figtree), sans-serif; fill: var(--lp-ink); paint-order: stroke; stroke: var(--lp-bg); stroke-width: 6px; }
-.lp .st circle { fill: var(--lp-bg); stroke: var(--lp-ink); stroke-width: 5; }
-.lp .flag { fill: none; stroke: var(--lp-red); stroke-width: 4; }
 
 .lp .card, .lp .sample { background: var(--lp-panel); border: 1px solid var(--lp-rule); border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px var(--lp-shadow); margin-top: 16px; }
 .lp .card h3 { margin-bottom: 12px; }
@@ -109,7 +77,7 @@ body {
 .lp .sev { flex: none; font-size: 13px; font-weight: 600; padding: 0 8px; border-radius: 4px; color: var(--lp-on-accent); background: var(--lp-sev-high); }
 .lp .sev.medium { background: var(--lp-sev-medium); }
 .lp .sev.low { background: var(--lp-sev-low); }
-.lp .tree { font: 14px/1.75 var(--font-mono), ui-monospace, monospace; margin: 0; overflow-x: auto; color: var(--lp-soft); }
+.lp .tree { font: 14px/1.75 var(--font-jetbrains), ui-monospace, monospace; margin: 0; overflow-x: auto; color: var(--lp-soft); }
 .lp .tree b { color: var(--lp-ink); font-weight: 500; }
 .lp .checks { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .lp .checks li { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; font-weight: 500; padding: 4px 12px 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--lp-green) 14%, transparent); }

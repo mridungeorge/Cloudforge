@@ -2,9 +2,43 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AuthPage } from "@/components/AuthPage";
 import { api } from "@/lib/api";
 
 type Step = "password" | "create" | "code" | "forgot" | "sent";
+
+const COPY: Record<Step, { title: string; text: string; button: string; busy: string }> = {
+  password: {
+    title: "Sign in to your designs",
+    text: "",
+    button: "Sign in",
+    busy: "Signing in…",
+  },
+  create: {
+    title: "Create an account to start designing",
+    text: "",
+    button: "Create account",
+    busy: "Creating your account…",
+  },
+  code: {
+    title: "Check your authenticator app",
+    text: "Enter the six-digit code it shows for CloudForge.",
+    button: "Continue",
+    busy: "Checking the code…",
+  },
+  forgot: {
+    title: "Reset your password",
+    text: "We will email you a link to set a new password.",
+    button: "Send link",
+    busy: "Sending…",
+  },
+  sent: {
+    title: "Check your email",
+    text: "If there is an account for that email, a reset link is on its way. It works for one hour.",
+    button: "",
+    busy: "",
+  },
+};
 
 export default function SignIn() {
   const router = useRouter();
@@ -13,129 +47,139 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const creating = step === "create";
+  const copy = COPY[step];
+
+  function go(next: Step) {
+    setError("");
+    setStep(next);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setError("");
+    setBusy(true);
     try {
       if (step === "create") {
         await api.signUp(email, password);
       } else if (step === "password") {
         const result = await api.logIn(email, password);
         if (result.mfa_required) {
-          setStep("code");
+          go("code");
           return;
         }
       } else if (step === "code") {
         await api.mfaVerify(code);
       } else if (step === "forgot") {
         await api.recover(email);
-        setStep("sent");
+        go("sent");
         return;
       }
       router.push("/projects");
     } catch (e) {
-      setError((e as Error).message);
+      const text = (e as Error).message;
+      setError(text.charAt(0).toUpperCase() + text.slice(1));
+    } finally {
+      setBusy(false);
     }
   }
 
-  const heading = {
-    password: "Sign in to your designs.",
-    create: "Create an account to start designing.",
-    code: "Enter the six-digit code from your authenticator app.",
-    forgot: "We will email you a link to set a new password.",
-    sent: "If there is an account for that email, a reset link is on its way. It works for one hour.",
-  }[step];
+  const described = error ? "form-error" : undefined;
 
   return (
-    <main className="mx-auto max-w-sm p-8">
-      <h1 className="mb-1 text-2xl font-semibold">CloudForge</h1>
-      <p className="mb-6 text-sm text-slate-600" aria-live="polite">
-        {heading}
-      </p>
+    <AuthPage>
+      <div aria-live="polite">
+        <h1>{copy.title}</h1>
+        {copy.text && <p className="mt-3 text-slate-600">{copy.text}</p>}
+      </div>
       {step !== "sent" && (
-        <form className="flex flex-col gap-3" onSubmit={submit}>
+        <form method="post" className="mt-8 flex flex-col gap-5" onSubmit={submit}>
+          {error && (
+            <p id="form-error" role="alert" className="alert">
+              {error}
+            </p>
+          )}
           {step === "code" ? (
-            <>
-              <label className="text-sm" htmlFor="code">
-                Authentication code
-              </label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="code">Authentication code</label>
               <input
                 id="code"
+                name="code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="[0-9 ]{6,7}"
                 required
                 autoFocus
                 className="field"
+                aria-describedby={described}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
-            </>
+            </div>
           ) : (
-            <>
-              <label className="text-sm" htmlFor="email">
-                Email
-              </label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="email">Email</label>
               <input
                 id="email"
+                name="email"
                 type="email"
-                autoComplete="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
                 className="field"
+                aria-describedby={described}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-            </>
+            </div>
           )}
-          {(step === "password" || step === "create") && (
-            <>
-              <label className="text-sm" htmlFor="password">
-                Password
-              </label>
+          {(step === "password" || creating) && (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password">Password</label>
               <input
                 id="password"
+                name="password"
                 type="password"
                 autoComplete={creating ? "new-password" : "current-password"}
                 required
                 minLength={creating ? 12 : undefined}
                 className="field"
+                aria-describedby={creating ? "password-help" : described}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              {creating && <p className="text-xs text-slate-500">At least 12 characters.</p>}
-            </>
+              {creating && (
+                <p id="password-help" className="text-sm text-slate-600">
+                  At least 12 characters
+                </p>
+              )}
+            </div>
           )}
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
-          )}
-          <button className="btn-primary">
-            {{ password: "Sign in", create: "Create account", code: "Continue", forgot: "Send link" }[
-              step as "password" | "create" | "code" | "forgot"
-            ]}
+          <button className="btn-primary" disabled={busy}>
+            {busy ? copy.busy : copy.button}
           </button>
         </form>
       )}
-      <div className="mt-4 flex flex-col items-start gap-2 text-sm">
+      <div className="mt-6 flex flex-wrap gap-x-6">
         {step === "password" && (
           <>
-            <button className="underline" onClick={() => setStep("create")}>
+            <button type="button" className="link min-h-11" onClick={() => go("create")}>
               Create an account
             </button>
-            <button className="underline" onClick={() => setStep("forgot")}>
+            <button type="button" className="link min-h-11" onClick={() => go("forgot")}>
               Forgot your password?
             </button>
           </>
         )}
         {step !== "password" && step !== "code" && (
-          <button className="underline" onClick={() => setStep("password")}>
+          <button type="button" className="link min-h-11" onClick={() => go("password")}>
             Back to sign in
           </button>
         )}
       </div>
-    </main>
+    </AuthPage>
   );
 }

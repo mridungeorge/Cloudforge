@@ -40,6 +40,7 @@ import { ExportButton } from "./ExportButton";
 import { LabEvidence } from "./LabEvidence";
 import { Suppressions } from "./Suppressions";
 import { Inspector } from "./Inspector";
+import { LogoMark } from "./Logo";
 import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
 import { Simulate } from "./Simulate";
@@ -348,7 +349,8 @@ function Canvas({ projectId }: { projectId: string }) {
   return (
     <div className="flex h-screen flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
-        <Link href="/projects" className="font-semibold">
+        <Link href="/projects" className="flex items-center gap-2 font-semibold">
+          <LogoMark />
           CloudForge
         </Link>
         <h1 className="text-base font-normal text-slate-500">{state.name}</h1>
@@ -379,7 +381,32 @@ function Canvas({ projectId }: { projectId: string }) {
             Compare
           </button>
         </fieldset>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
+            Undo
+          </button>
+          <button className="btn" disabled={!state.can_redo} onClick={() => history("redo")}>
+            Redo
+          </button>
+          <button
+            className="btn"
+            onClick={() =>
+              run(async () => {
+                await saveLayout(await autoLayout(latest.current!.ir, kinds));
+                requestAnimationFrame(() => flow.fitView());
+              })
+            }
+          >
+            Auto layout
+          </button>
+          <button className="btn" disabled={spatial} onClick={() => exportImage("svg")}>
+            SVG
+          </button>
+          <button className="btn" disabled={spatial} onClick={() => exportImage("png")}>
+            PNG
+          </button>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2">
           <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
             Priorities
           </button>
@@ -412,33 +439,10 @@ function Canvas({ projectId }: { projectId: string }) {
           <button className="btn" aria-pressed={spatial} onClick={() => setSpatial(!spatial)}>
             3D view
           </button>
-          <a className="text-sm underline" href={`/members/${projectId}`}>
+          <a className="link text-sm" href={`/members/${projectId}`}>
             Members and data
           </a>
           <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
-          <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
-            Undo
-          </button>
-          <button className="btn" disabled={!state.can_redo} onClick={() => history("redo")}>
-            Redo
-          </button>
-          <button
-            className="btn"
-            onClick={() =>
-              run(async () => {
-                await saveLayout(await autoLayout(latest.current!.ir, kinds));
-                requestAnimationFrame(() => flow.fitView());
-              })
-            }
-          >
-            Auto layout
-          </button>
-          <button className="btn" disabled={spatial} onClick={() => exportImage("svg")}>
-            SVG
-          </button>
-          <button className="btn" disabled={spatial} onClick={() => exportImage("png")}>
-            PNG
-          </button>
         </div>
       </header>
       {error && (
@@ -518,13 +522,13 @@ function Canvas({ projectId }: { projectId: string }) {
           <p className="mb-2 text-xs text-slate-500">Drag onto the canvas, or press Enter.</p>
           {groups.map((group) => (
             <div key={group} className="mb-3">
-              <h2 className="mb-1 text-xs font-semibold uppercase text-slate-500">{group}</h2>
+              <h2 className="mb-1 text-xs font-semibold text-slate-600 first-letter:uppercase">{group}</h2>
               {catalog.kinds
                 .filter((k) => k.group === group)
                 .map((k) => (
                   <button
                     key={k.kind}
-                    className="btn mb-1 block w-full cursor-grab text-left"
+                    className="btn mb-1 block w-full cursor-grab whitespace-normal text-left"
                     draggable
                     data-kind={k.kind}
                     onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, k.kind)}

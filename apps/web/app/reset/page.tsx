@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { AuthPage } from "@/components/AuthPage";
 import { api } from "@/lib/api";
 
 /** Set a new password from an emailed link. The token is in the URL fragment, which the
@@ -30,22 +31,24 @@ export default function Reset() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-8">
-      <h1 className="mb-4 text-2xl font-semibold">Set a new password</h1>
+    <AuthPage>
+      <h1>Set a new password</h1>
       {done ? (
-        <p role="status">
+        <p role="status" className="mt-4">
           Your password is changed and every session is signed out.{" "}
-          <Link className="underline" href="/signin">
+          <Link className="link" href="/signin">
             Sign in
           </Link>
         </p>
       ) : (
-        <form className="flex flex-col gap-3" onSubmit={submit}>
-          <label className="text-sm" htmlFor="password">
+        <form method="post" className="mt-8 flex flex-col gap-3" onSubmit={submit}>
+          <label htmlFor="password">
             New password
           </label>
           <input
             id="password"
+            name="password"
+            aria-describedby="password-help"
             type="password"
             autoComplete="new-password"
             required
@@ -54,14 +57,16 @@ export default function Reset() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <p className="text-xs text-slate-500">At least 12 characters.</p>
+          <p id="password-help" className="text-sm text-slate-600">
+            At least 12 characters
+          </p>
           {!token && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="alert">
               This page needs the link from the email.
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="alert">
               {error}
             </p>
           )}
@@ -70,6 +75,6 @@ export default function Reset() {
           </button>
         </form>
       )}
-    </main>
+    </AuthPage>
   );
 }
