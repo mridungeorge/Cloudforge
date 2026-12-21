@@ -5,7 +5,7 @@ that exists, with the file that implements it, or the gap that remains.
 
 ## What is protected
 
-- Users' designs and accounts (SQLite on the VM disk, readable only by the API's user)
+- Users' designs and accounts (Cloud SQL, on a private address; its password is in Secret Manager)
 - The app's settings secret: model API key (Secret Manager)
 - The VM, which can start containers through the Docker socket
 - The Google Cloud project, which GitHub Actions can change through workload identity
@@ -27,7 +27,7 @@ that exists, with the file that implements it, or the gap that remains.
 |---|---|---|---|---|
 | T-01 | Spoofing | Someone uses another person's session | Passwords hashed with scrypt, sessions stored as hashes; cookies `HttpOnly`, `SameSite=Strict`, `Secure` (`auth.py`, `CLOUDFORGE_SECURE_COOKIES`); optional MFA with one-time codes (`totp.py`) | Email addresses are not verified at sign-up, so someone can register an address they do not own. Create the owner's account before listing it in `CLOUDFORGE_OPERATORS` |
 | T-02 | Spoofing | A fork or another branch deploys to production | The workload identity provider accepts only this repository's id and `refs/heads/main` (`terraform/iam.tf`); the `production` environment can require approval | Approval is optional until the owner turns it on |
-| T-03 | Tampering | A user reads or changes another user's project | Every project route checks membership and role in the API (`auth.py::require`), tested in `test_auth.py` | The database has no second check of its own, as row-level security gave with Supabase. Decide on it with the Cloud SQL move |
+| T-03 | Tampering | A user reads or changes another user's project | Every project route checks membership and role in the API (`auth.py::require`), tested in `test_auth.py` | The database has no second check of its own, as row-level security gave with Supabase. Accepted for the trial: only the API holds the password, and the address is private |
 | T-04 | Elevation | Code in an export check escapes to the VM | Sandbox runs with no network, read-only root, all capabilities dropped, no new privileges, memory, CPU and process limits (`generate/pipeline.py`) | The API holds the Docker socket, so a flaw in the API is root on the VM. Close with a separate runner service or a rootless container runtime |
 | T-05 | Tampering | Prompt injection makes the agent change a design against the rules | Untrusted text kept in data tags; the model edits designs only through strict tool schemas validated against the catalogue (`agent/tools.py`); engines re-check every design; 50 adversarial inputs (`evals/adversarial.py`) | The adversarial suite has only run offline; run it live |
 | T-06 | Tampering | The model invents a price or SLA figure | Output check: every amount and percentage must come from the turn's sources (`agent/guard.py`); prices and SLAs come only from engines | None known |

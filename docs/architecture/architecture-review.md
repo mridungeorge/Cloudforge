@@ -4,7 +4,7 @@ Reviewed against the six pillars of the
 [Google Cloud Well-Architected Framework](https://docs.cloud.google.com/architecture/framework)
 and its [AI and ML perspective](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml)
 (pillar list checked 2026-12-21). Scope: the trial deployment in `deploy/gcp`, one VM in
-australia-southeast1-b with accounts and designs in SQLite on its disk. Findings from CloudForge's own
+australia-southeast1-b with accounts and designs in Cloud SQL for PostgreSQL. Findings from CloudForge's own
 engine review are in [README.md](README.md); this review covers what those rules do not.
 
 Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what would close it).
@@ -16,7 +16,7 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 | Infrastructure as code | Met | Every resource is in `deploy/gcp/terraform`; GitHub applies it from `main` only, after CI checks format and validity |
 | Automated, reversible releases | Met | `gcp-deploy.yml` builds images per commit, `release.sh` health-checks and rolls back to the previous tag; a manual run takes a tag to roll back to |
 | Monitoring and alerting | Partly met | Uptime check on `/api/health` with an email alert, container logs and Ops Agent metrics. Gap: no alert on error rate, latency or disk use |
-| Runbooks | Partly met | `deploy/gcp/README.md` covers setup, changes and shutdown. Gap: no written restore drill from a snapshot |
+| Runbooks | Partly met | `deploy/gcp/README.md` covers setup, changes and shutdown. Gap: the restore steps there have not been rehearsed |
 | Change approval | Met | Deploy and Terraform jobs run in the `production` environment, where the owner can require approval |
 
 ## Security, privacy and compliance
@@ -35,10 +35,10 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 
 | Practice | Status | Evidence or gap |
 |---|---|---|
-| Availability target | Met | 99.830% composite from published SLAs against a 99.0% target (engine figure) |
+| Availability target | Gap | Unknown against a 99.0% target: Google's Cloud SQL SLA covers only instances with high availability (engine finding AV11). Close with a regional database on a dedicated-core size |
 | Redundancy | Gap | One VM in one zone. Close with a managed instance group of two behind a load balancer |
-| Backups | Partly met | Daily disk snapshots kept 30 days cover the database; Terraform state bucket is versioned. Gap: up to a day of changes can be lost, and a restore has not been rehearsed. Close with Cloud SQL point-in-time recovery |
-| Recovery | Partly met | Four-hour rebuild target from Terraform and a snapshot. Gap: never rehearsed |
+| Backups | Partly met | Cloud SQL keeps 14 daily backups and can restore any minute of the last 7 days; daily disk snapshots cover the research queue; the Terraform state bucket is versioned. Gap: a restore has not been rehearsed |
+| Recovery | Partly met | Four-hour rebuild target from Terraform, a Cloud SQL restore and a snapshot. Gap: never rehearsed |
 | Graceful degradation | Met | Release fails closed and rolls back; the app shows prices as unavailable rather than guessed when a price book is missing |
 
 ## Cost optimization
@@ -72,4 +72,4 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 | Deterministic parts stay deterministic | Met | The model never produces prices, SLA figures or Terraform; engines and templates do, and an output check rejects figures the turn's sources do not contain (`agent/guard.py`) |
 | Evaluation before release | Partly met | Offline evals run in CI on every push. Gap: live evals on the NVIDIA model are not yet run; they run in CI once the `NVIDIA_API_KEY` secret is set (portfolio task 7) |
 | Prompt injection | Partly met | 50 adversarial inputs, untrusted text kept inside data tags, the research worker can reach only listed documentation hosts through an egress proxy. Gap: the adversarial suite has only run offline |
-| Model provider risk | Partly met | Anthropic can replace NVIDIA by changing settings. Gap: no automatic fallback when the provider fails |
+| Model provider risk | Partly met | A second NVIDIA model answers when the first is overloaded or withdrawn, and Anthropic can replace NVIDIA by changing settings. Gap: no automatic switch to another provider |

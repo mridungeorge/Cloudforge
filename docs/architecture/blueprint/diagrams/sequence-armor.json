@@ -8,8 +8,8 @@
     "feedback_links": false,
     "quality_profile": "standard",
     "viewBox": [
-      1065,
-      480
+      1278,
+      530
     ],
     "column_fit": "spread"
   },
@@ -37,6 +37,12 @@
       "type": "backend",
       "label": "App VM",
       "sublabel": "Compute Engine instance"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Accounts and designs",
+      "sublabel": "Cloud SQL"
     },
     {
       "id": "app_secret",
@@ -73,14 +79,14 @@
     {
       "id": "m4",
       "from": "vm",
-      "to": "app_secret",
+      "to": "db",
       "y": 254,
-      "label": "HTTPS :443",
+      "label": "TCP :5432",
       "variant": "default"
     },
     {
       "id": "m5",
-      "from": "app_secret",
+      "from": "db",
       "to": "vm",
       "y": 282,
       "label": "response",
@@ -89,24 +95,40 @@
     {
       "id": "m6",
       "from": "vm",
-      "to": "lb",
+      "to": "app_secret",
       "y": 310,
-      "label": "response",
-      "variant": "return"
+      "label": "HTTPS :443",
+      "variant": "default"
     },
     {
       "id": "m7",
-      "from": "lb",
-      "to": "armor",
+      "from": "app_secret",
+      "to": "vm",
       "y": 338,
       "label": "response",
       "variant": "return"
     },
     {
       "id": "m8",
+      "from": "vm",
+      "to": "lb",
+      "y": 366,
+      "label": "response",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "lb",
+      "to": "armor",
+      "y": 394,
+      "label": "response",
+      "variant": "return"
+    },
+    {
+      "id": "m10",
       "from": "armor",
       "to": "internet",
-      "y": 366,
+      "y": 422,
       "label": "response",
       "variant": "return"
     }

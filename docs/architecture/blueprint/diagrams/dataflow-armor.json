@@ -20,6 +20,9 @@
     },
     {
       "label": "Messaging and security"
+    },
+    {
+      "label": "Data"
     }
   ],
   "nodes": [
@@ -56,12 +59,20 @@
       "row": 1
     },
     {
+      "id": "db",
+      "type": "database",
+      "label": "Accounts and designs",
+      "sublabel": "Cloud SQL",
+      "stage": 4,
+      "row": 1
+    },
+    {
       "id": "app_secret",
       "type": "security",
       "label": "App settings secret",
       "sublabel": "Secret Manager",
       "stage": 3,
-      "row": 1
+      "row": 0
     }
   ],
   "flows": [
@@ -86,6 +97,14 @@
       "from": "lb",
       "to": "vm",
       "label": "HTTP :80",
+      "classification": "confidential",
+      "variant": "default"
+    },
+    {
+      "id": "vm-to-db",
+      "from": "vm",
+      "to": "db",
+      "label": "TCP :5432",
       "classification": "confidential",
       "variant": "default"
     },

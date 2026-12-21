@@ -2526,7 +2526,7 @@ Not priced:
 
 ## 7. Availability
 
-Composite availability unknown against a target of 99.0%; about None minutes a month of downtime allowed.
+Composite availability unknown against a target of 99.0%.
 
 | Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
 |---|---|---|---|---|

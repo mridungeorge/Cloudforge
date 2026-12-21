@@ -3,8 +3,8 @@
 Everything runs on one Compute Engine VM in Sydney (`australia-southeast1`), deployed only by
 GitHub Actions (`.github/workflows/gcp-deploy.yml`). It has been live at
 https://cloudforge.georgemridun.dev since 2026-12-21. Accounts and designs are kept in Cloud SQL
-for PostgreSQL once its Terraform (`database.tf`) is applied; until then, in a SQLite file on the
-VM's disk (`/srv/cloudforge/db`), which is snapshotted daily.
+for PostgreSQL (`database.tf`). The first release kept them in a SQLite file on the VM's disk
+(`/srv/cloudforge/db`); that file is still there, unused.
 
 ```
 browser ──HTTPS──> Caddy ──> web (Next.js) ──/api/*──> API ──> Cloud SQL (private address), model API

@@ -44,10 +44,13 @@ Archify sources in `diagrams/`. The export sandbox renders and validates them; t
 | HTTPS load balancer | HTTP load balancer | External Application Load Balancer | health_check_path /api/health | CloudForge's own rules let only a load balancer, gateway, CDN or WAF face the internet. The trial deliberately runs Caddy on a public VM instead, to stay inside the free credit; docs/architecture/README.md lists that gap and what closing it costs. |
 | Cloud NAT (model API, image pulls) | NAT egress | Cloud NAT | per_zone False | No decision recorded |
 | App VM | Single VM | Compute Engine instance | vcpu 2, memory_gb 8.0, os_disk_gb 50 | Runs Caddy, the web app, the API, the research worker and the export sandbox with Docker Compose. The API starts export-check containers through the host Docker socket, which serverless platforms cannot offer; one e2-standard-2 keeps the trial inside the free credit. |
+| Data subnet | Subnet tier | Regional subnets | tier data | No decision recorded |
+| Accounts and designs | SQL database | Cloud SQL | engine postgresql, vcpu 1, memory_gb 1.0, storage_gb 20, multi_zone False, backup_retention_days 14, point_in_time_recovery True | The owner chose to keep data and sign-in on Google Cloud. Cloud SQL for PostgreSQL has a private address only, requires TLS, and can be restored to any minute of the last 7 days. The smallest shared-core size keeps the trial inside its budget. |
 | VM service account | Workload identity | Service account | service compute | No decision recorded |
 | App settings secret | Secrets | Secret Manager | recovery_window_days 7 | No decision recorded |
 | Terraform state bucket | Object storage | Cloud Storage | versioning True, noncurrent_expiry_days 90 | No decision recorded |
-| Daily disk snapshots | Backup policy | Backup and DR Service | frequency daily, retention_days 30 | The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that. |
+| Daily disk snapshots | Backup policy | Backup and DR Service | frequency daily, retention_days 30 | Accounts and designs come back from Cloud SQL's point-in-time recovery. The VM disk still holds the research review queue, so it keeps a daily snapshot for 30 days. |
+| Cloud SQL daily backups | Backup policy | Backup and DR Service | frequency daily, retention_days 14 | No decision recorded |
 | App domain (optional Cloud DNS) | DNS zone | Cloud DNS | domain example.com | No decision recorded |
 | Logging, uptime check, alert, budget | Observability | Cloud Monitoring + Logging | log_retention_days 365, alert_email alerts@example.com | No decision recorded |
 
@@ -58,9 +61,9 @@ ADR 1: App VM. Decision: vm_single. Why: Runs Caddy, the web app, the API, the r
 - Rejected: container_service
 - Rejected: kubernetes
 
-ADR 2: data. Decision: SQLite on the VM disk, then Cloud SQL. Why: The owner chose to keep data and sign-in on Google Cloud. The app's own accounts and SQLite store run on the VM today at no extra cost, and the daily snapshot covers them. Cloud SQL follows once its store is written and tested.
+ADR 2: Accounts and designs. Decision: sql_database. Why: The owner chose to keep data and sign-in on Google Cloud. Cloud SQL for PostgreSQL has a private address only, requires TLS, and can be restored to any minute of the last 7 days. The smallest shared-core size keeps the trial inside its budget.
 
-- Rejected: sql_database
+- Rejected: SQLite on the VM disk (used for the first release)
 - Rejected: Supabase Sydney
 
 ADR 3: HTTPS load balancer. Decision: HTTPS load balancer with Cloud Armor in front of a private VM. Why: CloudForge's own rules let only a load balancer, gateway, CDN or WAF face the internet. The trial deliberately runs Caddy on a public VM instead, to stay inside the free credit; docs/architecture/README.md lists that gap and what closing it costs.
@@ -75,17 +78,22 @@ ADR 5: model. Decision: NVIDIA API for the model, Anthropic as the alternative. 
 
 - Rejected: Vertex AI
 
-ADR 6: Daily disk snapshots. Decision: Rebuild from Terraform and the latest disk snapshot. Why: The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that.
+ADR 6: Daily disk snapshots. Decision: Rebuild from Terraform, Cloud SQL recovery and the latest disk snapshot. Why: Accounts and designs come back from Cloud SQL's point-in-time recovery. The VM disk still holds the research review queue, so it keeps a daily snapshot for 30 days.
 
 - Rejected: warm standby in australia-southeast2
 
 ## 5. Review results
 
-2 high, 4 medium and 0 low findings.
+2 high, 5 medium and 1 low findings.
 
 Availability:
 
 - [medium] AV07 A single virtual machine is on a request path (App VM): App VM is one machine; use a virtual machine group
+- [medium] AV11 Availability is unknown because a component has no published SLA (Accounts and designs): no published SLA on this path
+
+Reliability:
+
+- [low] RE04 Backups are kept for less than 30 days (Cloud SQL daily backups): Cloud SQL daily backups
 
 Confidentiality:
 
@@ -109,15 +117,17 @@ Google Cloud prices need a Cloud Billing API key. Until one is set, this bluepri
 
 ## 7. Availability
 
-Composite availability 99.830% against a target of 99.0%; about 74.5 minutes a month of downtime allowed.
+Composite availability unknown against a target of 99.0%.
 
 | Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
 |---|---|---|---|---|
+| Cloud Armor policy -> HTTPS load balancer -> App VM -> Accounts and designs | unknown | - | Accounts and designs | - |
 | Cloud Armor policy -> HTTPS load balancer -> App VM -> App settings secret | 99.830% | 74.5 | App VM | - |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|
 | App VM | daily backups | 1440 | True | - |
+| Accounts and designs | daily backups | 1440 | True | - |
 | Terraform state bucket | daily backups | 1440 | True | - |
 
 RTO met: True. SLA figures checked on 2026-12-05.
@@ -126,6 +136,7 @@ Single points of failure:
 
 - Design: the whole design runs in one zone
 - App VM: a single virtual machine
+- Accounts and designs: runs in one zone
 
 - Redundancy inside one region is already part of each published figure.
 - Cloud Armor and Cloud CDN run on the load balancer but publish their own figures, so each counts as a hop; that can only lower the result.
@@ -138,6 +149,7 @@ Network boundaries:
 
 - Edge subnet: public tier, holding HTTPS load balancer, Cloud NAT (model API, image pulls)
 - App subnet: private tier, holding App VM
+- Data subnet: data tier, holding Accounts and designs
 
 Public entry points:
 
@@ -162,6 +174,7 @@ Roll back:
 
 Restore from backup:
 
+- Accounts and designs: point-in-time restore within 14 days to a new instance, then switch the connection.
 - Terraform state bucket: restore earlier object versions.
 - Backup vault: restore a recovery point; rehearse with `lab/lab.sh backup-drill ID`.
 

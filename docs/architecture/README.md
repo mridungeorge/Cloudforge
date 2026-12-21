@@ -30,13 +30,14 @@ So the design in this folder is the one CloudForge accepts: Cloud Armor and an H
 in front, the VM in a private subnet, Cloud NAT for its outbound calls. The trial deliberately
 differs from it in the ways listed under "Where the trial differs" below.
 
-**Availability.** Google Cloud's published SLAs give a composite of 99.830% along the request path,
-against a 99.0% target. The engine names two single points of failure: the whole design runs in
-one zone, and there is one VM.
+**Availability.** Unknown, against a 99.0% target. Google's Cloud SQL SLA covers only instances with
+high availability, and this design's database runs in one zone, so the engine gives no composite
+rather than guess one. It names the single points of failure: everything runs in one zone, on one
+VM and one database.
 
 **Cost.** CloudForge has no Google Cloud price book yet (it needs a Cloud Billing API key), so it
 shows no Google total rather than guess one. The same design priced on the other two clouds,
-on demand, as a comparison: AWS ap-southeast-2 US$170.35 a month, Azure australiaeast US$633.66 a
+on demand, as a comparison: AWS ap-southeast-2 US$248.52 a month, Azure australiaeast US$817.65 a
 month. The Google bill will be compared with this estimate once a month of billing data exists
 (portfolio task 8).
 
@@ -46,10 +47,12 @@ month. The Google bill will be compared with this estimate once a month of billi
 |---|---|---|---|
 | CO02 | high | Load balancer to VM traffic is plain HTTP | Accepted for the target design: the hop stays inside Google's network. Close it with an HTTPS backend service and a certificate on Caddy. The trial has no such hop: Caddy ends TLS on the VM itself. |
 | CO04 | high | No customer-managed encryption key | Accepted. Data is encrypted at rest with Google-managed keys; that includes the VM disk and its snapshots. Cloud KMS keys add rotation and access work for one operator. Revisit if a customer's contract asks for it. |
-| AV07 | medium | A single VM is on the request path | Accepted for the trial: 99.830% still meets the 99.0% target. Close it with a managed instance group of two behind the load balancer, keeping the research worker as a single instance. |
+| AV07 | medium | A single VM is on the request path | Accepted for the trial: one machine is enough for a few invited testers. Close it with a managed instance group of two behind the load balancer, keeping the research worker as a single instance. |
+| AV11 | medium | Availability is unknown because a component has no published SLA | Accepted for the trial: high availability for Cloud SQL roughly doubles its cost. Close it by making the database regional (`availability_type` in `database.tf`) on a dedicated-core size, which the SLA also needs. |
 | ID02 | medium | The application behind the load balancer must authenticate callers | Already met: every project route needs a signed-in session (`apps/api/cloudforge/auth.py`), cookies are `HttpOnly` and `SameSite=Strict`, and model and export routes are rate-limited (`ratelimit.py`). |
 | OP02 | medium | Alerts go to a placeholder address | On purpose: this file is public. The real address comes from the GitHub secret `CLOUDFORGE_ALERT_EMAIL` into Terraform, marked sensitive so plan output hides it. |
 | OP06 | medium | VMs add patching work for a solo operator | Reduced: security updates install daily (`deploy/gcp/vm-startup.sh`) and the VM can be rebuilt from Terraform. Remaining gap: nothing reboots the VM for kernel updates. |
+| RE04 | low | Database backups are kept for less than 30 days | Accepted: 14 daily backups, plus any minute of the last 7 days, fit a 90-day trial. Raise `retained_backups` in `database.tf` to close it. |
 
 ## What changed in the real deployment
 
@@ -59,7 +62,8 @@ Terraform keeps both values the design states:
 - Logs are kept 365 days (`google_logging_project_bucket_config` in `observability.tf`); Google
   keeps 30 unless told otherwise.
 - The VM disk gets a daily snapshot kept 30 days in Sydney (`google_compute_resource_policy` in
-  `vm.tf`). The disk holds the accounts, designs and research review queue. The first draft had no backup at all, which the engine flagged as two high findings
+  `vm.tf`). The disk held the accounts and designs until Cloud SQL took over, and
+  still holds the research review queue. The first draft had no backup at all, which the engine flagged as two high findings
   (RE01, RE05).
 
 The four-hour recovery time target replaced a first guess of 60 minutes, which the engine showed
@@ -71,6 +75,7 @@ backup-and-restore cannot meet (RE06).
 |---|---|---|---|
 | Cloud Armor and an HTTPS load balancer face the internet | Caddy on the VM faces the internet on 80 and 443 | A load balancer and Cloud Armor would use much of the free credit for one VM | Add the load balancer, Cloud Armor and Cloud NAT in Terraform; remove the VM's public address |
 | VM in a private subnet with Cloud NAT | VM has a static public address | Follows from the row above | As above |
+| Database with 1 vCPU, 1 GB and 20 GB, the smallest the catalogue describes | `db-f1-micro`: a shared core, 0.6 GB, and 10 GB that can grow to 20 GB | The smallest size costs about a fifth of a dedicated core | Change `database_tier` |
 | Health check on the load balancer | Uptime check from Google's probes, email alert | No load balancer | The load balancer's health check replaces neither: keep both |
 
 ## What this shows

@@ -93,3 +93,12 @@ def test_written_introductions_are_labelled_and_optional(catalog: Catalog) -> No
     assert len(seen) == 10
     assert f"{AI_NOTE} This system serves a web shop." in readme
     assert AI_NOTE not in plain
+
+
+def test_an_unknown_availability_gives_no_downtime_figure(catalog: Catalog) -> None:
+    folder = Path(__file__).resolve().parents[3] / "docs" / "architecture"
+    ir = ArchitectureIR.model_validate_json((folder / "self-design.json").read_text("utf-8"))
+    sections = document.build(ir, catalog, "gcp", archify.diagrams(ir, catalog, "gcp"), [])
+    text = document.markdown("t", sections, "")
+    assert "Composite availability unknown against a target of 99.0%" in text
+    assert "None minutes" not in text

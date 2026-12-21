@@ -226,9 +226,12 @@ def _availability(ir: ArchitectureIR, found: Availability | None, cloud: str) ->
                   "carries no availability figures.")  # fmt: skip
         return section
     names = {n.id: n.name for n in ir.nodes} | {INTERNET: "Internet"}
-    section.p(f"Composite availability {_pct(found.composite_pct)} against a target of "
-              f"{_pct(found.target_pct)}; about {found.downtime_minutes_month} minutes a month "
-              "of downtime allowed.")  # fmt: skip
+    minutes = found.downtime_minutes_month
+    downtime = "" if minutes is None else f"; about {minutes} minutes a month of downtime allowed"
+    section.p(
+        f"Composite availability {_pct(found.composite_pct)} against a target of "
+        f"{_pct(found.target_pct)}{downtime}."
+    )
 
     def fix(path: PathResult) -> str:
         change = path.cheapest_change

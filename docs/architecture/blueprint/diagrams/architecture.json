@@ -54,6 +54,13 @@
       "explanation": "Single VM"
     },
     {
+      "id": "db",
+      "type": "database",
+      "label": "Accounts and designs",
+      "sublabel": "Cloud SQL",
+      "explanation": "SQL database"
+    },
+    {
       "id": "vm_identity",
       "type": "security",
       "label": "VM service account",
@@ -82,6 +89,13 @@
       "explanation": "Backup policy"
     },
     {
+      "id": "db_backup",
+      "type": "cloud",
+      "label": "Cloud SQL daily backups",
+      "sublabel": "Backup and DR Service",
+      "explanation": "Backup policy"
+    },
+    {
       "id": "dns",
       "type": "cloud",
       "label": "App domain (optional Cloud DNS)",
@@ -106,10 +120,12 @@
         "lb",
         "nat",
         "vm",
+        "db",
         "vm_identity",
         "app_secret",
         "tf_state",
         "backup",
+        "db_backup",
         "dns",
         "ops"
       ]
@@ -127,6 +143,13 @@
       "label": "App subnet",
       "wraps": [
         "vm"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Data subnet",
+      "wraps": [
+        "db"
       ]
     }
   ],
@@ -150,6 +173,13 @@
       "from": "lb",
       "to": "vm",
       "label": "HTTP :80",
+      "variant": "default"
+    },
+    {
+      "id": "vm-to-db",
+      "from": "vm",
+      "to": "db",
+      "label": "TCP :5432",
       "variant": "default"
     },
     {
@@ -177,6 +207,13 @@
       "id": "backup-to-tf_state",
       "from": "backup",
       "to": "tf_state",
+      "label": "HTTPS :443",
+      "variant": "default"
+    },
+    {
+      "id": "db_backup-to-db",
+      "from": "db_backup",
+      "to": "db",
       "label": "HTTPS :443",
       "variant": "default"
     }

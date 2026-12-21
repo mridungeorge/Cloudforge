@@ -31,6 +31,7 @@ def load() -> ArchitectureIR:
 
 def figures(ir: ArchitectureIR, catalog: Catalog) -> dict[str, Any]:
     _, availability, review = evaluate_design(ir, catalog, None, CLOUD)
+    composite = availability.composite_pct  # none when a component has no published SLA
     compare = {}
     for cloud in COMPARE:
         cost = evaluate_design(ir, catalog, price_book(ir, catalog, cloud), cloud)[0]
@@ -40,7 +41,7 @@ def figures(ir: ArchitectureIR, catalog: Catalog) -> dict[str, Any]:
     return {
         "catalog_version": catalog.version,
         "issues": [issue.message for issue in validate_graph(ir, catalog)],
-        "availability_pct": str(availability.composite_pct),
+        "availability_pct": None if composite is None else str(composite),
         "target_pct": str(ir.requirements.availability_target_pct),
         "meets_target": availability.meets_target,
         "single_points_of_failure": [p["reason"] for p in availability.single_points_of_failure],

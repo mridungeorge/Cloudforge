@@ -2246,7 +2246,7 @@ Google Cloud prices need a Cloud Billing API key. Until one is set, this bluepri
 
 ## 7. Availability
 
-Composite availability unknown against a target of 99.9%; about None minutes a month of downtime allowed.
+Composite availability unknown against a target of 99.9%.
 
 | Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
 |---|---|---|---|---|

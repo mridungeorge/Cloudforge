@@ -112,6 +112,33 @@
       }
     },
     {
+      "id": "data_subnet",
+      "kind": "subnet_tier",
+      "name": "Data subnet",
+      "parent": "net",
+      "props": {
+        "tier": "data"
+      }
+    },
+    {
+      "id": "db",
+      "kind": "sql_database",
+      "name": "Accounts and designs",
+      "parent": "data_subnet",
+      "props": {
+        "engine": "postgresql",
+        "vcpu": 1,
+        "memory_gb": 1,
+        "storage_gb": 20,
+        "multi_zone": false,
+        "backup_retention_days": 14,
+        "point_in_time_recovery": true
+      },
+      "usage": {
+        "hours_per_month": 730
+      }
+    },
+    {
       "id": "vm_identity",
       "kind": "workload_identity",
       "name": "VM service account",
@@ -150,6 +177,18 @@
       "props": {
         "frequency": "daily",
         "retention_days": 30
+      },
+      "usage": {
+        "backup_storage_gb": 10
+      }
+    },
+    {
+      "id": "db_backup",
+      "kind": "backup_policy",
+      "name": "Cloud SQL daily backups",
+      "props": {
+        "frequency": "daily",
+        "retention_days": 14
       },
       "usage": {
         "backup_storage_gb": 10
@@ -206,6 +245,14 @@
       "data_gb_month": 20
     },
     {
+      "from": "vm",
+      "to": "db",
+      "protocol": "tcp",
+      "port": 5432,
+      "exposure": "private",
+      "data_gb_month": 1
+    },
+    {
       "from": "vm_identity",
       "to": "app_secret",
       "protocol": "https",
@@ -232,6 +279,13 @@
       "protocol": "https",
       "port": 443,
       "exposure": "private"
+    },
+    {
+      "from": "db_backup",
+      "to": "db",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "private"
     }
   ],
   "decisions": [
@@ -247,11 +301,11 @@
     },
     {
       "id": "d2",
-      "topic": "data",
-      "choice": "SQLite on the VM disk, then Cloud SQL",
-      "why": "The owner chose to keep data and sign-in on Google Cloud. The app's own accounts and SQLite store run on the VM today at no extra cost, and the daily snapshot covers them. Cloud SQL follows once its store is written and tested.",
+      "topic": "Accounts and designs",
+      "choice": "sql_database",
+      "why": "The owner chose to keep data and sign-in on Google Cloud. Cloud SQL for PostgreSQL has a private address only, requires TLS, and can be restored to any minute of the last 7 days. The smallest shared-core size keeps the trial inside its budget.",
       "alternatives": [
-        "sql_database",
+        "SQLite on the VM disk (used for the first release)",
         "Supabase Sydney"
       ]
     },
@@ -285,8 +339,8 @@
     {
       "id": "d6",
       "topic": "Daily disk snapshots",
-      "choice": "Rebuild from Terraform and the latest disk snapshot",
-      "why": "The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that.",
+      "choice": "Rebuild from Terraform, Cloud SQL recovery and the latest disk snapshot",
+      "why": "Accounts and designs come back from Cloud SQL's point-in-time recovery. The VM disk still holds the research review queue, so it keeps a daily snapshot for 30 days.",
       "alternatives": [
         "warm standby in australia-southeast2"
       ]

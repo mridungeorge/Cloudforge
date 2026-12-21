@@ -1,12 +1,13 @@
 {
   "catalog_version": "0.32.0",
   "issues": [],
-  "availability_pct": "99.830",
+  "availability_pct": null,
   "target_pct": "99.0",
-  "meets_target": true,
+  "meets_target": null,
   "single_points_of_failure": [
     "the whole design runs in one zone",
-    "a single virtual machine"
+    "a single virtual machine",
+    "runs in one zone"
   ],
   "findings": [
     {
@@ -28,6 +29,12 @@
       "detail": "App VM is one machine; use a virtual machine group"
     },
     {
+      "id": "AV11",
+      "severity": "medium",
+      "title": "Availability is unknown because a component has no published SLA",
+      "detail": "no published SLA on this path"
+    },
+    {
       "id": "ID02",
       "severity": "medium",
       "title": "The application behind the load balancer must authenticate callers",
@@ -44,18 +51,24 @@
       "severity": "medium",
       "title": "Virtual machines add patching work for a solo operator",
       "detail": "a container service or functions need less patching"
+    },
+    {
+      "id": "RE04",
+      "severity": "low",
+      "title": "Backups are kept for less than 30 days",
+      "detail": "Cloud SQL daily backups"
     }
   ],
   "google_cloud_priced": false,
   "compare_usd_month": {
     "aws": {
       "region": "ap-southeast-2",
-      "on_demand_usd": "170.35",
+      "on_demand_usd": "248.52",
       "complete": true
     },
     "azure": {
       "region": "australiaeast",
-      "on_demand_usd": "633.66",
+      "on_demand_usd": "817.65",
       "complete": true
     }
   }
