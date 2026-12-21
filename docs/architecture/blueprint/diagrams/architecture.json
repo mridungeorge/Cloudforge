@@ -42,7 +42,7 @@
     {
       "id": "nat",
       "type": "cloud",
-      "label": "Cloud NAT (model API, Supabase, image pulls)",
+      "label": "Cloud NAT (model API, image pulls)",
       "sublabel": "Cloud NAT",
       "explanation": "NAT egress"
     },

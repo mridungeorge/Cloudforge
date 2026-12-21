@@ -1,5 +1,6 @@
 # One VM runs the whole app with Docker Compose; releases are put on it by
-# .github/workflows/gcp-deploy.yml. Data lives in Supabase, so the VM can be rebuilt.
+# .github/workflows/gcp-deploy.yml. Its disk holds
+# people's accounts and designs, so Terraform may not delete or replace it.
 data "google_compute_image" "debian" {
   family  = "debian-12"
   project = "debian-cloud"
@@ -11,6 +12,7 @@ resource "google_compute_instance" "app" {
   machine_type              = var.machine_type
   tags                      = ["cloudforge"]
   allow_stopping_for_update = true
+  deletion_protection       = true
 
   boot_disk {
     initialize_params {
@@ -52,7 +54,7 @@ resource "google_compute_instance" "app" {
   depends_on = [google_project_iam_member.vm]
 }
 
-# The VM disk holds the research review queue; everything else is in Supabase or the registry.
+# The VM disk holds the accounts, the designs and the research review queue.
 # A daily snapshot kept 30 days in Sydney is the recovery point the self-design asks for
 # (docs/architecture/self-design.json, ADR 6). 16:00 UTC is early morning in Sydney.
 resource "google_compute_resource_policy" "daily_snapshot" {

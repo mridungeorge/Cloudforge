@@ -1,7 +1,7 @@
 # Architecture and deployment review
 
-CloudForge is set up to run on Google Cloud in Sydney for a 90-day trial (the Terraform and
-workflows are written; nothing has been applied yet). Before running it, I described that
+CloudForge is set up to run on Google Cloud in Sydney for a 90-day trial (the Terraform was first
+applied on 2026-12-21; the app has not been released to the VM yet). Before running it, I described that
 deployment to CloudForge as a design and let its own engines review it, the same way a user's
 design is reviewed. This folder holds the design, what the engines said, and what changed because
 of it.
@@ -45,9 +45,9 @@ month. The Google bill will be compared with this estimate once a month of billi
 | Rule | Severity | Finding | Answer |
 |---|---|---|---|
 | CO02 | high | Load balancer to VM traffic is plain HTTP | Accepted for the target design: the hop stays inside Google's network. Close it with an HTTPS backend service and a certificate on Caddy. The trial has no such hop: Caddy ends TLS on the VM itself. |
-| CO04 | high | No customer-managed encryption key | Accepted. Data is encrypted at rest with Google-managed keys; user data is in Supabase. Cloud KMS keys add rotation and access work for one operator. Revisit if a customer's contract asks for it. |
+| CO04 | high | No customer-managed encryption key | Accepted. Data is encrypted at rest with Google-managed keys; that includes the VM disk and its snapshots. Cloud KMS keys add rotation and access work for one operator. Revisit if a customer's contract asks for it. |
 | AV07 | medium | A single VM is on the request path | Accepted for the trial: 99.830% still meets the 99.0% target. Close it with a managed instance group of two behind the load balancer, keeping the research worker as a single instance. |
-| ID02 | medium | The application behind the load balancer must authenticate callers | Already met: every project route needs a Supabase session (`apps/api/cloudforge/auth.py`), cookies are `HttpOnly` and `SameSite=Strict`, and model and export routes are rate-limited (`ratelimit.py`). |
+| ID02 | medium | The application behind the load balancer must authenticate callers | Already met: every project route needs a signed-in session (`apps/api/cloudforge/auth.py`), cookies are `HttpOnly` and `SameSite=Strict`, and model and export routes are rate-limited (`ratelimit.py`). |
 | OP02 | medium | Alerts go to a placeholder address | On purpose: this file is public. The real address comes from the GitHub secret `CLOUDFORGE_ALERT_EMAIL` into Terraform, marked sensitive so plan output hides it. |
 | OP06 | medium | VMs add patching work for a solo operator | Reduced: security updates install daily (`deploy/gcp/vm-startup.sh`) and the VM can be rebuilt from Terraform. Remaining gap: nothing reboots the VM for kernel updates. |
 
@@ -59,8 +59,7 @@ Terraform keeps both values the design states:
 - Logs are kept 365 days (`google_logging_project_bucket_config` in `observability.tf`); Google
   keeps 30 unless told otherwise.
 - The VM disk gets a daily snapshot kept 30 days in Sydney (`google_compute_resource_policy` in
-  `vm.tf`). The disk holds the research review queue; everything else is in Supabase or the
-  registry. The first draft had no backup at all, which the engine flagged as two high findings
+  `vm.tf`). The disk holds the accounts, designs and research review queue. The first draft had no backup at all, which the engine flagged as two high findings
   (RE01, RE05).
 
 The four-hour recovery time target replaced a first guess of 60 minutes, which the engine showed

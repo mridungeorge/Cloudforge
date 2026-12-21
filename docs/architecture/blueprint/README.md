@@ -42,12 +42,12 @@ Archify sources in `diagrams/`. The export sandbox renders and validates them; t
 | App subnet | Subnet tier | Regional subnets | tier private | No decision recorded |
 | Cloud Armor policy | Web application firewall | Cloud Armor | rate_limit_per_5_min 600 | No decision recorded |
 | HTTPS load balancer | HTTP load balancer | External Application Load Balancer | health_check_path /api/health | CloudForge's own rules let only a load balancer, gateway, CDN or WAF face the internet. The trial deliberately runs Caddy on a public VM instead, to stay inside the free credit; docs/architecture/README.md lists that gap and what closing it costs. |
-| Cloud NAT (model API, Supabase, image pulls) | NAT egress | Cloud NAT | per_zone False | No decision recorded |
+| Cloud NAT (model API, image pulls) | NAT egress | Cloud NAT | per_zone False | No decision recorded |
 | App VM | Single VM | Compute Engine instance | vcpu 2, memory_gb 8.0, os_disk_gb 50 | Runs Caddy, the web app, the API, the research worker and the export sandbox with Docker Compose. The API starts export-check containers through the host Docker socket, which serverless platforms cannot offer; one e2-standard-2 keeps the trial inside the free credit. |
 | VM service account | Workload identity | Service account | service compute | No decision recorded |
 | App settings secret | Secrets | Secret Manager | recovery_window_days 7 | No decision recorded |
 | Terraform state bucket | Object storage | Cloud Storage | versioning True, noncurrent_expiry_days 90 | No decision recorded |
-| Daily disk snapshots | Backup policy | Backup and DR Service | frequency daily, retention_days 30 | User data lives in Supabase. The VM holds only the research review queue, so a daily snapshot kept 30 days and a four-hour rebuild target fit a trial run by one person. |
+| Daily disk snapshots | Backup policy | Backup and DR Service | frequency daily, retention_days 30 | The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that. |
 | App domain (optional Cloud DNS) | DNS zone | Cloud DNS | domain example.com | No decision recorded |
 | Logging, uptime check, alert, budget | Observability | Cloud Monitoring + Logging | log_retention_days 365, alert_email alerts@example.com | No decision recorded |
 
@@ -58,9 +58,10 @@ ADR 1: App VM. Decision: vm_single. Why: Runs Caddy, the web app, the API, the r
 - Rejected: container_service
 - Rejected: kubernetes
 
-ADR 2: data. Decision: Supabase Sydney (outside Google Cloud). Why: Sign-in and the project database already run on Supabase in Sydney with row-level security tested in CI; moving them would add Cloud SQL cost during a trial.
+ADR 2: data. Decision: SQLite on the VM disk, then Cloud SQL. Why: The owner chose to keep data and sign-in on Google Cloud. The app's own accounts and SQLite store run on the VM today at no extra cost, and the daily snapshot covers them. Cloud SQL follows once its store is written and tested.
 
 - Rejected: sql_database
+- Rejected: Supabase Sydney
 
 ADR 3: HTTPS load balancer. Decision: HTTPS load balancer with Cloud Armor in front of a private VM. Why: CloudForge's own rules let only a load balancer, gateway, CDN or WAF face the internet. The trial deliberately runs Caddy on a public VM instead, to stay inside the free credit; docs/architecture/README.md lists that gap and what closing it costs.
 
@@ -74,7 +75,7 @@ ADR 5: model. Decision: NVIDIA API for the model, Anthropic as the alternative. 
 
 - Rejected: Vertex AI
 
-ADR 6: Daily disk snapshots. Decision: Rebuild from Terraform and the latest disk snapshot. Why: User data lives in Supabase. The VM holds only the research review queue, so a daily snapshot kept 30 days and a four-hour rebuild target fit a trial run by one person.
+ADR 6: Daily disk snapshots. Decision: Rebuild from Terraform and the latest disk snapshot. Why: The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that.
 
 - Rejected: warm standby in australia-southeast2
 
@@ -135,7 +136,7 @@ An SLA is a service-credit threshold. Real availability also depends on applicat
 
 Network boundaries:
 
-- Edge subnet: public tier, holding HTTPS load balancer, Cloud NAT (model API, Supabase, image pulls)
+- Edge subnet: public tier, holding HTTPS load balancer, Cloud NAT (model API, image pulls)
 - App subnet: private tier, holding App VM
 
 Public entry points:

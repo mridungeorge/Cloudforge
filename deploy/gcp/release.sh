@@ -26,6 +26,8 @@ grep -E '^(ANTHROPIC_API_KEY|NVIDIA_API_KEY|NVIDIA_BASE_URL|CLOUDFORGE_LLM_PROVI
   /etc/cloudforge/app.env > /etc/cloudforge/research.env || true
 umask 022
 
+# Accounts and designs; only the API (uid 10001) may read them.
+install -d -m 0700 -o 10001 -g 10001 /srv/cloudforge/db
 install -m 0644 "$HERE/compose.yaml" "$HERE/Caddyfile" "$LIVE/"
 gcloud auth configure-docker "${REGISTRY%%/*}" --quiet >/dev/null
 

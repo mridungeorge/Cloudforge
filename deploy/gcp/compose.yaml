@@ -42,11 +42,15 @@ services:
       CLOUDFORGE_WEB_URL: https://${DOMAIN}
       # The research review queue is the worker's database; both run as uid 10001.
       CLOUDFORGE_RESEARCH_DB: /data/research.db
+      # Accounts and designs (SQLite), in a folder no other container mounts. Not used when
+      # app.env sets SUPABASE_URL.
+      CLOUDFORGE_DB: /db/cloudforge.db
     group_add: ["${DOCKER_GID:?set DOCKER_GID}"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/cloudforge/jobs:/srv/cloudforge/jobs
       - /srv/cloudforge/research:/data
+      - /srv/cloudforge/db:/db
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

@@ -62,3 +62,24 @@ def test_personal_values_reach_terraform_as_secrets_and_stay_out_of_plans() -> N
         assert f"secrets.{name}" in workflow and f"vars.{name}" not in workflow
         block = variables.split(f'variable "{variable}"')[1].split("\n}")[0]
         assert re.search(r"sensitive\s*=\s*true", block), variable
+
+
+def test_accounts_and_designs_are_kept_on_the_vm_disk_away_from_the_research_worker() -> None:
+    """Without this the database sits on the container's read-only filesystem. The research
+    worker reads web pages, so it must not reach the file that holds people's accounts."""
+    gcp = ROOT / "deploy" / "gcp"
+    services = yaml.safe_load((gcp / "compose.yaml").read_text("utf-8"))["services"]
+    folder = services["api"]["environment"]["CLOUDFORGE_DB"].rsplit("/", 1)[0]
+    mounts = dict(reversed(v.split(":")[:2]) for v in services["api"]["volumes"])
+    host = mounts[folder]
+    assert host.startswith("/srv/cloudforge/"), "on the VM disk, which is snapshotted daily"
+    for name, service in services.items():
+        if name != "api":
+            assert not any(v.split(":")[0] == host for v in service.get("volumes", [])), name
+    release = (gcp / "release.sh").read_text("utf-8")
+    assert f"install -d -m 0700 -o 10001 -g 10001 {host}" in release
+
+
+def test_terraform_cannot_replace_the_vm_that_holds_the_data() -> None:
+    vm = (ROOT / "deploy" / "gcp" / "terraform" / "vm.tf").read_text("utf-8")
+    assert re.search(r"^\s+deletion_protection\s*=\s*true", vm, flags=re.MULTILINE)

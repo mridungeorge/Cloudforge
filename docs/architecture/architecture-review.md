@@ -4,7 +4,7 @@ Reviewed against the six pillars of the
 [Google Cloud Well-Architected Framework](https://docs.cloud.google.com/architecture/framework)
 and its [AI and ML perspective](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml)
 (pillar list checked 2026-12-21). Scope: the trial deployment in `deploy/gcp`, one VM in
-australia-southeast1-b with Supabase Sydney for data and sign-in. Findings from CloudForge's own
+australia-southeast1-b with accounts and designs in SQLite on its disk. Findings from CloudForge's own
 engine review are in [README.md](README.md); this review covers what those rules do not.
 
 Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what would close it).
@@ -27,7 +27,7 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 | Least privilege | Partly met | The VM and deploy accounts hold only what they use. Gap: the Terraform account is near-owner, because it manages IAM itself |
 | Secrets | Met | One Secret Manager secret stored in Sydney, read by the VM at release; never in Terraform state or images |
 | Network exposure | Partly met | Only 80 and 443 are open; SSH only through IAP with OS Login. Gap: no Cloud Armor or load balancer in front (see README, "Where the trial differs") |
-| Data residency | Partly met | Compute, the secret, snapshots and Supabase are in Australia. Gap: the `_Default` log bucket is global, and model calls go to the model provider outside Australia |
+| Data residency | Partly met | Compute, the secret, the database and its snapshots are in Australia. Gap: the `_Default` log bucket is global, and model calls go to the model provider outside Australia |
 | Host hardening | Partly met | Shielded VM, daily security updates. Gap: no automatic reboot for kernel updates |
 | Isolation of untrusted work | Partly met | Export checks run with no network, read-only, all capabilities dropped. Gap: the API holds the Docker socket, which is root on the VM (threat model T-04) |
 
@@ -37,7 +37,7 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 |---|---|---|
 | Availability target | Met | 99.830% composite from published SLAs against a 99.0% target (engine figure) |
 | Redundancy | Gap | One VM in one zone. Close with a managed instance group of two behind a load balancer |
-| Backups | Met | Daily disk snapshots kept 30 days; Supabase keeps user data; Terraform state bucket is versioned |
+| Backups | Partly met | Daily disk snapshots kept 30 days cover the database; Terraform state bucket is versioned. Gap: up to a day of changes can be lost, and a restore has not been rehearsed. Close with Cloud SQL point-in-time recovery |
 | Recovery | Partly met | Four-hour rebuild target from Terraform and a snapshot. Gap: never rehearsed |
 | Graceful degradation | Met | Release fails closed and rolls back; the app shows prices as unavailable rather than guessed when a price book is missing |
 

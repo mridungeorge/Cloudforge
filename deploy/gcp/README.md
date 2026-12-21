@@ -1,11 +1,12 @@
 # CloudForge on Google Cloud
 
 Everything runs on one Compute Engine VM in Sydney (`australia-southeast1`), deployed only by
-GitHub Actions (`.github/workflows/gcp-deploy.yml`). Supabase Sydney keeps the data and sign-in.
-Nothing here has been run yet: the project, its bill and each step below are the owner's.
+GitHub Actions (`.github/workflows/gcp-deploy.yml`). Accounts and designs are kept in a
+SQLite file on the VM's disk (`/srv/cloudforge/db`), which is snapshotted daily; Cloud SQL is the
+planned next step. The first Terraform apply ran on 2026-12-21; no release has been deployed yet.
 
 ```
-browser ──HTTPS──> Caddy ──> web (Next.js) ──/api/*──> API ──> Supabase Sydney, model API
+browser ──HTTPS──> Caddy ──> web (Next.js) ──/api/*──> API ──> SQLite on the VM disk, model API
                                                         └──> host Docker: one sandbox per export
                    research worker ──> egress proxy ──> provider documentation pages only
 ```
@@ -51,23 +52,24 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
    Google sends to the alert address.
 3. **Domain.** Point an A record at the printed address. Caddy cannot get a certificate until it
    resolves.
-4. **Supabase.** In the Supabase project's Auth settings, set the site URL and redirect URLs to
-   `https://<your domain>`. Apply the migrations with the existing `Database deploy` workflow.
-5. **Settings.** Write `app.env` in Cloud Shell (not in the repository) and store it:
+4. **Settings.** Write `app.env` in Cloud Shell (not in the repository) and store it:
    `gcloud secrets versions add cloudforge-app-env --data-file=app.env`, then delete the file.
 
    ```
-   SUPABASE_URL=https://<ref>.supabase.co
-   SUPABASE_ANON_KEY=...
-   SUPABASE_SERVICE_ROLE_KEY=...
    NVIDIA_API_KEY=...
    CLOUDFORGE_LLM_PROVIDER=nvidia
    ```
 
    Add any other setting from `docs/CONFIG.md` the same way (`CLOUDFORGE_OPERATORS`,
    `CLOUDFORGE_REVIEWERS`, `OPS_ALERT_WEBHOOK_URL`, ...). The research worker receives only the
-   model lines.
-6. **GitHub.** Add the printed variables under Settings > Secrets and variables > Actions >
+   model lines. Password reset mail needs the `CLOUDFORGE_SMTP_*` settings. Email addresses are not
+   verified at sign-up, so create your own account before adding its address to
+   `CLOUDFORGE_OPERATORS` or `CLOUDFORGE_REVIEWERS`.
+
+   To keep data and sign-in in Supabase instead, add `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
+   `SUPABASE_SERVICE_ROLE_KEY`, set the domain in its Auth settings and run the `Database deploy`
+   workflow.
+5. **GitHub.** Add the printed variables under Settings > Secrets and variables > Actions >
    Variables, and the printed secrets (alert email, billing account) under Secrets: the
    repository is public, and Actions logs show variables but mask secrets. Create an environment named `production` (Settings > Environments) and add yourself
    as a required reviewer, so every apply and release waits for you. Set `GCP_DEPLOY_ENABLED` to
@@ -85,8 +87,12 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 - **Failed release:** `release.sh` checks that the web app reaches the API; if not, it starts the
   previous release again and the workflow fails.
 - **Settings change:** add a new secret version, then re-run the last deploy.
-- **Stop paying:** turn `GCP_DEPLOY_ENABLED` off, then in Cloud Shell run `terraform destroy`
-  in `deploy/gcp/terraform`. Designs and accounts stay in Supabase.
+- **Get data back:** make a disk from the newest snapshot (`cloudforge-daily-snapshot`), attach it
+  to the VM, stop the API container and copy `/srv/cloudforge/db/cloudforge.db` back. Up to a day
+  of changes is lost. This has not been rehearsed.
+- **Stop paying:** this deletes every account and design. Turn `GCP_DEPLOY_ENABLED` off, set
+  `deletion_protection = false` in `vm.tf` and apply it, then in Cloud Shell run
+  `terraform destroy` in `deploy/gcp/terraform`. Snapshots are kept until they expire or are deleted.
 
 ## Security notes
 

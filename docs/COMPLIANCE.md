@@ -10,6 +10,7 @@ confirmed what, and when.
 |---|---|---|
 | Projects, versions, layouts, chat, members, audit log, model-call log | Supabase Postgres | Create the server project in **ap-southeast-2 (Sydney)**. **Owner:** confirm the region in the Supabase dashboard. |
 | Accounts and sessions | Supabase Auth, same project | Same region as the database. |
+| Google Cloud trial (`deploy/gcp`) | SQLite file on the VM disk in **australia-southeast1 (Sydney)**, daily snapshots in the same region | Replaces the two Supabase rows above while the trial runs without Supabase. |
 | Local development | SQLite file `.data/cloudforge.db`, or the local Supabase in Docker | Stays on the developer's machine. |
 | GitHub sign-in | A user token in the person's HTTP-only cookie, for at most eight hours | Never stored on the server. |
 | Generated bundles | Kept in API memory for the last 20 jobs, then dropped | Not written to disk outside the sandbox job folder, which is deleted after each job. |

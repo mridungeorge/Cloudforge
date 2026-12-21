@@ -87,7 +87,7 @@
     {
       "id": "nat",
       "kind": "nat_egress",
-      "name": "Cloud NAT (model API, Supabase, image pulls)",
+      "name": "Cloud NAT (model API, image pulls)",
       "parent": "edge_subnet",
       "props": {
         "per_zone": false
@@ -248,10 +248,11 @@
     {
       "id": "d2",
       "topic": "data",
-      "choice": "Supabase Sydney (outside Google Cloud)",
-      "why": "Sign-in and the project database already run on Supabase in Sydney with row-level security tested in CI; moving them would add Cloud SQL cost during a trial.",
+      "choice": "SQLite on the VM disk, then Cloud SQL",
+      "why": "The owner chose to keep data and sign-in on Google Cloud. The app's own accounts and SQLite store run on the VM today at no extra cost, and the daily snapshot covers them. Cloud SQL follows once its store is written and tested.",
       "alternatives": [
-        "sql_database"
+        "sql_database",
+        "Supabase Sydney"
       ]
     },
     {
@@ -285,7 +286,7 @@
       "id": "d6",
       "topic": "Daily disk snapshots",
       "choice": "Rebuild from Terraform and the latest disk snapshot",
-      "why": "User data lives in Supabase. The VM holds only the research review queue, so a daily snapshot kept 30 days and a four-hour rebuild target fit a trial run by one person.",
+      "why": "The VM disk holds the accounts, designs and research review queue. A daily snapshot kept 30 days means up to a day of changes can be lost, which fits a trial run by one person; Cloud SQL's point-in-time recovery closes that.",
       "alternatives": [
         "warm standby in australia-southeast2"
       ]
