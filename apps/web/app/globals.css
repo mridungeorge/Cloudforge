@@ -96,6 +96,14 @@ body {
   padding: 0;
 }
 
+/* The group box a dragged part will join: shown while the part is over it, before it is dropped. */
+.react-flow__node.drop-target {
+  outline: 2px solid var(--lp-blue);
+  outline-offset: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lp-blue) 6%, transparent);
+}
+
 /* AI editor tabs: the selected tab gets an underline, not only a colour (WCAG 1.4.1). A border
    on a pseudo-element survives forced-colours mode, where backgrounds and shadows are removed. */
 .ai-tab {

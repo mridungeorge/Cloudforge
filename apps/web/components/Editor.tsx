@@ -85,6 +85,9 @@ function Canvas({ projectId }: { projectId: string }) {
   const [pane, setPane] = useState<Pane>("diagram");
   const [toolsOpen, setToolsOpen] = useState(false);
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  // While a part is dragged over the diagram, by mouse or by touch: the group box it would join, if any.
+  const [drop, setDrop] = useState<{ parent: string | null } | null>(null);
+  const dragKind = useRef<string | null>(null);
   const toolsButton = useRef<HTMLButtonElement>(null);
   const toolsMenu = useRef<HTMLDivElement>(null);
   // A part being dragged by touch from the phone's parts sheet: where the finger is, and whether it is over the diagram.
@@ -155,10 +158,15 @@ function Canvas({ projectId }: { projectId: string }) {
           : traced.on.includes(n.id)
             ? ("on" as const)
             : undefined;
-        return { ...n, selected: n.id === selectedNode, data: { ...n.data, trace } };
+        return {
+          ...n,
+          selected: n.id === selectedNode,
+          className: n.id === drop?.parent ? "drop-target" : undefined,
+          data: { ...n.data, trace },
+        };
       }),
     );
-  }, [graph, selectedNode, traced]);
+  }, [graph, selectedNode, traced, drop?.parent]);
 
   const saveLayout = useCallback(
     async (patch: Layout) => {
@@ -218,6 +226,18 @@ function Canvas({ projectId }: { projectId: string }) {
       };
     },
     [flow, kinds],
+  );
+
+  // The group box a part dragged to this screen point would join, shown before it is dropped.
+  const dropAt = useCallback(
+    (x: number, y: number, kindName: string) => {
+      const { parent } = containerAt(flow.screenToFlowPosition({ x, y }), kindName);
+      const parentKind = parent ? flow.getNode(parent)?.data.kind : undefined;
+      const fits = !!parentKind && !!kinds.get(kindName)?.allowed_parents.includes(parentKind as string);
+      const next = fits ? parent : null;
+      setDrop((d) => (d && d.parent === next ? d : { parent: next }));
+    },
+    [containerAt, flow, kinds],
   );
 
   // The phone's Tools dropdown closes on Escape or a tap outside it, like a native menu.
@@ -627,7 +647,15 @@ function Canvas({ projectId }: { projectId: string }) {
                     className="btn block w-full min-w-0 cursor-grab whitespace-normal text-left max-md:min-h-11 max-md:rounded-r-none"
                     draggable
                     data-kind={k.kind}
-                    onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, k.kind)}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(DRAG_TYPE, k.kind);
+                      e.dataTransfer.effectAllowed = "copy";
+                      dragKind.current = k.kind;
+                    }}
+                    onDragEnd={() => {
+                      dragKind.current = null;
+                      setDrop(null);
+                    }}
                     onClick={(e) => {
                       // detail 0 means the click came from the keyboard; a touch screen has no drag.
                       if (e.detail === 0 || matchMedia("(pointer: coarse)").matches) {
@@ -655,6 +683,8 @@ function Canvas({ projectId }: { projectId: string }) {
                       const under = document.elementFromPoint(e.clientX, e.clientY);
                       const over = !!under?.closest("main") && !under.closest("nav");
                       setCarry({ kind: k.kind, title: k.title, x: e.clientX, y: e.clientY, over });
+                      if (over && !spatial) dropAt(e.clientX, e.clientY, k.kind);
+                      else setDrop(null);
                     }}
                     onPointerUp={(e) => {
                       if (carry?.over && !spatial) {
@@ -662,8 +692,12 @@ function Canvas({ projectId }: { projectId: string }) {
                         setPane("diagram");
                       }
                       setCarry(null);
+                      setDrop(null);
                     }}
-                    onLostPointerCapture={() => setCarry(null)}
+                    onLostPointerCapture={() => {
+                      setCarry(null);
+                      setDrop(null);
+                    }}
                   >
                     <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" className="text-slate-500">
                       <circle cx="3" cy="3" r="1.5" /><circle cx="9" cy="3" r="1.5" />
@@ -679,11 +713,21 @@ function Canvas({ projectId }: { projectId: string }) {
         </nav>
         <main
           className={`min-w-0 flex-1 ${pane === "diagram" || pane === "parts" ? "" : "max-md:hidden"} ${
-            carry?.over ? "outline-2 -outline-offset-4 outline-blue-600 outline-dashed" : ""
+            drop ? "outline-2 -outline-offset-4 outline-blue-600 outline-dashed" : ""
           }`}
-          onDragOver={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (dragKind.current && !spatial) {
+              e.dataTransfer.dropEffect = "copy";
+              dropAt(e.clientX, e.clientY, dragKind.current);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+          }}
           onDrop={(e) => {
             e.preventDefault();
+            setDrop(null);
             if (spatial) return;
             const kind = e.dataTransfer.getData(DRAG_TYPE);
             if (kinds.has(kind)) {
