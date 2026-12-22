@@ -25,3 +25,17 @@ test("sign up, create a design, share it and sign out", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/signin$/);
 });
+
+test("a double click on New design creates one design", async ({ page }) => {
+  const email = "double@example.com";
+  const signed = await page.request.post("/api/v1/auth/signup", {
+    data: { email, password: "a long enough password" },
+  });
+  expect(signed.status()).toBe(201);
+  await page.goto("/projects");
+  await page.getByLabel("Project name").fill("once");
+  await page.getByRole("button", { name: "New design" }).dblclick();
+  await expect(page.getByTestId("version")).toHaveText("v1");
+  const projects = await (await page.request.get("/api/v1/projects")).json();
+  expect(projects.map((p: { name: string }) => p.name)).toEqual(["once"]);
+});
