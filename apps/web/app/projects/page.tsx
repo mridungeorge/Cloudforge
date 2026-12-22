@@ -13,6 +13,7 @@ export default function Home() {
   const [name, setName] = useState("");
   const [domain, setDomain] = useState<"cloud" | "ai">("cloud");
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     api.listProjects().then(setProjects, (e: Error) => setError(e.message));
@@ -27,6 +28,10 @@ export default function Home() {
           className="mt-8 flex flex-wrap items-end gap-4"
           onSubmit={async (event) => {
             event.preventDefault();
+            // A double click must not make two designs. Stays set on success, while the new page opens.
+            if (creating) return;
+            setCreating(true);
+            setError("");
             try {
               if (domain === "ai") {
                 const made = await aiApi.create(name.trim());
@@ -37,6 +42,7 @@ export default function Home() {
               }
             } catch (e) {
               setError((e as Error).message);
+              setCreating(false);
             }
           }}
         >
@@ -62,7 +68,7 @@ export default function Home() {
               <option value="ai">AI system</option>
             </select>
           </div>
-          <button className="btn-primary" disabled={!name.trim()}>
+          <button className="btn-primary" disabled={creating || !name.trim()}>
             New design
           </button>
         </form>
