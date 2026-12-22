@@ -15,7 +15,7 @@ import {
 import { toPng, toSvg } from "html-to-image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   api,
   CLOUD_NAMES,
@@ -84,6 +84,7 @@ function Canvas({ projectId }: { projectId: string }) {
   // Phones show one pane at a time and fold the tools away; wider screens show everything.
   const [pane, setPane] = useState<Pane>("diagram");
   const [toolsOpen, setToolsOpen] = useState(false);
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const toolsButton = useRef<HTMLButtonElement>(null);
   const toolsMenu = useRef<HTMLDivElement>(null);
   // A part being dragged by touch from the phone's parts sheet: where the finger is, and whether it is over the diagram.
@@ -402,9 +403,10 @@ function Canvas({ projectId }: { projectId: string }) {
         <fieldset className="flex items-center gap-2 text-sm max-md:w-full md:ml-4 md:gap-1 md:overflow-x-auto">
           <legend className="sr-only">Cloud</legend>
           {/* Phones pick the cloud from a native dropdown; wider screens keep the row of buttons. */}
+          {phone && (
           <select
             aria-label="Cloud"
-            className="btn md:hidden"
+            className="btn"
             value={cloud}
             onChange={(e) => setCloud(e.target.value as Cloud)}
           >
@@ -414,6 +416,7 @@ function Canvas({ projectId }: { projectId: string }) {
               </option>
             ))}
           </select>
+          )}
           {(Object.keys(CLOUD_NAMES) as Cloud[]).map((name) => (
             <label
               key={name}
@@ -789,6 +792,18 @@ function Canvas({ projectId }: { projectId: string }) {
       </div>
     </div>
   );
+}
+
+// The phone layout's breakpoint, as Tailwind's md. Controls that only phones show are left out of the page
+// elsewhere, so their text never doubles up with the desktop controls.
+const PHONE = "(max-width: 767px)";
+function subscribePhone(onChange: () => void) {
+  const query = matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function isPhone() {
+  return matchMedia(PHONE).matches;
 }
 
 type Pane = "diagram" | "chat" | "parts" | "details";
