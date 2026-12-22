@@ -85,7 +85,7 @@ export function ChatPanel({
   };
 
   return (
-    <section aria-label="Architect chat" className="flex w-80 shrink-0 flex-col border-r bg-white">
+    <section aria-label="Architect chat" className="flex w-80 shrink-0 flex-col border-r bg-white max-md:w-full max-md:border-r-0">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite">
         {messages.length === 0 && reply === null && (
           <p className="text-slate-500">Describe what you need and the architect will ask.</p>

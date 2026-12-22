@@ -81,6 +81,14 @@ function Canvas({ projectId }: { projectId: string }) {
   const [simulating, setSimulating] = useState(false);
   const [labbing, setLabbing] = useState(false);
   const [spatial, setSpatial] = useState(false);
+  // Phones show one pane at a time and fold the tools away; wider screens show everything.
+  const [pane, setPane] = useState<Pane>("diagram");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsButton = useRef<HTMLButtonElement>(null);
+  const toolsMenu = useRef<HTMLDivElement>(null);
+  // A part being dragged by touch from the phone's parts sheet: where the finger is, and whether it is over the diagram.
+  const [carry, setCarry] = useState<{ kind: string; title: string; x: number; y: number; over: boolean } | null>(null);
+  const paneClass = (p: Pane) => (pane === p ? "flex min-w-0 max-md:flex-1" : "flex max-md:hidden");
   const [suppressing, setSuppressing] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
@@ -210,6 +218,26 @@ function Canvas({ projectId }: { projectId: string }) {
     },
     [flow, kinds],
   );
+
+  // The phone's Tools dropdown closes on Escape or a tap outside it, like a native menu.
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!toolsMenu.current?.contains(t) && !toolsButton.current?.contains(t)) setToolsOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setToolsOpen(false);
+      toolsButton.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [toolsOpen]);
 
   const addNode = useCallback(
     (kindName: string, point?: { x: number; y: number }) => {
@@ -347,25 +375,49 @@ function Canvas({ projectId }: { projectId: string }) {
   const groups = [...new Set(catalog.kinds.map((k) => k.group))];
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
+    <div className="flex h-dvh flex-col">
+      <header className="relative flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
         <Link href="/projects" className="flex items-center gap-2 font-semibold">
           <LogoMark />
-          CloudForge
+          <span className="max-md:sr-only">CloudForge</span>
         </Link>
-        <h1 className="text-base font-normal text-slate-500">{state.name}</h1>
+        <h1 className="min-w-0 truncate text-base font-normal text-slate-500 max-md:max-w-[40vw]">{state.name}</h1>
         <span className="text-xs text-slate-500" data-testid="version">
           v{state.version}
         </span>
         <span className="text-xs text-slate-500" role="status" data-testid="saving">
           {busy ? "Saving…" : "Saved"}
         </span>
-        <fieldset className="ml-4 flex items-center gap-1 text-sm">
+        <button
+          type="button"
+          ref={toolsButton}
+          className="btn ml-auto md:hidden"
+          aria-haspopup="true"
+          aria-expanded={toolsOpen}
+          aria-controls="editor-tools"
+          onClick={() => setToolsOpen(!toolsOpen)}
+        >
+          Tools <span aria-hidden="true">▾</span>
+        </button>
+        <fieldset className="flex items-center gap-2 text-sm max-md:w-full md:ml-4 md:gap-1 md:overflow-x-auto">
           <legend className="sr-only">Cloud</legend>
+          {/* Phones pick the cloud from a native dropdown; wider screens keep the row of buttons. */}
+          <select
+            aria-label="Cloud"
+            className="btn md:hidden"
+            value={cloud}
+            onChange={(e) => setCloud(e.target.value as Cloud)}
+          >
+            {(Object.keys(CLOUD_NAMES) as Cloud[]).map((name) => (
+              <option key={name} value={name}>
+                {CLOUD_NAMES[name]}
+              </option>
+            ))}
+          </select>
           {(Object.keys(CLOUD_NAMES) as Cloud[]).map((name) => (
             <label
               key={name}
-              className={`btn cursor-pointer ${cloud === name ? "border-blue-600 font-semibold" : ""}`}
+              className={`btn cursor-pointer max-md:hidden ${cloud === name ? "border-blue-600 font-semibold" : ""}`}
             >
               <input
                 type="radio"
@@ -381,7 +433,22 @@ function Canvas({ projectId }: { projectId: string }) {
             Compare
           </button>
         </fieldset>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div
+          id="editor-tools"
+          ref={toolsMenu}
+          className={`md:contents ${
+            toolsOpen
+              ? "fade-in absolute top-12 right-2 z-30 flex max-h-[70dvh] w-[min(22rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-lg border bg-white p-3 shadow-lg"
+              : "max-md:hidden"
+          }`}
+          onClick={(e) => {
+            // A command closes the dropdown; the export controls keep it open to show their result.
+            const hit = (e.target as HTMLElement).closest("button, a");
+            if (hit && !hit.closest("[data-keep-open]") && toolsOpen) setToolsOpen(false);
+          }}
+        >
+        <p className="text-xs text-slate-500 md:hidden">Edit</p>
+        <div className="flex flex-wrap items-center gap-2 md:ml-auto">
           <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
             Undo
           </button>
@@ -406,6 +473,7 @@ function Canvas({ projectId }: { projectId: string }) {
             PNG
           </button>
         </div>
+        <p className="text-xs text-slate-500 md:hidden">Panels and export</p>
         <div className="flex w-full flex-wrap items-center gap-2">
           <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
             Priorities
@@ -442,7 +510,10 @@ function Canvas({ projectId }: { projectId: string }) {
           <a className="link text-sm" href={`/members/${projectId}`}>
             Members and data
           </a>
-          <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
+          <div data-keep-open className="contents">
+            <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
+          </div>
+        </div>
         </div>
       </header>
       {error && (
@@ -507,46 +578,106 @@ function Canvas({ projectId }: { projectId: string }) {
       {comparing && (
         <Compare ir={state.ir} kinds={kinds} onClose={() => setComparing(false)} />
       )}
-      <div className="flex min-h-0 flex-1">
-        <ChatPanel
-          projectId={projectId}
-          version={state.version}
-          onChanged={refreshAfterChat}
-          onReject={() => history("undo")}
-        />
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <div className={paneClass("chat")}>
+          <ChatPanel
+            projectId={projectId}
+            version={state.version}
+            onChanged={refreshAfterChat}
+            onReject={() => history("undo")}
+          />
+        </div>
         <nav
           aria-label="Palette"
           hidden={spatial}
-          className="w-48 shrink-0 overflow-y-auto border-r bg-white p-3"
+          className={`w-48 shrink-0 overflow-y-auto border-r bg-white p-3 max-md:order-last max-md:max-h-[55%] max-md:w-full max-md:rounded-t-xl max-md:border-t max-md:border-r-0 max-md:pt-0 max-md:shadow-[0_-8px_24px_rgb(15_23_42/0.12)] ${
+            pane === "parts" ? "fade-in" : "max-md:hidden"
+          }`}
         >
-          <p className="mb-2 text-xs text-slate-500">Drag onto the canvas, or press Enter.</p>
+          {/* On phones the parts sit under a shortened diagram, so a part can be dragged straight onto it. */}
+          <div className="sticky top-0 z-10 -mx-3 mb-2 flex items-center justify-between bg-white px-3 pt-3 pb-1 md:hidden">
+            <h2 className="text-sm font-semibold">Add a part</h2>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setPane("diagram");
+                requestAnimationFrame(() => flow.fitView());
+              }}
+            >
+              Done
+            </button>
+          </div>
+          <p className="mb-2 text-xs text-slate-500">
+            <span className="max-md:hidden">Drag onto the canvas, or press Enter.</span>
+            <span className="md:hidden">Tap a part to add it, or drag it by its handle onto the diagram.</span>
+          </p>
           {groups.map((group) => (
             <div key={group} className="mb-3">
               <h2 className="mb-1 text-xs font-semibold text-slate-600 first-letter:uppercase">{group}</h2>
+              <div className="max-md:grid max-md:grid-cols-2 max-md:gap-2">
               {catalog.kinds
                 .filter((k) => k.group === group)
                 .map((k) => (
+                  <div key={k.kind} className="mb-1 flex max-md:mb-0">
                   <button
-                    key={k.kind}
-                    className="btn mb-1 block w-full cursor-grab whitespace-normal text-left"
+                    className="btn block w-full min-w-0 cursor-grab whitespace-normal text-left max-md:min-h-11 max-md:rounded-r-none"
                     draggable
                     data-kind={k.kind}
                     onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, k.kind)}
                     onClick={(e) => {
-                      // detail 0 means the click came from the keyboard.
-                      if (e.detail === 0) addNode(k.kind);
+                      // detail 0 means the click came from the keyboard; a touch screen has no drag.
+                      if (e.detail === 0 || matchMedia("(pointer: coarse)").matches) {
+                        addNode(k.kind);
+                        setPane("diagram");
+                      }
                     }}
                     onDoubleClick={() => addNode(k.kind)}
                     title={isContainer(k.kind, kinds) ? "Container" : "Resource"}
                   >
                     {k.title}
                   </button>
+                  {/* Touch drag: a dedicated handle, so the rest of the sheet still scrolls. Tapping the part is the
+                      one-tap and keyboard alternative. */}
+                  <span
+                    aria-hidden="true"
+                    className="btn flex w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-l-none border-l-0 px-0 select-none md:hidden"
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setCarry({ kind: k.kind, title: k.title, x: e.clientX, y: e.clientY, over: false });
+                    }}
+                    onPointerMove={(e) => {
+                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                      const under = document.elementFromPoint(e.clientX, e.clientY);
+                      const over = !!under?.closest("main") && !under.closest("nav");
+                      setCarry({ kind: k.kind, title: k.title, x: e.clientX, y: e.clientY, over });
+                    }}
+                    onPointerUp={(e) => {
+                      if (carry?.over && !spatial) {
+                        addNode(k.kind, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+                        setPane("diagram");
+                      }
+                      setCarry(null);
+                    }}
+                    onLostPointerCapture={() => setCarry(null)}
+                  >
+                    <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" className="text-slate-500">
+                      <circle cx="3" cy="3" r="1.5" /><circle cx="9" cy="3" r="1.5" />
+                      <circle cx="3" cy="8" r="1.5" /><circle cx="9" cy="8" r="1.5" />
+                      <circle cx="3" cy="13" r="1.5" /><circle cx="9" cy="13" r="1.5" />
+                    </svg>
+                  </span>
+                  </div>
                 ))}
+              </div>
             </div>
           ))}
         </nav>
         <main
-          className="min-w-0 flex-1"
+          className={`min-w-0 flex-1 ${pane === "diagram" || pane === "parts" ? "" : "max-md:hidden"} ${
+            carry?.over ? "outline-2 -outline-offset-4 outline-blue-600 outline-dashed" : ""
+          }`}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -575,6 +706,10 @@ function Canvas({ projectId }: { projectId: string }) {
             edges={edges}
             nodeTypes={nodeTypes}
             onNodesChange={onNodesChange}
+            // A phone sees only a corner of the diagram at full size, so it opens fitted to the screen.
+            onInit={(instance) => {
+              if (matchMedia("(max-width: 767px)").matches) requestAnimationFrame(() => instance.fitView());
+            }}
             onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}
             onNodeClick={(_, node) => {
@@ -611,6 +746,7 @@ function Canvas({ projectId }: { projectId: string }) {
           </ReactFlow>
           )}
         </main>
+        <div className={paneClass("details")}>
         <Inspector
           ir={state.ir}
           kinds={kinds}
@@ -620,10 +756,48 @@ function Canvas({ projectId }: { projectId: string }) {
           evaluation={evaluation}
           cloud={cloud}
         />
+        </div>
+      </div>
+      {carry && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 left-0 z-50 rounded-md border border-blue-600 bg-white px-3 py-2 text-sm font-medium shadow-lg"
+          style={{ transform: `translate(${carry.x - 40}px, ${carry.y - 44}px)` }}
+        >
+          {carry.title}
+        </div>
+      )}
+      <div
+        role="group"
+        aria-label="Show"
+        className="grid grid-cols-4 border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {PANES.map(([p, label]) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={pane === p}
+            className={`min-h-11 text-sm ${pane === p ? "font-semibold text-slate-900 underline decoration-2 underline-offset-4" : "text-slate-600"}`}
+            onClick={() => {
+              setPane(p);
+              if (p === "diagram" || p === "parts") requestAnimationFrame(() => flow.fitView());
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   );
 }
+
+type Pane = "diagram" | "chat" | "parts" | "details";
+const PANES: [Pane, string][] = [
+  ["diagram", "Diagram"],
+  ["chat", "Chat"],
+  ["parts", "Parts"],
+  ["details", "Details"],
+];
 
 export function Editor({ projectId }: { projectId: string }) {
   return (

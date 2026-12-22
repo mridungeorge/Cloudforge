@@ -123,7 +123,8 @@ function play(root: HTMLElement): () => void {
       tl.fromTo(el, { autoAlpha: 0, y: 24 },
         { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" }, at);
     const hide = (el: string, at: number) =>
-      tl.to(el, { autoAlpha: 0, y: -16, duration: 0.4, ease: "power2.in" }, at);
+      // Gone before the next panel starts (0.3 s later), so two headlines never overlap.
+      tl.to(el, { autoAlpha: 0, y: -16, duration: 0.3, ease: "power2.in" }, at);
 
     hide(".p0", 1);
     show(".p1", 1.3);

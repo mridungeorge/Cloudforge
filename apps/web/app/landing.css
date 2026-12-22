@@ -141,7 +141,8 @@
   .lp.anim .copy { height: auto; min-height: 380px; }
   .lp.anim .map { min-height: 300px; display: flex; align-items: center; }
   .lp.anim .map svg { flex: 1; }
-  .lp.anim .card { width: min(340px, 92%); padding: 16px; }
+  /* As specific as the wide rule, or its 62% width wins and the rows wrap. */
+  .lp.anim .story .card { width: min(340px, 92%); padding: 16px; }
   .lp.anim .cost, .lp.anim .avail, .lp.anim .files { top: 0; bottom: auto; right: 4%; }
   .lp.anim .steps { display: none; }
   .lp .minor { display: none; }

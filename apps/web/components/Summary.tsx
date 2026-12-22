@@ -160,7 +160,8 @@ export function Summary({
 
   return (
     <div className="border-b bg-white text-sm" data-testid="summary">
-      <div className="flex flex-wrap items-center gap-4 px-3 py-1">
+      {/* One line on phones, scrolled sideways, so the figures don't push the diagram down. */}
+      <div className="flex flex-wrap items-center gap-4 px-3 py-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-2 max-md:whitespace-nowrap max-md:*:shrink-0">
         <span className="text-slate-500">{CLOUD_NAMES[cloud]}</span>
         <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
           {cost ? (

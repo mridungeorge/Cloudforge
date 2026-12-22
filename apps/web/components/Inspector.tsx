@@ -454,7 +454,7 @@ function EdgePanel({ edge, onOps }: { edge: Edge; onOps: Props["onOps"] }) {
 
 export function Inspector({ ir, kinds, node, edge, onOps, evaluation, cloud }: Props) {
   return (
-    <aside aria-label="Inspector" className="w-72 shrink-0 overflow-y-auto border-l bg-white p-3">
+    <aside aria-label="Inspector" className="w-72 shrink-0 overflow-y-auto border-l bg-white p-3 max-md:w-full max-md:border-l-0">
       {node ? (
         <NodePanel
           key={node.id}
