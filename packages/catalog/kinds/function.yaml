@@ -10,6 +10,7 @@ connects_to:
 - pubsub_topic
 - object_storage
 - secrets
+- provider_service
 props:
   runtime:
     type: string

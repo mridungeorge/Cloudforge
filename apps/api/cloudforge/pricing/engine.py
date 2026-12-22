@@ -11,6 +11,7 @@ import yaml
 from pydantic import BaseModel
 
 from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.models import PROVIDER_SERVICE
 from cloudforge.catalog.sizes import SizeError
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 from cloudforge.pricing.derive import context
@@ -223,6 +224,13 @@ def _collect(
         for spec in recipes["kinds"]["observability"]:
             add(spec, PLATFORM, "observability", context(stand_in, ir, catalog, factor, cloud))
     for node in nodes:
+        if node.kind == PROVIDER_SERVICE:
+            name = catalog.service_name(node.kind, node.props, cloud)
+            reason = f"{name}: not priced by CloudForge yet"
+            pending.append(
+                _Pending(node.id, node.kind, "not_priced", reason, "-", ZERO, reason, None, {})
+            )
+            continue
         if node.kind not in recipes["kinds"]:
             raise KeyError(f"no pricing recipe for kind {node.kind}")
         specs = recipes["kinds"][node.kind]

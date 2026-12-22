@@ -1,0 +1,1213 @@
+{
+ "cloud": "gcp",
+ "source": "https://cloud.google.com/terms/services",
+ "fetched": "2026-12-22",
+ "services": [
+  {
+   "id": "agent-assist",
+   "name": "Agent Assist",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "agent-search-formerly-agent-search-on-gemini-enterprise-agent-platform",
+   "name": "Agent Search (formerly Agent Search on Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "agent-search-api-formerly-agent-search-api-on-gemini-enterprise-agent-platform",
+   "name": "Agent Search API (formerly Agent Search API on Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "agent-search-for-industry-formerly-agent-search-for-industry-on-gemini-enterprise-agent-platform",
+   "name": "Agent Search for Industry (formerly Agent Search for Industry on Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "ai-commerce-search-in-gemini-for-customer-experience-formerly-ai-commerce-search-on-gemini-enterprise-for-customer-experience",
+   "name": "AI Commerce Search in Gemini for customer experience (formerly AI Commerce Search on Gemini Enterprise for Customer Experience)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "anti-money-laundering-ai-aml-ai",
+   "name": "Anti Money Laundering AI (AML AI)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "antigravity-in-gemini-for-business",
+   "name": "Antigravity in Gemini for business",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "automotive-ai-agent",
+   "name": "Automotive AI Agent",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "automotive-ai-agent-api",
+   "name": "Automotive AI Agent API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "automotive-ai-agent-premium-software",
+   "name": "Automotive AI Agent Premium Software",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-natural-language-api",
+   "name": "Cloud Natural Language API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-translation-api",
+   "name": "Cloud Translation API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-vision-api",
+   "name": "Cloud Vision API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "codemender",
+   "name": "CodeMender",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "computer-use",
+   "name": "Computer Use",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "contact-center-as-a-service-ccaas",
+   "name": "Contact Center as a Service (CCaaS)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "conversational-agents",
+   "name": "Conversational Agents",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cx-agent-studio",
+   "name": "CX Agent Studio",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cx-insights-formerly-conversational-insights-and-quality-ai",
+   "name": "CX Insights (formerly Conversational Insights and Quality AI)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "document-ai",
+   "name": "Document AI",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "financial-research-agent",
+   "name": "Financial Research Agent",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-ai-logic",
+   "name": "Firebase AI Logic",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "flows-formerly-dialogflow-cx",
+   "name": "Flows (formerly Dialogflow CX)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "food-ordering-ai-agent",
+   "name": "Food Ordering AI Agent",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gemini-for-business-formerly-gemini-enterprise",
+   "name": "Gemini for business (formerly Gemini Enterprise)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gemini-for-google-cloud-formerly-duet-ai-for-google-cloud",
+   "name": "Gemini for Google Cloud (formerly Duet AI for Google Cloud)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gemini-notebook-for-business",
+   "name": "Gemini Notebook for business",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gemini-platform-formerly-gemini-enterprise-agent-platform",
+   "name": "Gemini platform (formerly Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "generative-ai-in-gemini-platform-formerly-generative-ai-on-gemini-enterprise-agent-platform",
+   "name": "Generative AI in Gemini platform (formerly Generative AI on Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "neural-architecture-search-formerly-neural-architecture-search-nas-on-gemini-enterprise-agent-platform",
+   "name": "Neural Architecture Search (formerly Neural Architecture Search (NAS) on Gemini Enterprise Agent Platform)",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "playbooks",
+   "name": "Playbooks",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "recommendations-ai",
+   "name": "Recommendations AI",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "speech-to-text",
+   "name": "Speech-to-Text",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "talent-solution",
+   "name": "Talent Solution",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "text-to-speech",
+   "name": "Text-to-Speech",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "timeseries-insights-api",
+   "name": "Timeseries Insights API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "translation-hub",
+   "name": "Translation Hub",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "video-intelligence-api",
+   "name": "Video Intelligence API",
+   "category": "AI/ML Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "api-gateway",
+   "name": "API Gateway",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "apigee",
+   "name": "Apigee",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "apigee-and-apigee-edge",
+   "name": "Apigee and Apigee Edge",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "apigee-edge",
+   "name": "Apigee Edge",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "application-integration",
+   "name": "Application Integration",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-endpoints",
+   "name": "Cloud Endpoints",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "integration-connectors",
+   "name": "Integration Connectors",
+   "category": "API Management",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "bare-metal-solution",
+   "name": "Bare Metal Solution",
+   "category": "Bare Metal",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "app-engine",
+   "name": "App Engine",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "batch",
+   "name": "Batch",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "blockchain-node-engine",
+   "name": "Blockchain Node Engine",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cluster-director",
+   "name": "Cluster Director",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "compute-engine",
+   "name": "Compute Engine",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-universal-ledger-gcul",
+   "name": "Google Cloud Universal Ledger (GCUL)",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-vmware-engine-gcve",
+   "name": "Google Cloud VMware Engine (GCVE)",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "license-manager",
+   "name": "License Manager",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "vm-manager",
+   "name": "VM Manager",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "workload-manager",
+   "name": "Workload Manager",
+   "category": "Compute",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-service-mesh",
+   "name": "Cloud Service Mesh",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gke-autopilot",
+   "name": "GKE Autopilot",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gke-config-sync",
+   "name": "GKE Config Sync",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gke-connect-agent",
+   "name": "GKE Connect Agent",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gke-hub",
+   "name": "GKE Hub",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "gke-identity-service",
+   "name": "GKE Identity Service",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-kubernetes-engine-gke",
+   "name": "Google Kubernetes Engine (GKE)",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "policy-controller",
+   "name": "Policy Controller",
+   "category": "Container Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "bigquery",
+   "name": "BigQuery",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-data-fusion",
+   "name": "Cloud Data Fusion",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-life-sciences-formerly-google-genomics",
+   "name": "Cloud Life Sciences (formerly Google Genomics)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "data-studio-formerly-looker-studio",
+   "name": "Data Studio (formerly Looker Studio)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "data-studio-pro-formerly-looker-studio-pro",
+   "name": "Data Studio Pro (formerly Looker Studio Pro)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "dataflow",
+   "name": "Dataflow",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "dataform",
+   "name": "Dataform",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "dataproc-metastore",
+   "name": "Dataproc Metastore",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "datastream",
+   "name": "Datastream",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "earth-engine",
+   "name": "Earth Engine",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-managed-service-for-apache-kafka",
+   "name": "Google Cloud Managed Service for Apache Kafka",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "knowledge-catalog-formerly-dataplex-universal-catalog",
+   "name": "Knowledge Catalog (formerly Dataplex Universal Catalog)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "lakehouse-formerly-biglake",
+   "name": "Lakehouse (formerly BigLake)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "looker-google-cloud-core",
+   "name": "Looker (Google Cloud core)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "managed-service-for-apache-airflow-formerly-cloud-composer",
+   "name": "Managed Service for Apache Airflow (formerly Cloud Composer)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "managed-service-for-apache-spark-formerly-dataproc",
+   "name": "Managed Service for Apache Spark (formerly Dataproc)",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "pub-sub",
+   "name": "Pub/Sub",
+   "category": "Data Analytics",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "data-boundary-by-partners-formerly-sovereign-controls-by-partners",
+   "name": "Data Boundary by Partners (formerly Sovereign Controls by Partners)",
+   "category": "Data Boundary by Partners",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "alloydb",
+   "name": "AlloyDB",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "bigtable",
+   "name": "Bigtable",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-sql",
+   "name": "Cloud SQL",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firestore",
+   "name": "Firestore",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "memorystore",
+   "name": "Memorystore",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "spanner",
+   "name": "Spanner",
+   "category": "Databases",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "android-device-streaming",
+   "name": "Android Device Streaming",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "artifact-registry",
+   "name": "Artifact Registry",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "assured-open-source-software-aoss",
+   "name": "Assured Open Source Software (AOSS)",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-build",
+   "name": "Cloud Build",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-deploy",
+   "name": "Cloud Deploy",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-source-repositories",
+   "name": "Cloud Source Repositories",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-workstations",
+   "name": "Cloud Workstations",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "developer-connect",
+   "name": "Developer Connect",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-test-lab",
+   "name": "Firebase Test Lab",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-device-cloud",
+   "name": "Google Device Cloud",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "secure-source-manager",
+   "name": "Secure Source Manager",
+   "category": "Developer Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-distributed-cloud-connected-formerly-google-distributed-cloud-edge",
+   "name": "Google Distributed Cloud connected (formerly Google Distributed Cloud Edge)",
+   "category": "Google Distributed Cloud",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "bigquery-omni",
+   "name": "BigQuery Omni",
+   "category": "Google-Managed Multi-Cloud Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-healthcare-api",
+   "name": "Cloud Healthcare API",
+   "category": "Healthcare and Life Sciences",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "healthcare-data-engine-hde",
+   "name": "Healthcare Data Engine (HDE)",
+   "category": "Healthcare and Life Sciences",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-location-finder",
+   "name": "Cloud Location Finder",
+   "category": "Management Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-shell",
+   "name": "Cloud Shell",
+   "category": "Management Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "recommender",
+   "name": "Recommender",
+   "category": "Management Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "service-infrastructure",
+   "name": "Service Infrastructure",
+   "category": "Management Tools",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "live-stream-api",
+   "name": "Live Stream API",
+   "category": "Media and Gaming",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "transcoder-api",
+   "name": "Transcoder API",
+   "category": "Media and Gaming",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "video-stitcher-api",
+   "name": "Video Stitcher API",
+   "category": "Media and Gaming",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "bigquery-data-transfer-service",
+   "name": "BigQuery Data Transfer Service",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "database-migration-service",
+   "name": "Database Migration Service",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-migration-center",
+   "name": "Google Cloud Migration Center",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-distributed-cloud-connected-appliance-service-formerly-google-distributed-cloud-edge-appliance-service",
+   "name": "Google Distributed Cloud connected Appliance Service (formerly Google Distributed Cloud Edge Appliance service)",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "migrate-to-virtual-machines",
+   "name": "Migrate to Virtual Machines",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "storage-transfer-service",
+   "name": "Storage Transfer Service",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "transfer-appliance",
+   "name": "Transfer Appliance",
+   "category": "Migration",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-cdn",
+   "name": "Cloud CDN",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-dns",
+   "name": "Cloud DNS",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-interconnect",
+   "name": "Cloud Interconnect",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-intrusion-detection-system-cloud-ids",
+   "name": "Cloud Intrusion Detection System (Cloud IDS)",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-load-balancing",
+   "name": "Cloud Load Balancing",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-nat-network-address-translation",
+   "name": "Cloud NAT (Network Address Translation)",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-network-insights",
+   "name": "Cloud Network Insights",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-next-generation-firewall-cloud-ngfw",
+   "name": "Cloud Next Generation Firewall (Cloud NGFW)",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-ngfw-enterprise",
+   "name": "Cloud NGFW Enterprise",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-router",
+   "name": "Cloud Router",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-vpn",
+   "name": "Cloud VPN",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cross-cloud-interconnect",
+   "name": "Cross-Cloud Interconnect",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cross-site-interconnect-csi",
+   "name": "Cross-Site Interconnect (CSI)",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "dedicated-interconnect",
+   "name": "Dedicated Interconnect",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-app-hosting",
+   "name": "Firebase App Hosting",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-armor",
+   "name": "Google Cloud Armor",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-armor-enterprise",
+   "name": "Google Cloud Armor Enterprise",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "media-cdn",
+   "name": "Media CDN",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "ncc-gateway",
+   "name": "NCC Gateway",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "network-connectivity-center",
+   "name": "Network Connectivity Center",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "network-intelligence-center",
+   "name": "Network Intelligence Center",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "network-security-integration",
+   "name": "Network Security Integration",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "network-service-tiers",
+   "name": "Network Service Tiers",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "partner-interconnect",
+   "name": "Partner Interconnect",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "private-service-connect",
+   "name": "Private Service Connect",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "secure-web-proxy-swp",
+   "name": "Secure Web Proxy (SWP)",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "service-directory",
+   "name": "Service Directory",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "spectrum-access-system",
+   "name": "Spectrum Access System",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "telecom-network-automation",
+   "name": "Telecom Network Automation",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "virtual-private-cloud",
+   "name": "Virtual Private Cloud",
+   "category": "Networking",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "backup-and-dr-service",
+   "name": "Backup and DR Service",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-logging",
+   "name": "Cloud Logging",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-monitoring",
+   "name": "Cloud Monitoring",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-profiler",
+   "name": "Cloud Profiler",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-trace",
+   "name": "Cloud Trace",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "error-reporting",
+   "name": "Error Reporting",
+   "category": "Operations",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "access-approval",
+   "name": "Access Approval",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "access-context-manager",
+   "name": "Access Context Manager",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "access-transparency",
+   "name": "Access Transparency",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "assured-workloads",
+   "name": "Assured Workloads",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "audit-manager",
+   "name": "Audit Manager",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "binary-authorization",
+   "name": "Binary Authorization",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "certificate-authority-service",
+   "name": "Certificate Authority Service",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "certificate-manager",
+   "name": "Certificate Manager",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "chrome-enterprise-premium-formerly-beyondcorp-enterprise",
+   "name": "Chrome Enterprise Premium (formerly BeyondCorp Enterprise)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-asset-inventory",
+   "name": "Cloud Asset Inventory",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-external-key-manager-cloud-ekm",
+   "name": "Cloud External Key Manager (Cloud EKM)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-hsm-hardware-security-module",
+   "name": "Cloud HSM (Hardware Security Module)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-identity-services",
+   "name": "Cloud Identity Services",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-key-management-service-cloud-kms",
+   "name": "Cloud Key Management Service (Cloud KMS)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cyber-insurance-hub",
+   "name": "Cyber Insurance Hub",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-app-check",
+   "name": "Firebase App Check",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-authentication",
+   "name": "Firebase Authentication",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "firebase-phone-number-verification-firebase-pnv",
+   "name": "Firebase Phone Number Verification (Firebase PNV)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "identity-and-access-management-iam",
+   "name": "Identity and Access Management (IAM)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "identity-platform",
+   "name": "Identity Platform",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "identity-aware-proxy-iap",
+   "name": "Identity-Aware Proxy (IAP)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "key-access-justifications-kaj",
+   "name": "Key Access Justifications (KAJ)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "managed-service-for-microsoft-active-directory-ad",
+   "name": "Managed Service for Microsoft Active Directory (AD)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "model-armor",
+   "name": "Model Armor",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "organization-policy-service",
+   "name": "Organization Policy Service",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "resource-manager",
+   "name": "Resource Manager",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "secret-manager",
+   "name": "Secret Manager",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "security-command-center",
+   "name": "Security Command Center",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "sensitive-data-protection-including-cloud-data-loss-prevention-or-dlp",
+   "name": "Sensitive Data Protection (including Cloud Data Loss Prevention or DLP)",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "vpc-service-controls",
+   "name": "VPC Service Controls",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "web-security-scanner",
+   "name": "Web Security Scanner",
+   "category": "Security and Identity",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-functions-for-firebase",
+   "name": "Cloud Functions for Firebase",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-run-functions-formerly-cloud-functions",
+   "name": "Cloud Run functions (formerly Cloud Functions)",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-run-jobs",
+   "name": "Cloud Run Jobs",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-run-services",
+   "name": "Cloud Run Services",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-scheduler",
+   "name": "Cloud Scheduler",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-tasks",
+   "name": "Cloud Tasks",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "eventarc",
+   "name": "Eventarc",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "workflows",
+   "name": "Workflows",
+   "category": "Serverless Computing",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "backup-for-gke",
+   "name": "Backup for GKE",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-managed-lustre",
+   "name": "Cloud Managed Lustre",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-storage",
+   "name": "Cloud Storage",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "cloud-storage-for-firebase",
+   "name": "Cloud Storage for Firebase",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "filestore",
+   "name": "Filestore",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-netapp-volumes",
+   "name": "Google Cloud NetApp Volumes",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "persistent-disk",
+   "name": "Persistent Disk",
+   "category": "Storage",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "google-cloud-fraud-defense-formerly-recaptcha-enterprise",
+   "name": "Google Cloud Fraud Defense (formerly reCAPTCHA Enterprise)",
+   "category": "User Protection Services",
+   "url": "https://cloud.google.com/terms/services"
+  },
+  {
+   "id": "web-risk-api",
+   "name": "Web Risk API",
+   "category": "User Protection Services",
+   "url": "https://cloud.google.com/terms/services"
+  }
+ ]
+}

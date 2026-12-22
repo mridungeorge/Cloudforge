@@ -1,7 +1,8 @@
 import type { Edge as FlowEdge, Node as FlowNode } from "@xyflow/react";
 import ELK, { type ElkNode } from "elkjs/lib/elk.bundled.js";
-import type { Cloud, Kind, Layout, Op, Position } from "./api";
+import type { Cloud, Kind, Layout, Op, Position, ProviderServices } from "./api";
 import type { CloudForgeIR, IrNode } from "./ir";
+import { PROVIDER_SERVICE, serviceName } from "./services";
 
 export const INTERNET = "internet";
 export const RESOURCE_SIZE = { width: 190, height: 60 };
@@ -18,6 +19,7 @@ export type NodeData = {
   kind: string;
   trace?: "on" | "failed";
   zones?: number;
+  unsupported?: boolean; // a provider service with no price or Terraform yet
 };
 export type CanvasNode = FlowNode<NodeData>;
 
@@ -48,6 +50,7 @@ export function toFlow(
   layout: Layout,
   kinds: Map<string, Kind>,
   cloud: Cloud = "aws",
+  services: ProviderServices | null = null,
 ): { nodes: CanvasNode[]; edges: FlowEdge[] } {
   const siblings = new Map<string, number>();
   const nodes: CanvasNode[] = [
@@ -75,9 +78,13 @@ export function toFlow(
       height: saved.height ?? size.height,
       // The lens only changes the service names shown; the graph is the same.
       data: {
-        title: kinds.get(n.kind)?.clouds[cloud].service ?? n.kind,
+        title:
+          n.kind === PROVIDER_SERVICE
+            ? serviceName(n.props, cloud, services)
+            : (kinds.get(n.kind)?.clouds[cloud].service ?? n.kind),
         name: n.name,
         kind: n.kind,
+        ...(n.kind === PROVIDER_SERVICE ? { unsupported: true } : {}),
         ...(n.kind === "network" ? { zones: ir.placement?.zones ?? 2 } : {}),
       },
     });

@@ -6,6 +6,7 @@ connects_to:
 - function
 - container_service
 - load_balancer_http
+- provider_service
 props:
   throttle_rps:
     type: integer

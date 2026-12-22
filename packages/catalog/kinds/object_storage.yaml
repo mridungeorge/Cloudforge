@@ -4,6 +4,7 @@ group: data
 allow_root: true
 connects_to:
 - function
+- provider_service
 props:
   versioning:
     type: boolean

@@ -5,6 +5,7 @@ allow_root: true
 connects_to:
 - queue
 - function
+- provider_service
 usage:
   messages_million_month:
     type: number

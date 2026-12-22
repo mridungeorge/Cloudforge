@@ -4,6 +4,7 @@ group: messaging
 allow_root: true
 connects_to:
 - function
+- provider_service
 props:
   visibility_timeout_seconds:
     type: integer

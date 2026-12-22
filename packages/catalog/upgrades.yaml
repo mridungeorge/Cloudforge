@@ -136,3 +136,9 @@
       priority profiles, a library of 34 principles and an index of curriculum lessons."
     - AI designs generate a Python starter project and a blueprint, checked in the sandbox.
   action: None for cloud bundles; their files are unchanged apart from this version.
+- version: 0.33.0
+  notes:
+    - Every service AWS, Azure and Google Cloud list can be placed in a design as a cloud
+      service. It has no price, SLA figure or Terraform yet, so the estimate is marked
+      incomplete and the bundle's NOT_INCLUDED.md names what to create by hand.
+  action: None; bundles without such a service are unchanged apart from this version.

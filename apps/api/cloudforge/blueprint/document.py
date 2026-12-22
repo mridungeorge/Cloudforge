@@ -109,7 +109,7 @@ def _components(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Section:
     rows = []
     for node in ir.nodes:
         kind = catalog.kinds[node.kind]
-        service = getattr(kind.clouds, cloud).service
+        service = catalog.service_name(node.kind, node.props, cloud)
         rows.append([node.name, kind.title, service, _props(ir, catalog, node.id),
                      reasons.get(node.id, "No decision recorded")])  # fmt: skip
     section.table(["Component", "Kind", "Service", "Size and settings", "Reason"], rows)

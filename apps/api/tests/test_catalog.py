@@ -10,6 +10,7 @@ from cloudforge.ai.schema import ai_file_schemas
 from cloudforge.catalog.loader import Catalog, CatalogError, load_catalog
 from cloudforge.catalog.models import (
     NEUTRAL_KINDS,
+    PROVIDER_SERVICE,
     kind_json_schema,
     regions_json_schema,
 )
@@ -22,9 +23,9 @@ from .conftest import ROOT
 CATALOG_DIR = ROOT / "packages" / "catalog"
 
 
-def test_all_26_kinds(catalog: Catalog) -> None:
+def test_all_26_kinds_and_the_provider_service(catalog: Catalog) -> None:
     assert set(catalog.kinds) == NEUTRAL_KINDS
-    assert len(NEUTRAL_KINDS) == 26
+    assert len(NEUTRAL_KINDS - {PROVIDER_SERVICE}) == 26
     assert catalog.version
 
 

@@ -1,0 +1,58 @@
+kind: provider_service
+title: Cloud service
+group: other
+allow_root: true
+allowed_parents:
+- network
+- subnet_tier
+accepts_public: true
+connects_to:
+- api_gateway
+- cache
+- container_service
+- function
+- kms_key
+- kubernetes
+- load_balancer_http
+- nosql_database
+- object_storage
+- pubsub_topic
+- queue
+- secrets
+- sql_database
+- vm_group
+- vm_single
+- provider_service
+props:
+  aws:
+    type: string
+    default: ""
+    pattern: "[a-z0-9-]*"
+    description: The AWS service this stands for, by its id in services/aws.json.
+  azure:
+    type: string
+    default: ""
+    pattern: "[a-z0-9-]*"
+    description: The Azure service this stands for, by its id in services/azure.json.
+  gcp:
+    type: string
+    default: ""
+    pattern: "[a-z0-9-]*"
+    description: The Google Cloud service this stands for, by its id in services/gcp.json.
+clouds:
+  aws:
+    service: Any other AWS service
+    terraform_template: none
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/amazon-web-services-cloud-platform.html
+  azure:
+    service: Any other Azure service
+    terraform_template: none
+    provider: azurerm
+    docs_url: https://azure.microsoft.com/en-us/products
+  gcp:
+    service: Any other Google Cloud service
+    terraform_template: none
+    provider: google
+    docs_url: https://cloud.google.com/terms/services
+notes: Drawn, connected and documented. It has no price, SLA figure or Terraform yet, and the estimate, availability and export say so.

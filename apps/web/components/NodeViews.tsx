@@ -16,7 +16,9 @@ function Label({ data }: { data: CanvasNode["data"] }) {
   return (
     <>
       <span className="block truncate text-sm font-medium">{data.name}</span>
-      <span className="block truncate text-xs text-slate-500">{data.title}</span>
+      <span className="block truncate text-xs text-slate-500">
+        {data.unsupported && data.title === data.name ? "Not priced or exported yet" : data.title}
+      </span>
     </>
   );
 }
@@ -29,7 +31,7 @@ const TRACE = {
 function Resource({ data, selected }: NodeProps<CanvasNode>) {
   return (
     <div
-      className={`h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${selected ? "border-blue-600" : "border-slate-400"} ${data.trace ? TRACE[data.trace] : ""}`}
+      className={`h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${data.unsupported ? "border-dashed" : ""} ${selected ? "border-blue-600" : "border-slate-400"} ${data.trace ? TRACE[data.trace] : ""}`}
       data-trace={data.trace}
     >
       <Label data={data} />

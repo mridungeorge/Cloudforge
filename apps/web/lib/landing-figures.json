@@ -1,6 +1,6 @@
 {
   "design": "three_tier",
-  "catalog_version": "0.32.0",
+  "catalog_version": "0.33.0",
   "currency": "USD",
   "prices_fetched": "2026-12-03",
   "parts": 16,
@@ -45,7 +45,7 @@
     ]
   },
   "ai": {
-    "catalog_version": "0.32.0",
+    "catalog_version": "0.33.0",
     "kinds": 26,
     "lenses": [
       "Claude API",

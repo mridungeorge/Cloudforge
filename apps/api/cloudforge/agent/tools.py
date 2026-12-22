@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.services import load_supported
 from cloudforge.engines_api import CLOUDS as PRICED
 from cloudforge.engines_api import NO_PRICES, Cloud, price_book
 from cloudforge.ir.models import ArchitectureIR
@@ -655,6 +656,21 @@ class Workspace(ToolRunner):
                 for p in patterns[:3]
             ],
         }
+        others = [
+            (score(s.name), cloud, s)
+            for cloud in CLOUDS
+            for s in self.catalog.services[cloud].services
+            if s.id not in load_supported(self.catalog.root)[cloud] and score(s.name)
+        ]
+        others.sort(key=lambda item: (-item[0], item[1], item[2].name))
+        if others:
+            result["other_services"] = [
+                {"cloud": cloud, "id": s.id, "name": s.name} for _, cloud, s in others[:8]
+            ]
+            result["other_services_note"] = (
+                "Add one as kind provider_service with props {cloud: id}. CloudForge has no price, "
+                "SLA figure or Terraform for it, so say that and prefer a kind above when it fits."
+            )
         passages = search(self.catalog, given["query"], limit=4)
         result["passages"] = [
             {"ref": p.ref, "title": p.title, "text": p.text, "links": list(p.links)}

@@ -788,6 +788,7 @@ PROVIDER_BLOCK = """provider "azurerm" {
 def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     """Return every file of the project, keyed by path. Deterministic for a given input."""
     d = Design(ir, catalog)
+    ir = d.ir  # without the provider services, which NOT_INCLUDED.md lists
     missing = [f"{n.id} ({n.kind})" for n in ir.nodes if n.kind not in SUPPORTED]
     if missing:
         raise GenerationError(f"not built for Azure yet: {', '.join(missing)}")

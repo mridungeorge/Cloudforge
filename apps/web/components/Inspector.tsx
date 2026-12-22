@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Cloud, FieldSpec, Kind, Op } from "@/lib/api";
+import { CLOUD_NAMES, type Cloud, type FieldSpec, type Kind, type Op, type ProviderServices } from "@/lib/api";
 import { connectOp, INTERNET } from "@/lib/graph";
 import type { CloudForgeIR, Edge, IrNode } from "@/lib/ir";
+import { PROVIDER_SERVICE } from "@/lib/services";
 import type { Evaluation } from "./Summary";
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
   onOps: (ops: Op[]) => void;
   evaluation?: Evaluation | null;
   cloud?: Cloud;
+  services?: ProviderServices | null;
 }
 
 const TABS = ["Properties", "Usage", "Cost", "Availability", "Findings", "Code"] as const;
@@ -234,6 +236,63 @@ export function Field({
   );
 }
 
+/** Which real service a "cloud service" part is on each cloud, chosen from the provider's own list. */
+function ServicePicker({
+  node,
+  services,
+  onChoose,
+}: {
+  node: IrNode;
+  services: ProviderServices | null;
+  onChoose: (cloud: Cloud, id: string | null) => void;
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Service on each cloud</legend>
+      <p className="text-xs text-slate-500">
+        CloudForge has no price, SLA figure or Terraform for these yet. The estimate is marked incomplete and the export
+        lists what to create yourself.
+      </p>
+      {(Object.keys(CLOUD_NAMES) as Cloud[]).map((cloud) => {
+        const chosen = String(node.props?.[cloud] ?? "");
+        const list = (services?.[cloud] ?? []).filter((s) => !s.kind || s.id === chosen);
+        const url = list.find((s) => s.id === chosen)?.url;
+        return (
+          <div key={cloud}>
+            <label htmlFor={`service-${cloud}`} className="text-xs text-slate-600">
+              {CLOUD_NAMES[cloud]}
+            </label>
+            <select
+              id={`service-${cloud}`}
+              className="field"
+              value={chosen}
+              onChange={(e) => onChoose(cloud, e.target.value || null)}
+            >
+              <option value="">None chosen</option>
+              {[...new Set(list.map((s) => s.category))].map((category) => (
+                <optgroup key={category} label={category}>
+                  {list
+                    .filter((s) => s.category === category)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            {url && (
+              <a className="text-xs underline" href={url} target="_blank" rel="noreferrer">
+                {CLOUD_NAMES[cloud]} page
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 function NodePanel({
   ir,
   kinds,
@@ -241,6 +300,7 @@ function NodePanel({
   onOps,
   evaluation = null,
   cloud = "aws",
+  services = null,
 }: Omit<Props, "edge" | "node"> & { node: IrNode }) {
   const [target, setTarget] = useState("");
   const [tab, setTab] = useState<Tab>("Properties");
@@ -341,7 +401,15 @@ function NodePanel({
                 </select>
               </div>
             )}
-            {section("Properties", kind?.props ?? {}, "props")}
+            {node.kind === PROVIDER_SERVICE ? (
+              <ServicePicker
+                node={node}
+                services={services}
+                onChoose={(where, id) => update({ props: { [where]: id } })}
+              />
+            ) : (
+              section("Properties", kind?.props ?? {}, "props")
+            )}
             {(targets.length > 0 || publicSource) && (
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold">Connect</legend>
@@ -452,7 +520,7 @@ function EdgePanel({ edge, onOps }: { edge: Edge; onOps: Props["onOps"] }) {
   );
 }
 
-export function Inspector({ ir, kinds, node, edge, onOps, evaluation, cloud }: Props) {
+export function Inspector({ ir, kinds, node, edge, onOps, evaluation, cloud, services = null }: Props) {
   return (
     <aside aria-label="Inspector" className="w-72 shrink-0 overflow-y-auto border-l bg-white p-3 max-md:w-full max-md:border-l-0">
       {node ? (
@@ -464,6 +532,7 @@ export function Inspector({ ir, kinds, node, edge, onOps, evaluation, cloud }: P
           onOps={onOps}
           evaluation={evaluation}
           cloud={cloud}
+          services={services}
         />
       ) : edge ? (
         <EdgePanel edge={edge} onOps={onOps} />

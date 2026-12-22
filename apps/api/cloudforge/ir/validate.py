@@ -5,6 +5,7 @@ from collections import Counter
 from pydantic import BaseModel, ValidationError
 
 from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.models import PROVIDER_SERVICE
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 
 # Administration ports that no public edge may reach (brief section 5 hard rules).
@@ -98,6 +99,11 @@ def _node(node: Node, nodes: dict[str, Node], catalog: Catalog) -> list[Issue]:
                 for detail in error.errors():
                     where = ".".join(str(p) for p in detail["loc"])
                     add(code, f"{where}: {detail['msg']}" if where else detail["msg"])
+    if node.kind == PROVIDER_SERVICE:
+        for cloud, listed in catalog.services.items():
+            chosen = node.props.get(cloud)
+            if chosen and chosen not in {s.id for s in listed.services}:
+                add("unknown_service", f"'{chosen}' is not in the {cloud} service list")
     return issues
 
 

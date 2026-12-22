@@ -25,7 +25,9 @@ import {
   type Op,
   type Priority,
   type ProjectState,
+  type ProviderServices,
 } from "@/lib/api";
+import type { Part } from "@/lib/services";
 import {
   autoLayout,
   connectOp,
@@ -45,10 +47,9 @@ import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
 import { Simulate } from "./Simulate";
 import { Library } from "./Library";
+import { DRAG_TYPE, Palette } from "./Palette";
 import { Priorities } from "./Priorities";
 import { Summary, type Evaluation } from "./Summary";
-
-const DRAG_TYPE = "application/cloudforge-kind";
 
 function download(url: string, name: string) {
   const link = document.createElement("a");
@@ -66,6 +67,7 @@ const Scene3D = dynamic(() => import("./Scene3D"), {
 function Canvas({ projectId }: { projectId: string }) {
   const flow = useReactFlow<CanvasNode>();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [services, setServices] = useState<ProviderServices | null>(null);
   const [state, setState] = useState<ProjectState | null>(null);
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
@@ -87,11 +89,11 @@ function Canvas({ projectId }: { projectId: string }) {
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   // While a part is dragged over the diagram, by mouse or by touch: the group box it would join, if any.
   const [drop, setDrop] = useState<{ parent: string | null } | null>(null);
-  const dragKind = useRef<string | null>(null);
+  const dragPart = useRef<Part | null>(null);
   const toolsButton = useRef<HTMLButtonElement>(null);
   const toolsMenu = useRef<HTMLDivElement>(null);
   // A part being dragged by touch from the phone's parts sheet: where the finger is, and whether it is over the diagram.
-  const [carry, setCarry] = useState<{ kind: string; title: string; x: number; y: number; over: boolean } | null>(null);
+  const [carry, setCarry] = useState<{ title: string; x: number; y: number; over: boolean } | null>(null);
   const paneClass = (p: Pane) => (pane === p ? "flex min-w-0 max-md:flex-1" : "flex max-md:hidden");
   const [suppressing, setSuppressing] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -105,8 +107,8 @@ function Canvas({ projectId }: { projectId: string }) {
     [catalog],
   );
   const graph = useMemo(
-    () => (state ? toFlow(state.ir, state.layout, kinds, cloud) : { nodes: [], edges: [] }),
-    [state, kinds, cloud],
+    () => (state ? toFlow(state.ir, state.layout, kinds, cloud, services) : { nodes: [], edges: [] }),
+    [state, kinds, cloud, services],
   );
 
   const show = useCallback((next: ProjectState) => {
@@ -132,6 +134,11 @@ function Canvas({ projectId }: { projectId: string }) {
     },
     [projectId, show],
   );
+
+  // The full service lists are large and only fill the palette, so the design does not wait for them.
+  useEffect(() => {
+    api.services().then(setServices, (e: Error) => setError(e.message));
+  }, []);
 
   useEffect(() => {
     Promise.all([api.catalog(), api.getProject(projectId)]).then(
@@ -261,7 +268,8 @@ function Canvas({ projectId }: { projectId: string }) {
   }, [toolsOpen]);
 
   const addNode = useCallback(
-    (kindName: string, point?: { x: number; y: number }) => {
+    (part: Part, point?: { x: number; y: number }) => {
+      const kindName = part.kind;
       const kind = kinds.get(kindName)!;
       let parent: string | null = null;
       let position: { x: number; y: number } | undefined;
@@ -274,9 +282,14 @@ function Canvas({ projectId }: { projectId: string }) {
         );
         parent = (fits.find((n) => n.id === selectedNode) ?? fits[0])?.id ?? null;
       }
-      const count = (latest.current!.ir.nodes ?? []).filter((n) => n.kind === kindName).length;
-      const name = count ? `${kind.title} ${count + 1}` : kind.title;
-      edit([{ op: "add_node", kind: kindName, name, parent }], position);
+      const nodes = latest.current!.ir.nodes ?? [];
+      const title = part.service ? part.title : kind.title;
+      const count = nodes.filter((n) =>
+        part.service ? n.props?.[part.service.cloud] === part.service.id : n.kind === kindName,
+      ).length;
+      const name = count ? `${title} ${count + 1}` : title;
+      const props = part.service ? { [part.service.cloud]: part.service.id } : {};
+      edit([{ op: "add_node", kind: kindName, name, parent, props }], position);
     },
     [kinds, containerAt, selectedNode, edit],
   );
@@ -393,7 +406,6 @@ function Canvas({ projectId }: { projectId: string }) {
   }
 
   const edges: FlowEdge[] = graph.edges.map((e) => ({ ...e, selected: e.id === selectedEdge }));
-  const groups = [...new Set(catalog.kinds.map((k) => k.group))];
 
   return (
     <div className="flex h-dvh flex-col">
@@ -631,85 +643,35 @@ function Canvas({ projectId }: { projectId: string }) {
               Done
             </button>
           </div>
-          <p className="mb-2 text-xs text-slate-500">
-            <span className="max-md:hidden">Drag onto the canvas, or press Enter.</span>
-            <span className="md:hidden">Tap a part to add it, or drag it by its handle onto the diagram.</span>
-          </p>
-          {groups.map((group) => (
-            <div key={group} className="mb-3">
-              <h2 className="mb-1 text-xs font-semibold text-slate-600 first-letter:uppercase">{group}</h2>
-              <div className="max-md:grid max-md:grid-cols-2 max-md:gap-2">
-              {catalog.kinds
-                .filter((k) => k.group === group)
-                .map((k) => (
-                  <div key={k.kind} className="mb-1 flex max-md:mb-0">
-                  <button
-                    className="btn block w-full min-w-0 cursor-grab whitespace-normal text-left max-md:min-h-11 max-md:rounded-r-none"
-                    draggable
-                    data-kind={k.kind}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(DRAG_TYPE, k.kind);
-                      e.dataTransfer.effectAllowed = "copy";
-                      dragKind.current = k.kind;
-                    }}
-                    onDragEnd={() => {
-                      dragKind.current = null;
-                      setDrop(null);
-                    }}
-                    onClick={(e) => {
-                      // detail 0 means the click came from the keyboard; a touch screen has no drag.
-                      if (e.detail === 0 || matchMedia("(pointer: coarse)").matches) {
-                        addNode(k.kind);
-                        setPane("diagram");
-                      }
-                    }}
-                    onDoubleClick={() => addNode(k.kind)}
-                    title={isContainer(k.kind, kinds) ? "Container" : "Resource"}
-                  >
-                    {k.title}
-                  </button>
-                  {/* Touch drag: a dedicated handle, so the rest of the sheet still scrolls. Tapping the part is the
-                      one-tap and keyboard alternative. */}
-                  <span
-                    aria-hidden="true"
-                    className="btn flex w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-l-none border-l-0 px-0 select-none md:hidden"
-                    onPointerDown={(e) => {
-                      if (e.button !== 0) return;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setCarry({ kind: k.kind, title: k.title, x: e.clientX, y: e.clientY, over: false });
-                    }}
-                    onPointerMove={(e) => {
-                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                      const under = document.elementFromPoint(e.clientX, e.clientY);
-                      const over = !!under?.closest("main") && !under.closest("nav");
-                      setCarry({ kind: k.kind, title: k.title, x: e.clientX, y: e.clientY, over });
-                      if (over && !spatial) dropAt(e.clientX, e.clientY, k.kind);
-                      else setDrop(null);
-                    }}
-                    onPointerUp={(e) => {
-                      if (carry?.over && !spatial) {
-                        addNode(k.kind, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
-                        setPane("diagram");
-                      }
-                      setCarry(null);
-                      setDrop(null);
-                    }}
-                    onLostPointerCapture={() => {
-                      setCarry(null);
-                      setDrop(null);
-                    }}
-                  >
-                    <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" className="text-slate-500">
-                      <circle cx="3" cy="3" r="1.5" /><circle cx="9" cy="3" r="1.5" />
-                      <circle cx="3" cy="8" r="1.5" /><circle cx="9" cy="8" r="1.5" />
-                      <circle cx="3" cy="13" r="1.5" /><circle cx="9" cy="13" r="1.5" />
-                    </svg>
-                  </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+          <Palette
+            catalog={catalog}
+            services={services?.[cloud] ?? []}
+            cloud={cloud}
+            onAdd={(part) => {
+              addNode(part);
+              setPane("diagram");
+            }}
+            onDrag={(part) => {
+              dragPart.current = part;
+              if (!part) setDrop(null);
+            }}
+            onCarry={(phase, part, e) => {
+              if (phase === "end" && carry?.over && !spatial) {
+                addNode(part, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+                setPane("diagram");
+              }
+              if (phase === "end" || phase === "cancel") {
+                setCarry(null);
+                setDrop(null);
+                return;
+              }
+              const under = document.elementFromPoint(e.clientX, e.clientY);
+              const over = !!under?.closest("main") && !under.closest("nav");
+              setCarry({ title: part.title, x: e.clientX, y: e.clientY, over });
+              if (over && !spatial) dropAt(e.clientX, e.clientY, part.kind);
+              else setDrop(null);
+            }}
+          />
         </nav>
         <main
           className={`min-w-0 flex-1 ${pane === "diagram" || pane === "parts" ? "" : "max-md:hidden"} ${
@@ -717,9 +679,9 @@ function Canvas({ projectId }: { projectId: string }) {
           }`}
           onDragOver={(e) => {
             e.preventDefault();
-            if (dragKind.current && !spatial) {
+            if (dragPart.current && !spatial) {
               e.dataTransfer.dropEffect = "copy";
-              dropAt(e.clientX, e.clientY, dragKind.current);
+              dropAt(e.clientX, e.clientY, dragPart.current.kind);
             }
           }}
           onDragLeave={(e) => {
@@ -729,9 +691,9 @@ function Canvas({ projectId }: { projectId: string }) {
             e.preventDefault();
             setDrop(null);
             if (spatial) return;
-            const kind = e.dataTransfer.getData(DRAG_TYPE);
-            if (kinds.has(kind)) {
-              addNode(kind, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+            const part = dragPart.current;
+            if (part && e.dataTransfer.getData(DRAG_TYPE) === part.kind) {
+              addNode(part, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
             }
           }}
         >
@@ -797,6 +759,7 @@ function Canvas({ projectId }: { projectId: string }) {
         <Inspector
           ir={state.ir}
           kinds={kinds}
+          services={services}
           node={state.ir.nodes?.find((n) => n.id === selectedNode) ?? null}
           edge={state.ir.edges?.find((e) => `${e.from}->${e.to}` === selectedEdge) ?? null}
           onOps={(ops) => edit(ops)}

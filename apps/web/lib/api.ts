@@ -36,6 +36,16 @@ export interface Catalog {
   regions: Record<string, { title: string }>;
 }
 
+export interface ProviderService {
+  id: string;
+  name: string;
+  category: string;
+  url: string;
+  kind: string | null; // the supported kind that already deploys it
+}
+
+export type ProviderServices = Record<Cloud, ProviderService[]>;
+
 export interface Position {
   x: number;
   y: number;
@@ -367,6 +377,7 @@ export const api = {
   removeMember: (id: string, userId: string) =>
     request<void>("DELETE", `${project(id)}/members/${encodeURIComponent(userId)}`),
   catalog: () => request<Catalog>("GET", "/v1/catalog"),
+  services: () => request<ProviderServices>("GET", "/v1/catalog/services"),
   listProjects: () => request<ProjectSummary[]>("GET", "/v1/projects"),
   createProject: (name: string) => request<ProjectState>("POST", "/v1/projects", { name }),
   getProject: (id: string) => request<ProjectState>("GET", project(id)),

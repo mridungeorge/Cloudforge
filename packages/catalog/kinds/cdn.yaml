@@ -7,6 +7,7 @@ connects_to:
 - api_gateway
 - object_storage
 - static_site
+- provider_service
 props:
   cache_seconds:
     type: integer

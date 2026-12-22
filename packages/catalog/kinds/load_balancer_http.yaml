@@ -9,6 +9,7 @@ connects_to:
 - container_service
 - kubernetes
 - function
+- provider_service
 accepts_public: true
 props:
   health_check_path:

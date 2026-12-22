@@ -1,0 +1,1165 @@
+{
+ "cloud": "azure",
+ "source": "https://azure.microsoft.com/en-us/products",
+ "fetched": "2026-12-22",
+ "services": [
+  {
+   "id": "ai-anomaly-detector",
+   "name": "AI Anomaly Detector",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-anomaly-detector/"
+  },
+  {
+   "id": "azure-ai-bot-service",
+   "name": "Azure AI Bot Service",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-bot-service/"
+  },
+  {
+   "id": "azure-ai-custom-vision",
+   "name": "Azure AI Custom Vision",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-custom-vision/"
+  },
+  {
+   "id": "azure-ai-immersive-reader",
+   "name": "Azure AI Immersive Reader",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-immersive-reader/"
+  },
+  {
+   "id": "azure-ai-video-indexer",
+   "name": "Azure AI Video Indexer",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-video-indexer/"
+  },
+  {
+   "id": "azure-databricks",
+   "name": "Azure Databricks",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/databricks/"
+  },
+  {
+   "id": "azure-document-intelligence-and-content-understanding-in-microsoft-foundry",
+   "name": "Azure Document Intelligence and Content Understanding in Microsoft Foundry",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/document-intelligence"
+  },
+  {
+   "id": "azure-language-in-foundry-tools",
+   "name": "Azure Language in Foundry Tools",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/language"
+  },
+  {
+   "id": "azure-machine-learning",
+   "name": "Azure Machine Learning",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/machine-learning/"
+  },
+  {
+   "id": "azure-open-datasets",
+   "name": "Azure Open Datasets",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/open-datasets/"
+  },
+  {
+   "id": "azure-openai-in-foundry-models",
+   "name": "Azure OpenAI in Foundry Models",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/openai-service/"
+  },
+  {
+   "id": "azure-speech-in-foundry-tools",
+   "name": "Azure Speech in Foundry Tools",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/speech/"
+  },
+  {
+   "id": "azure-sre-agent",
+   "name": "Azure SRE Agent",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/sre-agent"
+  },
+  {
+   "id": "azure-translator-in-foundry-tools",
+   "name": "Azure Translator in Foundry Tools",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/translator"
+  },
+  {
+   "id": "azure-vision-in-foundry-tools",
+   "name": "Azure Vision in Foundry Tools",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/vision"
+  },
+  {
+   "id": "continuous-improvement-in-microsoft-foundry",
+   "name": "Continuous improvement in Microsoft Foundry",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/observability"
+  },
+  {
+   "id": "data-science-virtual-machines",
+   "name": "Data Science Virtual Machines",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/data-science-virtual-machines/"
+  },
+  {
+   "id": "foundry-agent-service",
+   "name": "Foundry Agent Service",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-agent-service/"
+  },
+  {
+   "id": "foundry-iq",
+   "name": "Foundry IQ",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/foundry/iq"
+  },
+  {
+   "id": "foundry-models",
+   "name": "Foundry Models",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-model-catalog"
+  },
+  {
+   "id": "foundry-safety",
+   "name": "Foundry Safety",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-content-safety/"
+  },
+  {
+   "id": "foundry-tools",
+   "name": "Foundry Tools",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/"
+  },
+  {
+   "id": "health-bot",
+   "name": "Health Bot",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/bot-services/health-bot/"
+  },
+  {
+   "id": "microsoft-foundry",
+   "name": "Microsoft Foundry",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry"
+  },
+  {
+   "id": "microsoft-planetary-computer-pro",
+   "name": "Microsoft Planetary Computer Pro",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/planetary-computer-pro"
+  },
+  {
+   "id": "phi-open-models",
+   "name": "Phi open models",
+   "category": "AI + machine learning",
+   "url": "https://azure.microsoft.com/en-us/products/phi-3"
+  },
+  {
+   "id": "azure-analysis-services",
+   "name": "Azure Analysis Services",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/analysis-services/"
+  },
+  {
+   "id": "azure-chaos-studio",
+   "name": "Azure Chaos Studio",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/chaos-studio/"
+  },
+  {
+   "id": "azure-data-explorer",
+   "name": "Azure Data Explorer",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/data-explorer/"
+  },
+  {
+   "id": "azure-data-factory",
+   "name": "Azure Data Factory",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/data-factory/"
+  },
+  {
+   "id": "azure-data-lake-storage",
+   "name": "Azure Data Lake Storage",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/storage/data-lake-storage/"
+  },
+  {
+   "id": "azure-data-share",
+   "name": "Azure Data Share",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/data-share/"
+  },
+  {
+   "id": "azure-stream-analytics",
+   "name": "Azure Stream Analytics",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/stream-analytics/"
+  },
+  {
+   "id": "azure-synapse-analytics",
+   "name": "Azure Synapse Analytics",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/synapse-analytics/"
+  },
+  {
+   "id": "data-catalog",
+   "name": "Data Catalog",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/data-catalog/"
+  },
+  {
+   "id": "data-lake-analytics",
+   "name": "Data Lake Analytics",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/data-lake-analytics/"
+  },
+  {
+   "id": "event-hubs",
+   "name": "Event Hubs",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/event-hubs/"
+  },
+  {
+   "id": "hdinsight",
+   "name": "HDInsight",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/hdinsight/"
+  },
+  {
+   "id": "microsoft-graph-data-connect",
+   "name": "Microsoft Graph Data Connect",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/graph-data-connect/"
+  },
+  {
+   "id": "power-bi",
+   "name": "Power BI",
+   "category": "Analytics",
+   "url": "https://www.microsoft.com/en-us/power-platform/products/power-bi/"
+  },
+  {
+   "id": "power-bi-embedded",
+   "name": "Power BI Embedded",
+   "category": "Analytics",
+   "url": "https://azure.microsoft.com/en-us/products/power-bi-embedded/"
+  },
+  {
+   "id": "app-service",
+   "name": "App Service",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/app-service/"
+  },
+  {
+   "id": "azure-compute-fleet",
+   "name": "Azure Compute Fleet",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/compute-fleet"
+  },
+  {
+   "id": "azure-container-apps",
+   "name": "Azure Container Apps",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/container-apps/"
+  },
+  {
+   "id": "azure-container-instances",
+   "name": "Azure Container Instances",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/container-instances/"
+  },
+  {
+   "id": "azure-dedicated-host",
+   "name": "Azure Dedicated Host",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/dedicated-host/"
+  },
+  {
+   "id": "azure-functions",
+   "name": "Azure Functions",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/functions/"
+  },
+  {
+   "id": "azure-kubernetes-service-aks",
+   "name": "Azure Kubernetes Service (AKS)",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/kubernetes-service/"
+  },
+  {
+   "id": "azure-linux",
+   "name": "Azure Linux",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/azure-linux/"
+  },
+  {
+   "id": "azure-quantum",
+   "name": "Azure Quantum",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/quantum/"
+  },
+  {
+   "id": "azure-spot-virtual-machines",
+   "name": "Azure Spot Virtual Machines",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/spot/"
+  },
+  {
+   "id": "azure-spring-apps",
+   "name": "Azure Spring Apps",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/spring-apps/"
+  },
+  {
+   "id": "azure-virtual-desktop",
+   "name": "Azure Virtual Desktop",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-desktop/"
+  },
+  {
+   "id": "azure-vm-image-builder",
+   "name": "Azure VM Image Builder",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/image-builder/"
+  },
+  {
+   "id": "azure-vmware-solution",
+   "name": "Azure VMware Solution",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/azure-vmware/"
+  },
+  {
+   "id": "batch",
+   "name": "Batch",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/batch/"
+  },
+  {
+   "id": "cloud-services",
+   "name": "Cloud Services",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/cloud-services/"
+  },
+  {
+   "id": "linux-virtual-machines",
+   "name": "Linux Virtual Machines",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/linux/"
+  },
+  {
+   "id": "nutanix-cloud-clusters",
+   "name": "Nutanix Cloud Clusters",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/nutanix"
+  },
+  {
+   "id": "sql-server-on-azure-virtual-machines",
+   "name": "SQL Server on Azure Virtual Machines",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/sql-server/"
+  },
+  {
+   "id": "static-web-apps",
+   "name": "Static Web Apps",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/app-service/static/"
+  },
+  {
+   "id": "virtual-machine-scale-sets",
+   "name": "Virtual Machine Scale Sets",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machine-scale-sets/"
+  },
+  {
+   "id": "virtual-machines",
+   "name": "Virtual Machines",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines"
+  },
+  {
+   "id": "windows-server",
+   "name": "Windows Server",
+   "category": "Compute",
+   "url": "https://azure.microsoft.com/en-us/products/windows-server/"
+  },
+  {
+   "id": "app-configuration",
+   "name": "App Configuration",
+   "category": "Containers",
+   "url": "https://azure.microsoft.com/en-us/products/app-configuration/"
+  },
+  {
+   "id": "azure-container-registry",
+   "name": "Azure Container Registry",
+   "category": "Containers",
+   "url": "https://azure.microsoft.com/en-us/products/container-registry/"
+  },
+  {
+   "id": "azure-container-storage",
+   "name": "Azure Container Storage",
+   "category": "Containers",
+   "url": "https://azure.microsoft.com/en-us/products/container-storage/"
+  },
+  {
+   "id": "azure-kubernetes-fleet-manager",
+   "name": "Azure Kubernetes Fleet Manager",
+   "category": "Containers",
+   "url": "https://azure.microsoft.com/en-us/products/kubernetes-fleet-manager/"
+  },
+  {
+   "id": "azure-red-hat-openshift",
+   "name": "Azure Red Hat OpenShift",
+   "category": "Containers",
+   "url": "https://azure.microsoft.com/en-us/products/openshift/"
+  },
+  {
+   "id": "azure-confidential-ledger",
+   "name": "Azure confidential ledger",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/azure-confidential-ledger/"
+  },
+  {
+   "id": "azure-cosmos-db",
+   "name": "Azure Cosmos DB",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/cosmos-db/"
+  },
+  {
+   "id": "azure-database-for-mysql",
+   "name": "Azure Database for MySQL",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/mysql/"
+  },
+  {
+   "id": "azure-database-for-postgresql",
+   "name": "Azure Database for PostgreSQL",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/postgresql/"
+  },
+  {
+   "id": "azure-database-migration-service",
+   "name": "Azure Database Migration Service",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/database-migration/"
+  },
+  {
+   "id": "azure-documentdb",
+   "name": "Azure DocumentDB",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/documentdb"
+  },
+  {
+   "id": "azure-horizondb",
+   "name": "Azure HorizonDB",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/horizondb"
+  },
+  {
+   "id": "azure-managed-instance-for-apache-cassandra",
+   "name": "Azure Managed Instance for Apache Cassandra",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/managed-instance-apache-cassandra/"
+  },
+  {
+   "id": "azure-managed-redis",
+   "name": "Azure Managed Redis",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/managed-redis"
+  },
+  {
+   "id": "azure-sql",
+   "name": "Azure SQL",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/"
+  },
+  {
+   "id": "azure-sql-database",
+   "name": "Azure SQL Database",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/database/"
+  },
+  {
+   "id": "azure-sql-managed-instance",
+   "name": "Azure SQL Managed Instance",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/managed-instance/"
+  },
+  {
+   "id": "table-storage",
+   "name": "Table Storage",
+   "category": "Databases",
+   "url": "https://azure.microsoft.com/en-us/products/storage/tables/"
+  },
+  {
+   "id": "artifact-signing",
+   "name": "Artifact Signing",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/artifact-signing"
+  },
+  {
+   "id": "azure-app-testing",
+   "name": "Azure App Testing",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/app-testing/"
+  },
+  {
+   "id": "azure-deployment-environments",
+   "name": "Azure Deployment Environments",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/deployment-environments/"
+  },
+  {
+   "id": "azure-devops",
+   "name": "Azure DevOps",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/devops/"
+  },
+  {
+   "id": "azure-devtest-labs",
+   "name": "Azure DevTest Labs",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/devtest-lab/"
+  },
+  {
+   "id": "azure-pipelines",
+   "name": "Azure Pipelines",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/devops/pipelines/"
+  },
+  {
+   "id": "microsoft-dev-box",
+   "name": "Microsoft Dev Box",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/dev-box/"
+  },
+  {
+   "id": "microsoft-playwright-testing",
+   "name": "Microsoft Playwright Testing",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/playwright-testing/"
+  },
+  {
+   "id": "visual-studio",
+   "name": "Visual Studio",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/visual-studio/"
+  },
+  {
+   "id": "visual-studio-code",
+   "name": "Visual Studio Code",
+   "category": "Developer tools",
+   "url": "https://azure.microsoft.com/en-us/products/visual-studio-code/"
+  },
+  {
+   "id": "azure-artifacts",
+   "name": "Azure Artifacts",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/artifacts/"
+  },
+  {
+   "id": "azure-boards",
+   "name": "Azure Boards",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/boards/"
+  },
+  {
+   "id": "azure-managed-grafana",
+   "name": "Azure Managed Grafana",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/managed-grafana/"
+  },
+  {
+   "id": "azure-monitor",
+   "name": "Azure Monitor",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/monitor/"
+  },
+  {
+   "id": "azure-repos",
+   "name": "Azure Repos",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/repos/"
+  },
+  {
+   "id": "azure-test-plans",
+   "name": "Azure Test Plans",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/test-plans/"
+  },
+  {
+   "id": "devops-tool-integrations",
+   "name": "DevOps tool integrations",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/"
+  },
+  {
+   "id": "github-advanced-security",
+   "name": "GitHub Advanced Security",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/github/Advanced-Security"
+  },
+  {
+   "id": "github-advanced-security-for-azure-devops",
+   "name": "GitHub Advanced Security for Azure DevOps",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/devops/github-advanced-security"
+  },
+  {
+   "id": "github-copilot",
+   "name": "GitHub Copilot",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/github/Copilot"
+  },
+  {
+   "id": "github-enterprise",
+   "name": "Github Enterprise",
+   "category": "DevOps",
+   "url": "https://azure.microsoft.com/en-us/products/github"
+  },
+  {
+   "id": "azure-arc",
+   "name": "Azure Arc",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/azure-arc/"
+  },
+  {
+   "id": "azure-expressroute",
+   "name": "Azure ExpressRoute",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/expressroute/"
+  },
+  {
+   "id": "azure-iot-edge",
+   "name": "Azure IoT Edge",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/iot-edge/"
+  },
+  {
+   "id": "azure-local",
+   "name": "Azure Local",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/local/"
+  },
+  {
+   "id": "azure-operator-nexus",
+   "name": "Azure Operator Nexus",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/operator-nexus/"
+  },
+  {
+   "id": "azure-operator-service-manager",
+   "name": "Azure Operator Service Manager",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/operator-service-manager/"
+  },
+  {
+   "id": "azure-stack-edge",
+   "name": "Azure Stack Edge",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/azure-stack/edge/"
+  },
+  {
+   "id": "azure-stack-hub",
+   "name": "Azure Stack Hub",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/azure-stack/hub/"
+  },
+  {
+   "id": "azure-storage-mover",
+   "name": "Azure Storage Mover",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/storage-mover"
+  },
+  {
+   "id": "microsoft-defender-for-cloud",
+   "name": "Microsoft Defender for Cloud",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/defender-for-cloud/"
+  },
+  {
+   "id": "microsoft-sentinel",
+   "name": "Microsoft Sentinel",
+   "category": "Hybrid + multicloud",
+   "url": "https://azure.microsoft.com/en-us/products/microsoft-sentinel/"
+  },
+  {
+   "id": "microsoft-entra-domain-services",
+   "name": "Microsoft Entra Domain Services",
+   "category": "Identity",
+   "url": "https://azure.microsoft.com/en-us/products/microsoft-entra-ds"
+  },
+  {
+   "id": "api-management",
+   "name": "API Management",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/api-management/"
+  },
+  {
+   "id": "azure-health-data-services",
+   "name": "Azure Health Data Services",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/health-data-services/"
+  },
+  {
+   "id": "azure-web-pubsub",
+   "name": "Azure Web PubSub",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/web-pubsub/"
+  },
+  {
+   "id": "event-grid",
+   "name": "Event Grid",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/event-grid/"
+  },
+  {
+   "id": "logic-apps",
+   "name": "Logic Apps",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/logic-apps/"
+  },
+  {
+   "id": "microsoft-energy-data-services",
+   "name": "Microsoft Energy Data Services",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/data-manager-for-energy"
+  },
+  {
+   "id": "service-bus",
+   "name": "Service Bus",
+   "category": "Integration",
+   "url": "https://azure.microsoft.com/en-us/products/service-bus/"
+  },
+  {
+   "id": "azure-digital-twins",
+   "name": "Azure Digital Twins",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/digital-twins/"
+  },
+  {
+   "id": "azure-iot-central",
+   "name": "Azure IoT Central",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/iot-central/"
+  },
+  {
+   "id": "azure-iot-hub",
+   "name": "Azure IoT Hub",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/iot-hub/"
+  },
+  {
+   "id": "azure-iot-operations",
+   "name": "Azure IoT Operations",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/iot-operations"
+  },
+  {
+   "id": "azure-maps",
+   "name": "Azure Maps",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/azure-maps/"
+  },
+  {
+   "id": "azure-sphere",
+   "name": "Azure Sphere",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/azure-sphere/"
+  },
+  {
+   "id": "notification-hubs",
+   "name": "Notification Hubs",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/notification-hubs/"
+  },
+  {
+   "id": "windows-for-iot",
+   "name": "Windows for IoT",
+   "category": "Internet of Things",
+   "url": "https://azure.microsoft.com/en-us/products/windows-iot/"
+  },
+  {
+   "id": "automation",
+   "name": "Automation",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/automation/"
+  },
+  {
+   "id": "azure-advisor",
+   "name": "Azure Advisor",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/advisor/"
+  },
+  {
+   "id": "azure-automanage",
+   "name": "Azure Automanage",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/azure-automanage/"
+  },
+  {
+   "id": "azure-backup",
+   "name": "Azure Backup",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/backup/"
+  },
+  {
+   "id": "azure-blueprints",
+   "name": "Azure Blueprints",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/blueprints/"
+  },
+  {
+   "id": "azure-catalyst",
+   "name": "Azure Catalyst",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/catalyst"
+  },
+  {
+   "id": "azure-copilot",
+   "name": "Azure Copilot",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/copilot"
+  },
+  {
+   "id": "azure-infrastructure-resiliency-manager",
+   "name": "Azure Infrastructure Resiliency Manager",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/infrastructure-resiliency-manager"
+  },
+  {
+   "id": "azure-lighthouse",
+   "name": "Azure Lighthouse",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/azure-lighthouse/"
+  },
+  {
+   "id": "azure-managed-applications",
+   "name": "Azure Managed Applications",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/managed-applications/"
+  },
+  {
+   "id": "azure-network-watcher",
+   "name": "Azure Network Watcher",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/network-watcher/"
+  },
+  {
+   "id": "azure-policy",
+   "name": "Azure Policy",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/azure-policy/"
+  },
+  {
+   "id": "azure-resource-manager-templates",
+   "name": "Azure Resource Manager templates",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/arm-templates/"
+  },
+  {
+   "id": "azure-resource-mover",
+   "name": "Azure Resource Mover",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/resource-mover/"
+  },
+  {
+   "id": "azure-site-recovery",
+   "name": "Azure Site Recovery",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/site-recovery/"
+  },
+  {
+   "id": "azure-traffic-manager",
+   "name": "Azure Traffic Manager",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/traffic-manager/"
+  },
+  {
+   "id": "defender-external-attack-surface-management",
+   "name": "Defender External Attack Surface Management",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/"
+  },
+  {
+   "id": "microsoft-cost-management",
+   "name": "Microsoft Cost Management",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/cost-management/"
+  },
+  {
+   "id": "update-management-center",
+   "name": "Update management center",
+   "category": "Management and governance",
+   "url": "https://azure.microsoft.com/en-us/products/azure-update-management-center/"
+  },
+  {
+   "id": "content-delivery-network",
+   "name": "Content Delivery Network",
+   "category": "Media",
+   "url": "https://azure.microsoft.com/en-us/products/cdn/"
+  },
+  {
+   "id": "azure-data-box",
+   "name": "Azure Data Box",
+   "category": "Migration",
+   "url": "https://azure.microsoft.com/en-us/products/databox/"
+  },
+  {
+   "id": "azure-communication-services",
+   "name": "Azure Communication Services",
+   "category": "Mobile",
+   "url": "https://azure.microsoft.com/en-us/products/communication-services/"
+  },
+  {
+   "id": "azure-adaptive-virtual-patching",
+   "name": "Azure Adaptive Virtual Patching",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/adaptive-virtual-patching"
+  },
+  {
+   "id": "azure-application-gateway",
+   "name": "Azure Application Gateway",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/application-gateway"
+  },
+  {
+   "id": "azure-bastion",
+   "name": "Azure Bastion",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/azure-bastion/"
+  },
+  {
+   "id": "azure-content-delivery-network",
+   "name": "Azure Content Delivery Network",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/cdn/"
+  },
+  {
+   "id": "azure-ddos-protection",
+   "name": "Azure DDoS Protection",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/ddos-protection/"
+  },
+  {
+   "id": "azure-dns",
+   "name": "Azure DNS",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/dns/"
+  },
+  {
+   "id": "azure-enclave",
+   "name": "Azure Enclave",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/enclave"
+  },
+  {
+   "id": "azure-firewall",
+   "name": "Azure Firewall",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/azure-firewall/"
+  },
+  {
+   "id": "azure-firewall-manager",
+   "name": "Azure Firewall Manager",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/firewall-manager/"
+  },
+  {
+   "id": "azure-front-door",
+   "name": "Azure Front Door",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/frontdoor/"
+  },
+  {
+   "id": "azure-load-balancer",
+   "name": "Azure Load Balancer",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/load-balancer/"
+  },
+  {
+   "id": "azure-multicloud-interconnect",
+   "name": "Azure Multicloud Interconnect",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/multicloud-interconnect"
+  },
+  {
+   "id": "azure-nat-gateway",
+   "name": "Azure NAT Gateway",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/azure-nat-gateway"
+  },
+  {
+   "id": "azure-network-function-manager",
+   "name": "Azure Network Function Manager",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/azure-network-function-manager/"
+  },
+  {
+   "id": "azure-private-link",
+   "name": "Azure Private Link",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/private-link/"
+  },
+  {
+   "id": "azure-route-server",
+   "name": "Azure Route Server",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/route-server/"
+  },
+  {
+   "id": "azure-virtual-network",
+   "name": "Azure Virtual Network",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-network/"
+  },
+  {
+   "id": "azure-virtual-network-manager",
+   "name": "Azure Virtual Network Manager",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-network-manager"
+  },
+  {
+   "id": "azure-virtual-wan",
+   "name": "Azure Virtual WAN",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/virtual-wan/"
+  },
+  {
+   "id": "azure-vpn-gateway",
+   "name": "Azure VPN Gateway",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/vpn-gateway/"
+  },
+  {
+   "id": "azure-web-application-firewall",
+   "name": "Azure Web Application Firewall",
+   "category": "Networking",
+   "url": "https://azure.microsoft.com/en-us/products/web-application-firewall/"
+  },
+  {
+   "id": "azure-app-configuration",
+   "name": "Azure App Configuration",
+   "category": "Security",
+   "url": "https://azure.microsoft.com/en-us/products/app-configuration/"
+  },
+  {
+   "id": "azure-cloud-hsm",
+   "name": "Azure Cloud HSM",
+   "category": "Security",
+   "url": "https://azure.microsoft.com/en-us/products/cloud-hsm"
+  },
+  {
+   "id": "azure-key-vault",
+   "name": "Azure Key Vault",
+   "category": "Security",
+   "url": "https://azure.microsoft.com/en-us/products/key-vault/"
+  },
+  {
+   "id": "microsoft-azure-attestation",
+   "name": "Microsoft Azure Attestation",
+   "category": "Security",
+   "url": "https://azure.microsoft.com/en-us/products/azure-attestation/"
+  },
+  {
+   "id": "microsoft-defender-external-attack-surface-management",
+   "name": "Microsoft Defender External Attack Surface Management",
+   "category": "Security",
+   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/"
+  },
+  {
+   "id": "archive-storage",
+   "name": "Archive Storage",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage"
+  },
+  {
+   "id": "azure-blob-storage",
+   "name": "Azure Blob Storage",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/blobs/"
+  },
+  {
+   "id": "azure-disk-storage",
+   "name": "Azure Disk Storage",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/disks/"
+  },
+  {
+   "id": "azure-elastic-san",
+   "name": "Azure Elastic SAN",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/elastic-san/"
+  },
+  {
+   "id": "azure-files",
+   "name": "Azure Files",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/files/"
+  },
+  {
+   "id": "azure-managed-lustre",
+   "name": "Azure Managed Lustre",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/managed-lustre/"
+  },
+  {
+   "id": "azure-netapp-files",
+   "name": "Azure NetApp Files",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/netapp/"
+  },
+  {
+   "id": "azure-storage-actions",
+   "name": "Azure Storage Actions",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage-actions"
+  },
+  {
+   "id": "azure-storage-discovery",
+   "name": "Azure Storage Discovery",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage-discovery"
+  },
+  {
+   "id": "queue-storage",
+   "name": "Queue Storage",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/queues/"
+  },
+  {
+   "id": "storage-accounts",
+   "name": "Storage Accounts",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/category/storage/"
+  },
+  {
+   "id": "storage-explorer",
+   "name": "Storage Explorer",
+   "category": "Storage",
+   "url": "https://azure.microsoft.com/en-us/products/storage/storage-explorer/"
+  },
+  {
+   "id": "azure-lab-services",
+   "name": "Azure Lab Services",
+   "category": "Virtual desktop infrastructure",
+   "url": "https://azure.microsoft.com/en-us/products/lab-services/"
+  },
+  {
+   "id": "azure-fluid-relay",
+   "name": "Azure Fluid Relay",
+   "category": "Web",
+   "url": "https://azure.microsoft.com/en-us/products/fluid-relay/"
+  },
+  {
+   "id": "azure-signalr-service",
+   "name": "Azure SignalR Service",
+   "category": "Web",
+   "url": "https://azure.microsoft.com/en-us/products/signalr-service/"
+  }
+ ]
+}

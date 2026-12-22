@@ -188,7 +188,8 @@
         "data",
         "messaging",
         "security",
-        "operations"
+        "operations",
+        "other"
       ],
       "title": "Group",
       "type": "string"

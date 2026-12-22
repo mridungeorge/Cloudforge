@@ -1,0 +1,1423 @@
+{
+ "cloud": "aws",
+ "source": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/",
+ "fetched": "2026-12-22",
+ "services": [
+  {
+   "id": "amazon-athena",
+   "name": "Amazon Athena",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-athena"
+  },
+  {
+   "id": "amazon-cloudsearch",
+   "name": "Amazon CloudSearch",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-cloudsearch"
+  },
+  {
+   "id": "amazon-data-firehose",
+   "name": "Amazon Data Firehose",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-firehose"
+  },
+  {
+   "id": "amazon-datazone",
+   "name": "Amazon DataZone",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-datazone"
+  },
+  {
+   "id": "amazon-emr",
+   "name": "Amazon EMR",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-emr"
+  },
+  {
+   "id": "amazon-finspace",
+   "name": "Amazon FinSpace",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-finspace"
+  },
+  {
+   "id": "amazon-kinesis",
+   "name": "Amazon Kinesis",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis"
+  },
+  {
+   "id": "amazon-kinesis-data-streams",
+   "name": "Amazon Kinesis Data Streams",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-streams"
+  },
+  {
+   "id": "amazon-kinesis-video-streams",
+   "name": "Amazon Kinesis Video Streams",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-video"
+  },
+  {
+   "id": "amazon-managed-service-for-apache-flink",
+   "name": "Amazon Managed Service for Apache Flink",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-analytics"
+  },
+  {
+   "id": "amazon-managed-streaming-for-apache-kafka-amazon-msk",
+   "name": "Amazon Managed Streaming for Apache Kafka (Amazon MSK)",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-managed-streaming"
+  },
+  {
+   "id": "amazon-opensearch-serverless",
+   "name": "Amazon OpenSearch Serverless",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-serverless"
+  },
+  {
+   "id": "amazon-opensearch-service",
+   "name": "Amazon OpenSearch Service",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-service"
+  },
+  {
+   "id": "amazon-redshift",
+   "name": "Amazon Redshift",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift"
+  },
+  {
+   "id": "amazon-redshift-serverless",
+   "name": "Amazon Redshift Serverless",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift-serverless"
+  },
+  {
+   "id": "aws-clean-rooms",
+   "name": "AWS Clean Rooms",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-clean-rooms"
+  },
+  {
+   "id": "aws-data-exchange",
+   "name": "AWS Data Exchange",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-exchange"
+  },
+  {
+   "id": "aws-data-pipeline",
+   "name": "AWS Data Pipeline",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-pipeline"
+  },
+  {
+   "id": "aws-entity-resolution",
+   "name": "AWS Entity Resolution",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-entity-resolution"
+  },
+  {
+   "id": "aws-glue",
+   "name": "AWS Glue",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-glue"
+  },
+  {
+   "id": "aws-lake-formation",
+   "name": "AWS Lake Formation",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-lake-formation"
+  },
+  {
+   "id": "quick",
+   "name": "Quick",
+   "category": "Analytics",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-quicksight"
+  },
+  {
+   "id": "amazon-appflow",
+   "name": "Amazon AppFlow",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-appflow"
+  },
+  {
+   "id": "amazon-eventbridge",
+   "name": "Amazon EventBridge",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-eventbridge"
+  },
+  {
+   "id": "amazon-managed-workflows-for-apache-airflow-mwaa",
+   "name": "Amazon Managed Workflows for Apache Airflow (MWAA)",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mwaa"
+  },
+  {
+   "id": "amazon-mq",
+   "name": "Amazon MQ",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mq"
+  },
+  {
+   "id": "amazon-simple-notification-service",
+   "name": "Amazon Simple Notification Service",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sns"
+  },
+  {
+   "id": "amazon-simple-queue-service",
+   "name": "Amazon Simple Queue Service",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sqs"
+  },
+  {
+   "id": "amazon-simple-workflow-service",
+   "name": "Amazon Simple Workflow Service",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-swf"
+  },
+  {
+   "id": "aws-b2b-data-interchange",
+   "name": "AWS B2B Data Interchange",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-b2b-data-interchange"
+  },
+  {
+   "id": "aws-step-functions",
+   "name": "AWS Step Functions",
+   "category": "Application integration",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-step-functions"
+  },
+  {
+   "id": "amazon-managed-blockchain",
+   "name": "Amazon Managed Blockchain",
+   "category": "Blockchain",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/blockchain.html"
+  },
+  {
+   "id": "amazon-chime",
+   "name": "Amazon Chime",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime"
+  },
+  {
+   "id": "amazon-chime-sdk",
+   "name": "Amazon Chime SDK",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime-sdk"
+  },
+  {
+   "id": "amazon-pinpoint",
+   "name": "Amazon Pinpoint",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-pinpoint"
+  },
+  {
+   "id": "amazon-ses",
+   "name": "Amazon SES",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-ses"
+  },
+  {
+   "id": "amazon-workdocs",
+   "name": "Amazon WorkDocs",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workdocs"
+  },
+  {
+   "id": "amazon-workmail",
+   "name": "Amazon WorkMail",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workmail"
+  },
+  {
+   "id": "aws-appfabric",
+   "name": "AWS AppFabric",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#aws-appfabric"
+  },
+  {
+   "id": "connect-customer",
+   "name": "Connect Customer",
+   "category": "Business applications",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-connect"
+  },
+  {
+   "id": "aws-billing-conductor",
+   "name": "AWS Billing Conductor",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-billing-conductor"
+  },
+  {
+   "id": "aws-budgets",
+   "name": "AWS Budgets",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-budgets"
+  },
+  {
+   "id": "aws-cost-and-usage-report",
+   "name": "AWS Cost and Usage Report",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-usage"
+  },
+  {
+   "id": "aws-cost-explorer",
+   "name": "AWS Cost Explorer",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-explorer"
+  },
+  {
+   "id": "reserved-instance-ri-reporting",
+   "name": "Reserved Instance (RI) reporting",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#reserved-instance"
+  },
+  {
+   "id": "savings-plans",
+   "name": "Savings Plans",
+   "category": "Cloud Financial Management",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#savings-plans"
+  },
+  {
+   "id": "amazon-ec2",
+   "name": "Amazon EC2",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-ec2"
+  },
+  {
+   "id": "amazon-ec2-auto-scaling",
+   "name": "Amazon EC2 Auto Scaling",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#auto-scaling"
+  },
+  {
+   "id": "amazon-ec2-image-builder",
+   "name": "Amazon EC2 Image Builder",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#ec2-image-builder"
+  },
+  {
+   "id": "amazon-lightsail",
+   "name": "Amazon Lightsail",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-lightsail-compute"
+  },
+  {
+   "id": "amazon-linux-2023",
+   "name": "Amazon Linux 2023",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-linux-2023"
+  },
+  {
+   "id": "aws-app-runner",
+   "name": "AWS App Runner",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-app-runner"
+  },
+  {
+   "id": "aws-batch",
+   "name": "AWS Batch",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-batch"
+  },
+  {
+   "id": "aws-elastic-beanstalk",
+   "name": "AWS Elastic Beanstalk",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-elastic-beanstalk"
+  },
+  {
+   "id": "aws-fargate",
+   "name": "AWS Fargate",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-fargate"
+  },
+  {
+   "id": "aws-lambda",
+   "name": "AWS Lambda",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-lambda"
+  },
+  {
+   "id": "aws-outposts",
+   "name": "AWS Outposts",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-outposts"
+  },
+  {
+   "id": "aws-serverless-application-repository",
+   "name": "AWS Serverless Application Repository",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-serverlessrepo"
+  },
+  {
+   "id": "aws-wavelength",
+   "name": "AWS Wavelength",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-wavelength"
+  },
+  {
+   "id": "vmware-cloud-on-aws",
+   "name": "VMware Cloud on AWS",
+   "category": "Compute",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#vmware"
+  },
+  {
+   "id": "amazon-elastic-container-registry",
+   "name": "Amazon Elastic Container Registry",
+   "category": "Containers",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-registry"
+  },
+  {
+   "id": "amazon-elastic-container-service",
+   "name": "Amazon Elastic Container Service",
+   "category": "Containers",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-service"
+  },
+  {
+   "id": "amazon-elastic-kubernetes-service",
+   "name": "Amazon Elastic Kubernetes Service",
+   "category": "Containers",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-eks"
+  },
+  {
+   "id": "aws-app2container",
+   "name": "AWS App2Container",
+   "category": "Containers",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#aws-app2container"
+  },
+  {
+   "id": "red-hat-openshift-service-on-aws",
+   "name": "Red Hat OpenShift Service on AWS",
+   "category": "Containers",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#red-hat-openshift-service-on-aws"
+  },
+  {
+   "id": "aws-managed-services",
+   "name": "AWS Managed Services",
+   "category": "Customer enablement",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html"
+  },
+  {
+   "id": "aws-re-post-private",
+   "name": "AWS re:Post Private",
+   "category": "Customer enablement",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html"
+  },
+  {
+   "id": "amazon-aurora",
+   "name": "Amazon Aurora",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-aurora"
+  },
+  {
+   "id": "amazon-documentdb-with-mongodb-compatibility",
+   "name": "Amazon DocumentDB (with MongoDB compatibility)",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-documentdb"
+  },
+  {
+   "id": "amazon-dynamodb",
+   "name": "Amazon DynamoDB",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-dynamodb"
+  },
+  {
+   "id": "amazon-elasticache",
+   "name": "Amazon ElastiCache",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-elasticache"
+  },
+  {
+   "id": "amazon-keyspaces-for-apache-cassandra",
+   "name": "Amazon Keyspaces (for Apache Cassandra)",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-keyspaces"
+  },
+  {
+   "id": "amazon-lightsail-managed-databases",
+   "name": "Amazon Lightsail managed databases",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-lightsail-database"
+  },
+  {
+   "id": "amazon-memorydb",
+   "name": "Amazon MemoryDB",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-memorydb-for-redis"
+  },
+  {
+   "id": "amazon-neptune",
+   "name": "Amazon Neptune",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-neptune"
+  },
+  {
+   "id": "amazon-rds-for-db2",
+   "name": "Amazon RDS for Db2",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-db2"
+  },
+  {
+   "id": "amazon-rds-on-vmware",
+   "name": "Amazon RDS on VMware",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-vmware"
+  },
+  {
+   "id": "amazon-relational-database-service",
+   "name": "Amazon Relational Database Service",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds"
+  },
+  {
+   "id": "amazon-timestream",
+   "name": "Amazon Timestream",
+   "category": "Databases",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-timestream"
+  },
+  {
+   "id": "amazon-codecatalyst",
+   "name": "Amazon CodeCatalyst",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-codecatalyst"
+  },
+  {
+   "id": "amazon-corretto",
+   "name": "Amazon Corretto",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-corretto"
+  },
+  {
+   "id": "amazon-q-developer",
+   "name": "Amazon Q Developer",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-q-developer"
+  },
+  {
+   "id": "aws-cloud9",
+   "name": "AWS Cloud9",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloud9"
+  },
+  {
+   "id": "aws-cloudshell",
+   "name": "AWS CloudShell",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloudshell"
+  },
+  {
+   "id": "aws-codeartifact",
+   "name": "AWS CodeArtifact",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codeartifact"
+  },
+  {
+   "id": "aws-codebuild",
+   "name": "AWS CodeBuild",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codebuild"
+  },
+  {
+   "id": "aws-codecommit",
+   "name": "AWS CodeCommit",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codecommit"
+  },
+  {
+   "id": "aws-codedeploy",
+   "name": "AWS CodeDeploy",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codedeploy"
+  },
+  {
+   "id": "aws-codepipeline",
+   "name": "AWS CodePipeline",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codepipeline"
+  },
+  {
+   "id": "aws-fault-injection-service",
+   "name": "AWS Fault Injection Service",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-fault-injection-simulator"
+  },
+  {
+   "id": "aws-infrastructure-composer",
+   "name": "AWS Infrastructure Composer",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-application-composer"
+  },
+  {
+   "id": "aws-x-ray",
+   "name": "AWS X-Ray",
+   "category": "Developer tools",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-x-ray"
+  },
+  {
+   "id": "amazon-workspaces",
+   "name": "Amazon WorkSpaces",
+   "category": "End user computing",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+  },
+  {
+   "id": "amazon-workspaces-applications",
+   "name": "Amazon WorkSpaces Applications",
+   "category": "End user computing",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+  },
+  {
+   "id": "amazon-workspaces-core",
+   "name": "Amazon WorkSpaces Core",
+   "category": "End user computing",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+  },
+  {
+   "id": "amazon-workspaces-thin-client",
+   "name": "Amazon WorkSpaces Thin Client",
+   "category": "End user computing",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+  },
+  {
+   "id": "amazon-workspaces-web",
+   "name": "Amazon Workspaces Web",
+   "category": "End user computing",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+  },
+  {
+   "id": "amazon-location-service",
+   "name": "Amazon Location Service",
+   "category": "Frontend web and mobile services",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#amazon-location-service"
+  },
+  {
+   "id": "aws-amplify",
+   "name": "AWS Amplify",
+   "category": "Frontend web and mobile services",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-amplify"
+  },
+  {
+   "id": "aws-appsync",
+   "name": "AWS AppSync",
+   "category": "Frontend web and mobile services",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-appsync"
+  },
+  {
+   "id": "aws-device-farm",
+   "name": "AWS Device Farm",
+   "category": "Frontend web and mobile services",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-device-farm"
+  },
+  {
+   "id": "amazon-gamelift-servers",
+   "name": "Amazon GameLift Servers",
+   "category": "Game tech",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/game-tech.html"
+  },
+  {
+   "id": "aws-iot-analytics",
+   "name": "AWS IoT Analytics",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-analytics"
+  },
+  {
+   "id": "aws-iot-button",
+   "name": "AWS IoT Button",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-button"
+  },
+  {
+   "id": "aws-iot-core",
+   "name": "AWS IoT Core",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-core"
+  },
+  {
+   "id": "aws-iot-device-defender",
+   "name": "AWS IoT Device Defender",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-defender"
+  },
+  {
+   "id": "aws-iot-device-management",
+   "name": "AWS IoT Device Management",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-management"
+  },
+  {
+   "id": "aws-iot-events",
+   "name": "AWS IoT Events",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-events"
+  },
+  {
+   "id": "aws-iot-expresslink",
+   "name": "AWS IoT ExpressLink",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-expresslink"
+  },
+  {
+   "id": "aws-iot-fleetwise",
+   "name": "AWS IoT FleetWise",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-fleetwise"
+  },
+  {
+   "id": "aws-iot-greengrass",
+   "name": "AWS IoT Greengrass",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-greengrass"
+  },
+  {
+   "id": "aws-iot-sitewise",
+   "name": "AWS IoT SiteWise",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-sitewise"
+  },
+  {
+   "id": "aws-iot-twinmaker",
+   "name": "AWS IoT TwinMaker",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-twinmaker"
+  },
+  {
+   "id": "aws-partner-device-catalog",
+   "name": "AWS Partner Device Catalog",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-devices"
+  },
+  {
+   "id": "freertos",
+   "name": "FreeRTOS",
+   "category": "IoT",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#amazon-free-rtos"
+  },
+  {
+   "id": "amazon-cloudwatch",
+   "name": "Amazon CloudWatch",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-cloudwatch"
+  },
+  {
+   "id": "amazon-managed-grafana",
+   "name": "Amazon Managed Grafana",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-grafana"
+  },
+  {
+   "id": "amazon-managed-service-for-prometheus",
+   "name": "Amazon Managed Service for Prometheus",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-prometheus"
+  },
+  {
+   "id": "amazon-q-developer-in-chat-applications-formerly-aws-chatbot",
+   "name": "Amazon Q Developer in chat applications (formerly AWS Chatbot)",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-chatbot"
+  },
+  {
+   "id": "aws-auto-scaling",
+   "name": "AWS Auto Scaling",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-auto-scaling"
+  },
+  {
+   "id": "aws-cloudformation",
+   "name": "AWS CloudFormation",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudformation"
+  },
+  {
+   "id": "aws-cloudtrail",
+   "name": "AWS CloudTrail",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudtrail"
+  },
+  {
+   "id": "aws-compute-optimizer",
+   "name": "AWS Compute Optimizer",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-compute-optimizer"
+  },
+  {
+   "id": "aws-config",
+   "name": "AWS Config",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-config"
+  },
+  {
+   "id": "aws-console-mobile-application",
+   "name": "AWS Console Mobile Application",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-console-mobile"
+  },
+  {
+   "id": "aws-control-tower",
+   "name": "AWS Control Tower",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-control-tower"
+  },
+  {
+   "id": "aws-health",
+   "name": "AWS Health",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-personal-health-dashboard"
+  },
+  {
+   "id": "aws-launch-wizard",
+   "name": "AWS Launch Wizard",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-launch-wizard"
+  },
+  {
+   "id": "aws-license-manager",
+   "name": "AWS License Manager",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-license"
+  },
+  {
+   "id": "aws-organizations",
+   "name": "AWS Organizations",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-organizations"
+  },
+  {
+   "id": "aws-proton",
+   "name": "AWS Proton",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-proton"
+  },
+  {
+   "id": "aws-service-catalog",
+   "name": "AWS Service Catalog",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-service-catalog"
+  },
+  {
+   "id": "aws-systems-manager",
+   "name": "AWS Systems Manager",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-systems-manager"
+  },
+  {
+   "id": "aws-trusted-advisor",
+   "name": "AWS Trusted Advisor",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-trusted-advisor"
+  },
+  {
+   "id": "aws-user-notifications",
+   "name": "AWS User Notifications",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-user-notifications"
+  },
+  {
+   "id": "aws-well-architected-tool",
+   "name": "AWS Well-Architected Tool",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-well-architected"
+  },
+  {
+   "id": "opsworks",
+   "name": "OpsWorks",
+   "category": "Management and governance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-opsworks"
+  },
+  {
+   "id": "amazon-elastic-transcoder",
+   "name": "Amazon Elastic Transcoder",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-elastic-transcoder"
+  },
+  {
+   "id": "amazon-interactive-video-service",
+   "name": "Amazon Interactive Video Service",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-interactive-video-service"
+  },
+  {
+   "id": "amazon-nimble-studio",
+   "name": "Amazon Nimble Studio",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-nimble-studio"
+  },
+  {
+   "id": "aws-elemental-appliances-and-software",
+   "name": "AWS Elemental Appliances and Software",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-elemental-appliances-software"
+  },
+  {
+   "id": "aws-elemental-mediaconnect",
+   "name": "AWS Elemental MediaConnect",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-connect"
+  },
+  {
+   "id": "aws-elemental-mediaconvert",
+   "name": "AWS Elemental MediaConvert",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-convert"
+  },
+  {
+   "id": "aws-elemental-medialive",
+   "name": "AWS Elemental MediaLive",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-live"
+  },
+  {
+   "id": "aws-elemental-mediapackage",
+   "name": "AWS Elemental MediaPackage",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-package"
+  },
+  {
+   "id": "aws-elemental-mediastore",
+   "name": "AWS Elemental MediaStore",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-store"
+  },
+  {
+   "id": "aws-elemental-mediatailor",
+   "name": "AWS Elemental MediaTailor",
+   "category": "Media",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-tailor"
+  },
+  {
+   "id": "aws-application-discovery-service",
+   "name": "AWS Application Discovery Service",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-application-discovery-service"
+  },
+  {
+   "id": "aws-database-migration-service",
+   "name": "AWS Database Migration Service",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-database-migration-service"
+  },
+  {
+   "id": "aws-datasync",
+   "name": "AWS DataSync",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-datasync"
+  },
+  {
+   "id": "aws-mainframe-modernization-service",
+   "name": "AWS Mainframe Modernization Service",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mainframe-modernization"
+  },
+  {
+   "id": "aws-migration-hub",
+   "name": "AWS Migration Hub",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-migration-hub"
+  },
+  {
+   "id": "aws-snow-family",
+   "name": "AWS Snow Family",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-snow-family"
+  },
+  {
+   "id": "aws-transfer-family",
+   "name": "AWS Transfer Family",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-transfer"
+  },
+  {
+   "id": "aws-transform-mgn",
+   "name": "AWS Transform MGN",
+   "category": "Migration and transfer",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mgn"
+  },
+  {
+   "id": "amazon-augmented-ai",
+   "name": "Amazon Augmented AI",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-augmented-ai"
+  },
+  {
+   "id": "amazon-bedrock",
+   "name": "Amazon Bedrock",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-bedrock"
+  },
+  {
+   "id": "amazon-codeguru",
+   "name": "Amazon CodeGuru",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-codeguru"
+  },
+  {
+   "id": "amazon-comprehend",
+   "name": "Amazon Comprehend",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend"
+  },
+  {
+   "id": "amazon-comprehend-medical",
+   "name": "Amazon Comprehend Medical",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend-medical"
+  },
+  {
+   "id": "amazon-devops-guru",
+   "name": "Amazon DevOps Guru",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-devops-guru"
+  },
+  {
+   "id": "amazon-forecast",
+   "name": "Amazon Forecast",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-forecast"
+  },
+  {
+   "id": "amazon-fraud-detector",
+   "name": "Amazon Fraud Detector",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#fraud-detector"
+  },
+  {
+   "id": "amazon-kendra",
+   "name": "Amazon Kendra",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-kendra"
+  },
+  {
+   "id": "amazon-lex",
+   "name": "Amazon Lex",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lex"
+  },
+  {
+   "id": "amazon-lookout-for-equipment",
+   "name": "Amazon Lookout for Equipment",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-equipment"
+  },
+  {
+   "id": "amazon-lookout-for-metrics",
+   "name": "Amazon Lookout for Metrics",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-metrics"
+  },
+  {
+   "id": "amazon-lookout-for-vision",
+   "name": "Amazon Lookout for Vision",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-vision"
+  },
+  {
+   "id": "amazon-monitron",
+   "name": "Amazon Monitron",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-monitron"
+  },
+  {
+   "id": "amazon-partyrock",
+   "name": "Amazon PartyRock",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-partyrock"
+  },
+  {
+   "id": "amazon-personalize",
+   "name": "Amazon Personalize",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-personalize"
+  },
+  {
+   "id": "amazon-polly",
+   "name": "Amazon Polly",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-polly"
+  },
+  {
+   "id": "amazon-q",
+   "name": "Amazon Q",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-q"
+  },
+  {
+   "id": "amazon-rekognition",
+   "name": "Amazon Rekognition",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-rekognition"
+  },
+  {
+   "id": "amazon-sagemaker-ai",
+   "name": "Amazon SageMaker AI",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-sagemaker"
+  },
+  {
+   "id": "amazon-textract",
+   "name": "Amazon Textract",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-textract"
+  },
+  {
+   "id": "amazon-transcribe",
+   "name": "Amazon Transcribe",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-transcribe"
+  },
+  {
+   "id": "amazon-translate",
+   "name": "Amazon Translate",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-translate"
+  },
+  {
+   "id": "aws-deepcomposer",
+   "name": "AWS DeepComposer",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepcomposer"
+  },
+  {
+   "id": "aws-deepracer",
+   "name": "AWS DeepRacer",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepracer"
+  },
+  {
+   "id": "aws-healthlake",
+   "name": "AWS HealthLake",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#healthlake"
+  },
+  {
+   "id": "aws-healthscribe",
+   "name": "AWS HealthScribe",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-healthscribe"
+  },
+  {
+   "id": "aws-panorama",
+   "name": "AWS Panorama",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-panorama"
+  },
+  {
+   "id": "kiro",
+   "name": "Kiro",
+   "category": "ML and AI",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#kiro"
+  },
+  {
+   "id": "amazon-api-gateway",
+   "name": "Amazon API Gateway",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-api-gateway"
+  },
+  {
+   "id": "amazon-cloudfront",
+   "name": "Amazon CloudFront",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-cloudfront"
+  },
+  {
+   "id": "amazon-route-53",
+   "name": "Amazon Route 53",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-route-53"
+  },
+  {
+   "id": "amazon-vpc",
+   "name": "Amazon VPC",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc"
+  },
+  {
+   "id": "amazon-vpc-lattice",
+   "name": "Amazon VPC Lattice",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc-lattice"
+  },
+  {
+   "id": "aws-app-mesh",
+   "name": "AWS App Mesh",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-app-mesh"
+  },
+  {
+   "id": "aws-cloud-map",
+   "name": "AWS Cloud Map",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-cloud-map"
+  },
+  {
+   "id": "aws-global-accelerator",
+   "name": "AWS Global Accelerator",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-global-accelerator"
+  },
+  {
+   "id": "aws-private-5g",
+   "name": "AWS Private 5G",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-private5g"
+  },
+  {
+   "id": "aws-privatelink",
+   "name": "AWS PrivateLink",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-privatelink"
+  },
+  {
+   "id": "aws-transit-gateway",
+   "name": "AWS Transit Gateway",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-transit-gateway"
+  },
+  {
+   "id": "aws-verified-access",
+   "name": "AWS Verified Access",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-verified-access"
+  },
+  {
+   "id": "direct-connect",
+   "name": "Direct Connect",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-direct-connect"
+  },
+  {
+   "id": "elastic-load-balancing",
+   "name": "Elastic Load Balancing",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#elastic-load-balancing"
+  },
+  {
+   "id": "integrated-private-wireless-on-aws",
+   "name": "Integrated Private Wireless on AWS",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#integrated-private-wireless-on-aws"
+  },
+  {
+   "id": "site-to-site-vpn",
+   "name": "Site-to-Site VPN",
+   "category": "Networking and content delivery",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-vpn"
+  },
+  {
+   "id": "amazon-braket",
+   "name": "Amazon Braket",
+   "category": "Quantum technologies",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/quantum-technologies.html"
+  },
+  {
+   "id": "aws-ground-station",
+   "name": "AWS Ground Station",
+   "category": "Satellite",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/satellite.html"
+  },
+  {
+   "id": "amazon-cognito",
+   "name": "Amazon Cognito",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-cognito"
+  },
+  {
+   "id": "amazon-detective",
+   "name": "Amazon Detective",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-detective"
+  },
+  {
+   "id": "amazon-guardduty",
+   "name": "Amazon GuardDuty",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-guardduty"
+  },
+  {
+   "id": "amazon-inspector",
+   "name": "Amazon Inspector",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-inspector"
+  },
+  {
+   "id": "amazon-macie",
+   "name": "Amazon Macie",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-macie"
+  },
+  {
+   "id": "amazon-security-lake",
+   "name": "Amazon Security Lake",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-security-lake"
+  },
+  {
+   "id": "amazon-verified-permissions",
+   "name": "Amazon Verified Permissions",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-verified-permissions"
+  },
+  {
+   "id": "aws-artifact",
+   "name": "AWS Artifact",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-artifact"
+  },
+  {
+   "id": "aws-audit-manager",
+   "name": "AWS Audit Manager",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-audit-manager"
+  },
+  {
+   "id": "aws-certificate-manager",
+   "name": "AWS Certificate Manager",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-certificate-manager"
+  },
+  {
+   "id": "aws-cloudhsm",
+   "name": "AWS CloudHSM",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-cloudhsm"
+  },
+  {
+   "id": "aws-directory-service",
+   "name": "AWS Directory Service",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-directory-service"
+  },
+  {
+   "id": "aws-firewall-manager",
+   "name": "AWS Firewall Manager",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-firewall-manager"
+  },
+  {
+   "id": "aws-iam-identity-center",
+   "name": "AWS IAM Identity Center",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-single-sign-on"
+  },
+  {
+   "id": "aws-identity-and-access-management",
+   "name": "AWS Identity and Access Management",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-identity-and-access-management"
+  },
+  {
+   "id": "aws-key-management-service",
+   "name": "AWS Key Management Service",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-key-management-service"
+  },
+  {
+   "id": "aws-network-firewall",
+   "name": "AWS Network Firewall",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-network-firewall"
+  },
+  {
+   "id": "aws-resource-access-manager",
+   "name": "AWS Resource Access Manager",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-resource-access-manager"
+  },
+  {
+   "id": "aws-secrets-manager",
+   "name": "AWS Secrets Manager",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-secrets-manager"
+  },
+  {
+   "id": "aws-security-hub-cspm",
+   "name": "AWS Security Hub CSPM",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-security-hub"
+  },
+  {
+   "id": "aws-shield",
+   "name": "AWS Shield",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-shield"
+  },
+  {
+   "id": "aws-waf",
+   "name": "AWS WAF",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf"
+  },
+  {
+   "id": "aws-waf-captcha",
+   "name": "AWS WAF Captcha",
+   "category": "Security, identity, and compliance",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf-captcha"
+  },
+  {
+   "id": "amazon-elastic-block-store",
+   "name": "Amazon Elastic Block Store",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-block-store"
+  },
+  {
+   "id": "amazon-elastic-file-system",
+   "name": "Amazon Elastic File System",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-file-system"
+  },
+  {
+   "id": "amazon-file-cache",
+   "name": "Amazon File Cache",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-file-cache"
+  },
+  {
+   "id": "amazon-fsx-for-lustre",
+   "name": "Amazon FSx for Lustre",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-lustre"
+  },
+  {
+   "id": "amazon-fsx-for-netapp-ontap",
+   "name": "Amazon FSx for NetApp ONTAP",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-netapp-ontap"
+  },
+  {
+   "id": "amazon-fsx-for-openzfs",
+   "name": "Amazon FSx for OpenZFS",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-openzfs"
+  },
+  {
+   "id": "amazon-fsx-for-windows-file-server",
+   "name": "Amazon FSx for Windows File Server",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-windows"
+  },
+  {
+   "id": "amazon-simple-storage-service",
+   "name": "Amazon Simple Storage Service",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-s3"
+  },
+  {
+   "id": "aws-backup",
+   "name": "AWS Backup",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-backup"
+  },
+  {
+   "id": "aws-elastic-disaster-recovery",
+   "name": "AWS Elastic Disaster Recovery",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-elastic-disaster-recovery"
+  },
+  {
+   "id": "aws-storage-gateway",
+   "name": "AWS Storage Gateway",
+   "category": "Storage",
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-storage-gateway"
+  }
+ ]
+}

@@ -32,8 +32,13 @@ NEUTRAL_KINDS = frozenset(
         "workload_identity",
         "observability",
         "backup_policy",
+        "provider_service",
     ]
 )
+
+PROVIDER_SERVICE = "provider_service"
+"""Any other service from a provider's own list. It is drawn, connected and documented, but the
+engines have no price, SLA figure or Terraform for it, and every one of them says so."""
 
 Scalar = bool | int | float | str
 
@@ -70,7 +75,9 @@ class Clouds(_Entry):
 class KindEntry(_Entry):
     kind: str
     title: str
-    group: Literal["network", "edge", "compute", "data", "messaging", "security", "operations"]
+    group: Literal[
+        "network", "edge", "compute", "data", "messaging", "security", "operations", "other"
+    ]
     props: dict[str, FieldSpec] = Field(default_factory=dict)
     usage: dict[str, FieldSpec] = Field(default_factory=dict)
     ordered: list[list[str]] = Field(default_factory=list)

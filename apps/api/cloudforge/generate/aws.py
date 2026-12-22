@@ -559,6 +559,7 @@ MODULE_PROVIDERS = {"data": ["aws", "random"], "compute": ["aws", "archive"]}
 def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     """Return every file of the project, keyed by path. Deterministic for a given input."""
     d = Design(ir, catalog)
+    ir = d.ir  # without the provider services, which NOT_INCLUDED.md lists
     zones = ir.placement.zones
     maps = {name: Map() for names in MAP_NAMES.values() for name in names}
     steps: list[Callable[[], None]] = [

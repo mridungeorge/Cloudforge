@@ -24,12 +24,13 @@ _TYPES = {
     "messaging": "messagebus",
     "security": "security",
     "operations": "cloud",
+    "other": "cloud",
 }
 _FRONTEND = frozenset({"static_site"})
 _COLUMNS: tuple[tuple[str, frozenset[str]], ...] = (
     ("Edge", frozenset({"edge", "network"})),
     ("Compute", frozenset({"compute"})),
-    ("Messaging and security", frozenset({"messaging", "security", "operations"})),
+    ("Messaging and security", frozenset({"messaging", "security", "operations", "other"})),
     ("Data", frozenset({"data"})),
 )
 _STEP = 28  # vertical gap between sequence messages
@@ -63,7 +64,7 @@ def _type(node: Node, catalog: Catalog) -> str:
 
 
 def _service(node: Node, catalog: Catalog, cloud: str) -> str:
-    return str(getattr(catalog.kinds[node.kind].clouds, cloud).service)
+    return catalog.service_name(node.kind, node.props, cloud)
 
 
 def _meta(ir: ArchitectureIR, title: str, file: str) -> dict[str, Any]:

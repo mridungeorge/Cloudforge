@@ -9,8 +9,10 @@ from typing import Annotated, Any, Literal
 import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, create_model, model_validator
 
+from cloudforge.catalog import services
 from cloudforge.catalog.models import (
     NEUTRAL_KINDS,
+    PROVIDER_SERVICE,
     FieldSpec,
     KindEntry,
     Region,
@@ -30,6 +32,18 @@ class Catalog:
     regions: Mapping[str, Region]
     props_models: Mapping[str, type[BaseModel]]
     usage_models: Mapping[str, type[BaseModel]]
+    services: Mapping[str, services.ServiceList]
+    """Every service each cloud offers, from the provider's own list."""
+
+    def service_name(self, kind: str, props: Mapping[str, Any], cloud: str) -> str:
+        """The provider's name for one component, on one cloud."""
+        if kind != PROVIDER_SERVICE:
+            return str(getattr(self.kinds[kind].clouds, cloud).service)
+        chosen = props.get(cloud)
+        for service in self.services[cloud].services:
+            if service.id == chosen:
+                return service.name
+        return "No service chosen for this cloud"
 
     def resolve_props(self, kind: str, given: Mapping[str, Any]) -> dict[str, Any]:
         """Apply defaults and check bounds. Raises pydantic.ValidationError."""
@@ -99,7 +113,7 @@ def _load_kind(path: Path) -> tuple[KindEntry, type[BaseModel], type[BaseModel]]
             raise ValueError(f"file name does not match kind '{entry.kind}'")
         unknown = {entry.kind, *entry.allowed_parents, *entry.connects_to} - NEUTRAL_KINDS
         if unknown:
-            raise ValueError(f"not one of the 26 neutral kinds: {sorted(unknown)}")
+            raise ValueError(f"not one of the neutral kinds: {sorted(unknown)}")
         for pair in entry.ordered:
             if len(pair) != 2 or not set(pair) <= entry.props.keys():
                 raise ValueError(f"ordered must name two props: {pair}")
@@ -119,6 +133,7 @@ def load_catalog(root: Path) -> Catalog:
     try:
         version = (root / "VERSION").read_text(encoding="utf-8").strip()
         regions = RegionsFile.model_validate(_read_yaml(root / "regions.yaml")).regions
+        lists = services.load_lists(root)
     except (OSError, ValueError) as error:
         raise CatalogError(f"{root}: {error}") from error
 
@@ -134,4 +149,5 @@ def load_catalog(root: Path) -> Catalog:
         regions=regions,
         props_models={entry.kind: props for entry, props, _ in loaded},
         usage_models={entry.kind: usage for entry, _, usage in loaded},
+        services=lists,
     )

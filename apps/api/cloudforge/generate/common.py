@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
+from cloudforge.catalog.models import PROVIDER_SERVICE
 from cloudforge.catalog.sizes import SizeError, instance_size
 from cloudforge.generate.hcl import Expr, attributes, to_hcl
 from cloudforge.ir.models import ArchitectureIR, Edge, Node
@@ -35,11 +36,54 @@ class Map:
         self.comments[key] = comment or f"ir node: {key}"
 
 
+def buildable(ir: ArchitectureIR) -> ArchitectureIR:
+    """The design without provider services: nothing here can generate those, so they and their
+    connections are left out of the code and listed in NOT_INCLUDED.md instead."""
+    skipped = {n.id for n in ir.nodes if n.kind == PROVIDER_SERVICE}
+    if not skipped:
+        return ir
+    return ir.model_copy(
+        update={
+            "nodes": [n for n in ir.nodes if n.id not in skipped],
+            "edges": [e for e in ir.edges if e.from_ not in skipped and e.to not in skipped],
+        }
+    )
+
+
+def not_included(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]:
+    """The file that names every service the reader must create themselves."""
+    skipped = [n for n in ir.nodes if n.kind == PROVIDER_SERVICE]
+    if not skipped:
+        return {}
+    nodes = {n.id: n.name for n in ir.nodes}
+    urls = {s.id: s.url for s in catalog.services[cloud].services}
+    lines = [
+        "# Not included in this export",
+        "",
+        "CloudForge drew these services but has no Terraform, price or SLA figure for them.",
+        "Create them yourself, and add their cost and their connections.",
+        "",
+    ]
+    for node in skipped:
+        chosen = str(node.props.get(cloud) or "")
+        lines.append(f"- {node.name}: {catalog.service_name(node.kind, node.props, cloud)}")
+        if chosen:
+            lines.append(f"  - Provider page: {urls[chosen]}")
+        for e in ir.edges:
+            if node.id in (e.from_, e.to):
+                ends = f"{nodes.get(e.from_, e.from_)} to {nodes.get(e.to, e.to)}"
+                lines.append(f"  - Connection: {ends}, {e.protocol} {e.port}, {e.exposure}")
+    return {"NOT_INCLUDED.md": "\n".join(lines) + "\n"}
+
+
 class Design:
     def __init__(self, ir: ArchitectureIR, catalog: Catalog) -> None:
         issues = validate_graph(ir, catalog)
         if issues:
             raise GenerationError("; ".join(i.message for i in issues))
+        ir = buildable(ir)
+        if not ir.nodes:
+            raise GenerationError("the design has no component that CloudForge can export yet")
         self.ir = ir
         self.catalog = catalog
         self.nodes = {n.id: n for n in ir.nodes}

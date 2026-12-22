@@ -28,6 +28,7 @@ from cloudforge import (
 from cloudforge.agent import api as chat_api
 from cloudforge.ai import api as ai_api
 from cloudforge.catalog.models import KindEntry, Region
+from cloudforge.catalog.services import load_supported
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.schema import ir_json_schema
@@ -109,6 +110,15 @@ class CatalogResponse(BaseModel):
     regions: dict[str, Region]
 
 
+class ListedService(BaseModel):
+    id: str
+    name: str
+    category: str
+    url: str
+    kind: str | None
+    """The neutral kind that already deploys this service with prices and Terraform, if any."""
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -138,3 +148,16 @@ def catalog_index(catalog: CatalogDep) -> CatalogResponse:
         kinds=list(catalog.kinds.values()),
         regions=dict(catalog.regions),
     )
+
+
+@app.get("/v1/catalog/services", dependencies=[Depends(auth.current_user)])
+def catalog_services(catalog: CatalogDep) -> dict[str, list[ListedService]]:
+    """Every service each cloud offers, from the provider's own list."""
+    supported = load_supported(catalog.root)
+    return {
+        cloud: [
+            ListedService(**s.model_dump(), kind=supported[cloud].get(s.id))
+            for s in listed.services
+        ]
+        for cloud, listed in catalog.services.items()
+    }
