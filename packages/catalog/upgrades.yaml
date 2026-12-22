@@ -142,3 +142,6 @@
       service. It has no price, SLA figure or Terraform yet, so the estimate is marked
       incomplete and the bundle's NOT_INCLUDED.md names what to create by hand.
   action: None; bundles without such a service are unchanged apart from this version.
+- version: 0.33.1
+  notes: ['Prices refreshed on 2026-12-22; 0 changed.']
+  action: Estimates may differ. Generated infrastructure is unchanged.

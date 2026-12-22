@@ -1,0 +1,10 @@
+{
+  "base": "USD",
+  "rate_date": "2026-12-22",
+  "source": "European Central Bank euro reference rates (USD cross rate)",
+  "source_url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "fetched_at": "2026-12-22T22:49:56.036988Z",
+  "rates": {
+    "AUD": "1.53956969"
+  }
+}
