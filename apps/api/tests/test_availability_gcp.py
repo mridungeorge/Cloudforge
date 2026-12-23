@@ -109,3 +109,54 @@ def test_cloud_nat_is_not_reported_as_a_single_point(catalog: Catalog) -> None:
     # Cloud NAT is a regional managed service, not a gateway in one zone.
     result = assess(design("three_tier"), catalog, cloud="gcp")
     assert not any(p["node_id"] == "nat" for p in result.single_points_of_failure)
+
+
+def site(cdn_drawn: bool) -> ArchitectureIR:
+    nodes = [{"id": "site", "kind": "static_site", "name": "Site"}]
+    edges = [
+        {"from": "internet", "to": "site", "protocol": "https", "port": 443, "exposure": "public"}
+    ]
+    if cdn_drawn:
+        nodes.append({"id": "cdn", "kind": "cdn", "name": "CDN"})
+        edges = [
+            {
+                "from": "internet",
+                "to": "cdn",
+                "protocol": "https",
+                "port": 443,
+                "exposure": "public",
+            },
+            {"from": "cdn", "to": "site", "protocol": "https", "port": 443},
+        ]
+    return ArchitectureIR.model_validate(
+        {
+            "schema_version": "1.0",
+            "project": {"name": "site", "environment": "prod", "owner": "team"},
+            "requirements": {"workload_type": "web", "availability_target_pct": 99.85},
+            "placement": {"primary_region": "au_east", "zones": 2},
+            "nodes": nodes,
+            "edges": edges,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("cloud", "composite"),
+    [
+        # 99.9 CloudFront, which the generator adds in front of the bucket, x 99.9 S3
+        ("aws", D("99.800")),
+        # 99.99 load balancer x 99.95 Cloud CDN (the site module's own) x 99.9 the bucket
+        ("gcp", D("99.840")),
+    ],
+)
+def test_a_static_site_counts_what_is_deployed_in_front_of_it(
+    catalog: Catalog, cloud: str, composite: Decimal
+) -> None:
+    result = assess(site(cdn_drawn=False), catalog, cloud=cloud)
+    assert result.composite_pct == composite
+    assert result.meets_target is False  # 99.85 was reported as met before
+
+
+def test_a_drawn_cdn_is_not_counted_twice(catalog: Catalog) -> None:
+    (path,) = assess(site(cdn_drawn=True), catalog, cloud="aws").paths
+    assert [c.kind for c in path.components] == ["cdn", "static_site"]

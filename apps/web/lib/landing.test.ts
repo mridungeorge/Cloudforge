@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import figures from "./landing-figures.json";
-import { CLOUD_ROWS, downtime, LINES, meterPct, money, STATIONS } from "./landing";
+import { CLOUD_ROWS, commitmentNote, downtime, LINES, meterPct, money, STATIONS } from "./landing";
 
 describe("landing figures", () => {
   it("formats money from the engine's decimal strings", () => {
@@ -40,5 +40,14 @@ describe("landing figures", () => {
     expect(parts.length + 4).toBe(figures.parts);
     for (const s of STATIONS) expect(LINES[s.line]).toBeDefined();
     expect(new Set(STATIONS.map((s) => s.id)).size).toBe(STATIONS.length);
+  });
+});
+
+describe("commitmentNote", () => {
+  it("does not call an on-demand total a commitment price", () => {
+    expect(commitmentNote("563.37", "0")).toBe("No commitment prices are loaded for these services yet.");
+  });
+  it("says how much of the bill a partial commitment covers", () => {
+    expect(commitmentNote("521.12", "63")).toContain("which covers 63% of the bill");
   });
 });

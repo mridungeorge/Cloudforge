@@ -2495,7 +2495,7 @@ In AUD: on demand USD 1,205.78, 1-year commitment USD 831.48, 3-year commitment 
 | NAT gateway hours (one gateway serves the network) | NAT Gateway | USD 32.85 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27NAT+Gateway%27+and+armRegionName+eq+%27Global%27 |
 | Data processed | NAT Gateway | USD 4.50 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27NAT+Gateway%27+and+armRegionName+eq+%27Global%27 |
 | Public IPv4 address | Virtual Network | USD 3.65 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Network%27+and+armRegionName+eq+%27australiaeast%27 |
-| Instance hours (no commitment price for one term; on demand used) | Virtual Machines | USD 38.54 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27australiaeast%27 |
+| Instance hours (no commitment price; on demand used) | Virtual Machines | USD 38.54 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27australiaeast%27 |
 | Premium SSD OS disk | Storage | USD 5.28 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Storage%27+and+armRegionName+eq+%27australiaeast%27 |
 | AKS Standard tier cluster fee and node OS disks are not in the price book. | - | no price | price unavailable |
 | Node instance hours | Virtual Machines | USD 262.80 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27australiaeast%27 |

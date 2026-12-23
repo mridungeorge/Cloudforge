@@ -123,8 +123,9 @@ def single_vm(f: Facts) -> Iterator[Hit]:
 
 @rule("AV08")
 def single_nat(f: Facts) -> Iterator[Hit]:
-    # On Azure the generator makes one NAT gateway, so per_zone changes nothing there.
-    if f.availability.cloud == "azure":
+    # On Azure the generator makes one NAT gateway, and Google Cloud's Cloud NAT is a regional
+    # service (Decision 208), so per_zone changes nothing on either.
+    if f.availability.cloud in ("azure", "gcp"):
         return
     if f.ir.placement.zones > 1 and f.ir.project.environment == "prod":
         for node, p in f.of("nat_egress"):

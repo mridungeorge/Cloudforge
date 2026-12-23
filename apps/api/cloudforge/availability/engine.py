@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Mapping
 from datetime import date
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -102,7 +102,8 @@ def parallel(values: Iterable[Decimal]) -> Decimal:
 
 
 def downtime_minutes(pct: Decimal) -> Decimal:
-    return ((Decimal(100) - pct) / 100 * MINUTES_PER_MONTH).quantize(Decimal("0.1"))
+    # Rounded up: the downtime allowed is never shown lower than it is.
+    return ((Decimal(100) - pct) / 100 * MINUTES_PER_MONTH).quantize(Decimal("0.1"), ROUND_UP)
 
 
 # On Azure a firewall is a policy on Front Door or Application Gateway, not a hop of its own.
@@ -298,13 +299,53 @@ def _component(
     )
 
 
+# Services the generator always puts in front of a static site, though none is drawn: on AWS a
+# private bucket is served through CloudFront (added when no CDN is drawn before it), and on
+# Google Cloud the site module serves the bucket through a global load balancer with Cloud CDN.
+IMPLIED: dict[str, list[tuple[str, str, bool]]] = {
+    # cloud: [(sla key, kind, skipped when a CDN is drawn earlier on the path)]
+    "aws": [("cloudfront", "cdn", True)],
+    "gcp": [("load_balancing", "load_balancer_http", False), ("cloud_cdn", "cdn", True)],
+}
+
+
+def _implied(node: Node, earlier: list[Node], sla: Mapping[str, Any]) -> list[Component]:
+    """The hops a static site gets from the generator, each with its published figure."""
+    if node.kind != "static_site":
+        return []
+    drawn_cdn = any(n.kind == "cdn" for n in earlier)
+    found = []
+    for key, kind, needs_no_cdn in IMPLIED.get(sla["cloud"], []):
+        if needs_no_cdn and drawn_cdn:
+            continue
+        entry = sla["services"][key]
+        found.append(
+            Component(
+                node_id=node.id,
+                kind=kind,
+                availability_pct=Decimal(entry["pct"]),
+                sla_key=key,
+                configuration=f"{entry['applies']}, deployed in front of the static site",
+                source_url=entry["url"],
+                basis=entry["basis"],
+            )
+        )
+    return found
+
+
 def _paths(ir: ArchitectureIR, catalog: Catalog, sla: Mapping[str, Any]) -> list[PathResult]:
     nodes = {n.id: n for n in ir.nodes}
     target = ir.requirements.availability_target_pct
     results = []
     for path in request_paths(ir):
         skip = PART_OF_ANOTHER.get(sla["cloud"], set())
-        parts = [_component(nodes[i], ir, catalog, sla) for i in path if nodes[i].kind not in skip]
+        parts = []
+        for index, node_id in enumerate(path):
+            if nodes[node_id].kind in skip:
+                continue
+            earlier = [nodes[i] for i in path[:index]]
+            parts += _implied(nodes[node_id], earlier, sla)
+            parts.append(_component(nodes[node_id], ir, catalog, sla))
         values = [c.availability_pct for c in parts]
         composite: Decimal | None = None
         weakest = None

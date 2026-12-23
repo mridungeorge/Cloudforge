@@ -209,3 +209,59 @@ def test_extract_amortises_upfront_reservations() -> None:
     )
     prices = {s.price_type: s.tiers[0].usd for s in skus}
     assert prices == {"on_demand": D("0.5"), "reserved_3y": D("0.2000000000")}
+
+
+def test_a_part_run_part_time_is_not_shown_cheaper_reserved(
+    catalog: Catalog, book: PriceBook
+) -> None:
+    """A reservation bills all 730 hours. Run 200 hours a month, the Multi-AZ database costs
+    more reserved than on demand, so the commitment columns keep the on-demand figure instead of
+    showing a saving that does not exist."""
+    ir = design("three_tier")
+    for node in ir.nodes:
+        if node.kind == "sql_database":
+            node.usage = {**(node.usage or {}), "hours_per_month": 200}
+    found = estimate(ir, catalog, book)
+    (db,) = [line for line in found.lines if line.kind == "sql_database" and line.id == "instances"]
+    assert db.on_demand == D(200) * D("0.468")
+    assert db.reserved_1y == db.on_demand and db.reserved_3y == db.on_demand
+    for line in found.lines:
+        if line.on_demand is not None:
+            assert line.reserved_1y is not None and line.reserved_1y <= line.on_demand
+            assert line.reserved_3y is not None and line.reserved_3y <= line.on_demand
+
+
+def test_static_site_traffic_is_charged_once(catalog: Catalog, book: PriceBook) -> None:
+    """The static site's recipe prices delivery through the CloudFront distribution the
+    generator adds; the same GB must not be charged again as internet egress."""
+    ir = ArchitectureIR.model_validate(
+        {
+            "schema_version": "1.0",
+            "project": {"name": "site", "environment": "prod", "owner": "team"},
+            "requirements": {"workload_type": "web"},
+            "placement": {"primary_region": "au_east", "zones": 2},
+            "nodes": [
+                {
+                    "id": "site",
+                    "kind": "static_site",
+                    "name": "Site",
+                    "usage": {"data_gb_month": 10},
+                }
+            ],
+            "edges": [
+                {
+                    "from": "internet",
+                    "to": "site",
+                    "protocol": "https",
+                    "port": 443,
+                    "exposure": "public",
+                    "data_gb_month": 10,
+                }
+            ],
+        }
+    )
+    found = estimate(ir, catalog, book)
+    egress = [line for line in found.lines if line.node_id == "_transfer" and line.id == "internet"]
+    assert all(line.quantity == 0 for line in egress)
+    (delivery,) = [line for line in found.lines if line.node_id == "site" and line.id == "transfer"]
+    assert delivery.quantity == 10

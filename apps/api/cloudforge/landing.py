@@ -4,6 +4,7 @@ The page reads apps/web/lib/landing-figures.json; `tasks.py snapshots` rewrites 
 fails when it falls behind the catalogue, so the page never shows a hand-typed number."""
 
 import json
+from decimal import ROUND_DOWN, Decimal
 from typing import Any, Literal
 
 from cloudforge.ai.catalog import load_ai_catalog
@@ -40,10 +41,20 @@ def figures(catalog: Catalog) -> dict[str, Any]:
             continue
         review = review or cloud_review
         fetched = fetched or estimate.prices_fetched_at
+        # How much of the bill has a commitment price at all. Lines without one carry their
+        # on-demand price into the commitment total, so a total with no committed lines is the
+        # on-demand total again and must not be presented as a commitment price.
+        committed = sum(
+            (line.on_demand for line in estimate.lines if line.commitment and line.on_demand),
+            start=Decimal(0),
+        )
+        total = estimate.totals.on_demand
+        share = (committed / total * 100).quantize(Decimal(1), ROUND_DOWN) if total else Decimal(0)
         clouds[cloud] = {
             "region": estimate.region,
             "on_demand": str(estimate.totals.on_demand),
             "reserved_3y": str(estimate.totals.reserved_3y),
+            "committed_share_pct": str(share),
             "low": str(estimate.low.on_demand),
             "high": str(estimate.high.on_demand),
             "availability_pct": str(availability.composite_pct),
