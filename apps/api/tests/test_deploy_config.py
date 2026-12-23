@@ -228,3 +228,11 @@ def test_the_supabase_service_key_is_read_only_inside_an_environment() -> None:
     path = ROOT / ".github" / "workflows" / "ops-alerts.yml"
     job = yaml.safe_load(path.read_text("utf-8"))["jobs"]["check"]
     assert job["environment"] == "ops-alerts"
+
+
+def test_old_images_are_removed_before_a_release_writes_to_the_disk() -> None:
+    """The VM's disk filled up after 14 releases in two days (2026-12-23)."""
+    text = (ROOT / ".github" / "workflows" / "gcp-deploy.yml").read_text("utf-8")
+    clean = text.index("docker image prune -af")
+    assert clean < text.index("google_metadata_script_runner") < text.index("compute scp")
+    assert "until=" not in text[clean : clean + 60]

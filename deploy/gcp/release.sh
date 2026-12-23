@@ -86,7 +86,6 @@ healthy() {
 
 if prepare_database "$TAG" && start "$TAG" && healthy; then
   echo "$TAG" > "$LIVE/current-tag"
-  docker image prune -af --filter "until=168h" >/dev/null  # keeps this week's images for rollback
   echo "release $TAG is live on https://$DOMAIN"
   exit 0
 fi

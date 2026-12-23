@@ -92,6 +92,8 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
   and validity on every push.
 - **Back to an earlier release:** Actions > Deploy to Google Cloud > Run workflow, with the full
   SHA of a commit that was deployed before (its images are still in the registry).
+- **Disk space:** each release first removes images that no container uses, so the disk holds the
+  live release and the one before. Older ones are pulled again from the registry when needed.
 - **Failed release:** `release.sh` checks that the web app reaches the API; if not, it starts the
   previous release again and the workflow fails.
 - **Settings change:** add a new secret version, then re-run the last deploy.
