@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 
 import yaml
 
@@ -231,8 +232,48 @@ def test_the_supabase_service_key_is_read_only_inside_an_environment() -> None:
 
 
 def test_old_images_are_removed_before_a_release_writes_to_the_disk() -> None:
-    """The VM's disk filled up after 14 releases in two days (2026-12-23)."""
-    text = (ROOT / ".github" / "workflows" / "gcp-deploy.yml").read_text("utf-8")
-    clean = text.index("docker image prune -af")
-    assert clean < text.index("google_metadata_script_runner") < text.index("compute scp")
-    assert "until=" not in text[clean : clean + 60]
+    """The VM's disk filled up after 14 releases in two days (2026-12-23). release.sh removes
+    every old release's images but the live one before it downloads the new one."""
+    workflow = (ROOT / ".github" / "workflows" / "gcp-deploy.yml").read_text("utf-8")
+    clean = workflow.index("docker image prune -f")
+    assert clean < workflow.index("google_metadata_script_runner") < workflow.index("compute scp")
+    # `prune -a` would also delete the export sandbox image, which no container holds.
+    assert "prune -af" not in workflow
+    script = (ROOT / "deploy" / "gcp" / "release.sh").read_text("utf-8")
+    assert "prune -a" not in script
+    assert script.index('keep_only "$previous"') < script.index('if fetch "$TAG"')
+    assert script.index('if fetch "$TAG"') < script.index('keep_only "$TAG" "$previous"')
+
+
+def test_a_failed_release_prints_no_container_logs() -> None:
+    """The Actions log is public; containers' logs hold people's requests."""
+    script = (ROOT / "deploy" / "gcp" / "release.sh").read_text("utf-8")
+    assert 'compose -f "$LIVE/compose.yaml" logs' not in script
+
+
+def test_releases_use_mains_scripts_and_refuse_ones_before_cloud_sql() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "gcp-deploy.yml").read_text("utf-8")
+    deploy = workflow[workflow.index("  deploy:") :]
+    assert "ref: main" in deploy and "ref: ${{ env.TAG }}" not in deploy
+    assert "d572f6052c8583a74d29d861d03935781c0b713f" in deploy
+    assert "needs.latest.outputs.go == 'true'" in deploy
+
+
+def test_health_answers_503_when_the_database_does_not(tmp_path: Path) -> None:
+    from cloudforge.main import app
+    from cloudforge.projects import get_store
+    from cloudforge.store import Store
+    from fastapi.testclient import TestClient
+
+    class Broken(Store):
+        def ping(self) -> None:
+            raise OSError("connection refused")
+
+    client = TestClient(app)
+    app.dependency_overrides[get_store] = lambda: Store(tmp_path / "ok.db")
+    try:
+        assert client.get("/health").json() == {"status": "ok"}
+        app.dependency_overrides[get_store] = lambda: Broken(tmp_path / "broken.db")
+        assert client.get("/health").status_code == 503
+    finally:
+        app.dependency_overrides.pop(get_store, None)

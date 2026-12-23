@@ -119,3 +119,43 @@ def test_the_window_slides() -> None:
     assert limiter.wait("a", limit=2, window=60, now=40) == 20  # until the first one ages out
     assert limiter.wait("b", limit=2, window=60, now=40) == 0  # others are unaffected
     assert limiter.wait("a", limit=2, window=60, now=61) == 0
+
+
+def test_a_costly_request_counts_as_many() -> None:
+    limiter = ratelimit.Limiter()
+    assert limiter.wait("a", limit=10, window=60, now=0, cost=4) == 0
+    assert limiter.wait("a", limit=10, window=60, now=10, cost=4) == 0
+    # 8 used: a third costs 12, so it waits until the first four leave the window.
+    assert limiter.wait("a", limit=10, window=60, now=20, cost=4) == 40
+    assert limiter.wait("a", limit=10, window=60, now=20, cost=2) == 0  # a cheaper one fits
+    assert limiter.wait("a", limit=10, window=60, now=20, cost=11) == 60  # more than the limit
+
+
+def test_suggestions_are_charged_as_heavy_engine_runs(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLOUDFORGE_ENGINE_RUNS_PER_HOUR", str(ratelimit.HEAVY * 2))
+    ir = json.loads((Path(__file__).parent / "golden" / "three_tier.json").read_text("utf-8"))
+    assert client.post("/v1/engines/suggestions", json=ir).status_code == 200
+    assert client.post("/v1/engines/suggestions", json=ir).status_code == 200
+    assert client.post("/v1/engines/evaluate", json=ir).status_code == 429
+
+
+def test_design_edits_and_new_designs_are_limited(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLOUDFORGE_NEW_DESIGNS_PER_HOUR", "1")
+    monkeypatch.setenv("CLOUDFORGE_EDITS_PER_HOUR", "1")
+    pid = project(client)
+    assert client.post("/v1/projects", json={"name": "second"}).status_code == 429
+    assert client.post(f"/v1/projects/{pid}/undo").status_code in (200, 409)
+    assert client.post(f"/v1/projects/{pid}/redo").status_code == 429
+
+
+def test_an_impossible_version_number_is_not_found(client: TestClient) -> None:
+    pid = project(client)
+    huge = 10**30
+    layout = client.put(f"/v1/projects/{pid}/versions/{huge}/layout", json={})
+    assert layout.status_code == 404
+    delta = client.get(f"/v1/projects/{pid}/blueprint/delta?from_version={huge}")
+    assert delta.status_code in (404, 422)

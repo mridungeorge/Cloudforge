@@ -1,4 +1,5 @@
-# Alerts by email: the site is down, or spending passes the budget's thresholds.
+# Alerts by email: the site is down, a disk or memory is nearly full, or spending passes the
+# budget's thresholds.
 resource "google_monitoring_notification_channel" "email" {
   count        = nonsensitive(var.alert_email) == "" ? 0 : 1
   display_name = "CloudForge owner"
@@ -58,6 +59,64 @@ resource "google_monitoring_alert_policy" "down" {
   }
 
   notification_channels = [google_monitoring_notification_channel.email[0].id]
+}
+
+# Warnings before something fills up: the VM's disk (it filled once, after 14 releases), its
+# memory (export sandboxes take 4 GB each), and Cloud SQL's disk, which grows by itself only up
+# to its cap (database.tf) and then stops taking writes, and its processor.
+locals {
+  resource_alerts = {
+    vm_disk = {
+      name      = "VM disk over 80% full"
+      filter    = "metric.type=\"agent.googleapis.com/disk/percent_used\" AND resource.type=\"gce_instance\" AND metric.label.state=\"used\""
+      threshold = 80
+      duration  = "600s"
+    }
+    vm_memory = {
+      name      = "VM memory over 90% used"
+      filter    = "metric.type=\"agent.googleapis.com/memory/percent_used\" AND resource.type=\"gce_instance\" AND metric.label.state=\"used\""
+      threshold = 90
+      duration  = "600s"
+    }
+    sql_disk = {
+      name      = "Cloud SQL disk over 80% full"
+      filter    = "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\""
+      threshold = 0.8
+      duration  = "600s"
+    }
+    sql_cpu = {
+      name      = "Cloud SQL processor over 90% for 15 minutes"
+      filter    = "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\""
+      threshold = 0.9
+      duration  = "900s"
+    }
+  }
+}
+
+resource "google_monitoring_alert_policy" "resources" {
+  for_each     = nonsensitive(var.alert_email) != "" ? local.resource_alerts : {}
+  display_name = "CloudForge: ${each.value.name}"
+  combiner     = "OR"
+
+  conditions {
+    display_name = each.value.name
+    condition_threshold {
+      filter          = each.value.filter
+      comparison      = "COMPARISON_GT"
+      threshold_value = each.value.threshold
+      duration        = each.value.duration
+      aggregations {
+        alignment_period   = "300s"
+        per_series_aligner = "ALIGN_MEAN"
+      }
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  notification_channels = [google_monitoring_notification_channel.email[0].id]
+  depends_on            = [google_project_service.enabled]
 }
 
 resource "google_billing_budget" "monthly" {

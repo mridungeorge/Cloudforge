@@ -1,5 +1,5 @@
 // The streamed chat protocol (see apps/api/cloudforge/agent/api.py).
-import { ApiError } from "./api";
+import { ApiError, OFFLINE_MESSAGE } from "./api";
 
 export type ChatEvent =
   | { type: "text"; delta: string }
@@ -56,16 +56,25 @@ export async function sendMessage(
   domain: "cloud" | "ai" = "cloud",
 ): Promise<void> {
   const base = domain === "ai" ? "/api/v1/ai/projects" : "/api/v1/projects";
-  const response = await fetch(`${base}/${encodeURIComponent(projectId)}/chat`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ message }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${base}/${encodeURIComponent(projectId)}/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message }),
+    });
+  } catch {
+    throw new ApiError(0, OFFLINE_MESSAGE);
+  }
   if (!response.ok || !response.body) {
     const detail = (await response.json().catch(() => null))?.detail;
     throw new ApiError(
       response.status,
-      typeof detail === "string" ? detail : `request failed (${response.status})`,
+      typeof detail === "string"
+        ? detail
+        : response.status === 429
+          ? "Too many messages in a short time. Wait a minute and try again."
+          : `The architect could not answer (${response.status}). Try again.`,
     );
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

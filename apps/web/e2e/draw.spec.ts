@@ -40,7 +40,7 @@ async function signUp(page: import("@playwright/test").Page, email: string) {
 test("draw a three-tier design by hand and reload it identically", async ({ page }) => {
   await signUp(page, "draw@example.com");
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("three tier");
+  await page.getByLabel("Design name").fill("three tier");
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
 

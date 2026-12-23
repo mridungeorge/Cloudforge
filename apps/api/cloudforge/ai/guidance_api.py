@@ -27,7 +27,7 @@ from cloudforge.ai.models import AiIR, AiPriority, Lens
 from cloudforge.ai.ops import AiOpList, apply_ai_ops
 from cloudforge.ai.priorities import AiProfile, load_ai_profiles
 from cloudforge.ai.review import AiFinding, evaluate
-from cloudforge.auth import EDITOR, VIEWER, CurrentUser
+from cloudforge.auth import EDITOR, VIEWER, CurrentUser, charge
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.ops import OpError
 from cloudforge.library import Link
@@ -143,7 +143,9 @@ def profiles(catalog: AiCatalogDep) -> list[AiProfile]:
     return list(load_ai_profiles(catalog).values())
 
 
-@router.post("/projects/{project_id}/priorities/preview", dependencies=VIEWER)
+@router.post(
+    "/projects/{project_id}/priorities/preview", dependencies=[*VIEWER, charge("engines", 2)]
+)
 def preview_ranking(
     project_id: str, body: Ranking, store: StoreDep, catalog: AiCatalogDep
 ) -> AiPreview:
@@ -152,7 +154,7 @@ def preview_ranking(
     return _preview(state, catalog, planned, body.lens)
 
 
-@router.post("/projects/{project_id}/priorities/apply", dependencies=EDITOR)
+@router.post("/projects/{project_id}/priorities/apply", dependencies=[*EDITOR, charge("edits")])
 def apply_ranking(
     project_id: str, body: ApplyRanking, store: StoreDep, catalog: AiCatalogDep
 ) -> AiProjectState:
@@ -177,7 +179,10 @@ def library(catalog: AiCatalogDep) -> AiLibrary:
     return AiLibrary(credits=credits(catalog), entries=list(load_ai_library(catalog).values()))
 
 
-@router.post("/projects/{project_id}/library/{entry_id}/preview", dependencies=VIEWER)
+@router.post(
+    "/projects/{project_id}/library/{entry_id}/preview",
+    dependencies=[*VIEWER, charge("engines", 2)],
+)
 def preview_entry(
     project_id: str, entry_id: str, body: EntryPreview, store: StoreDep, catalog: AiCatalogDep
 ) -> AiPreview:
@@ -186,7 +191,10 @@ def preview_entry(
     return _preview(state, catalog, plan_entry(state.ir, catalog, entry), body.lens)
 
 
-@router.post("/projects/{project_id}/library/{entry_id}/apply", dependencies=EDITOR)
+@router.post(
+    "/projects/{project_id}/library/{entry_id}/apply",
+    dependencies=[*EDITOR, charge("edits")],
+)
 def apply_entry(
     project_id: str, entry_id: str, body: ApplyEntry, store: StoreDep, catalog: AiCatalogDep
 ) -> AiProjectState:
@@ -196,7 +204,7 @@ def apply_entry(
     )
 
 
-@router.get("/projects/{project_id}/learning-path", dependencies=VIEWER)
+@router.get("/projects/{project_id}/learning-path", dependencies=[*VIEWER, charge("engines", 2)])
 def path(
     project_id: str, store: StoreDep, catalog: AiCatalogDep, lens: Lens = "direct"
 ) -> LearningPath:
@@ -211,7 +219,11 @@ class Hosting(BaseModel):
     ai: AiProjectState
 
 
-@router.post("/projects/{project_id}/hosting", status_code=201, dependencies=EDITOR)
+@router.post(
+    "/projects/{project_id}/hosting",
+    status_code=201,
+    dependencies=[*EDITOR, charge("projects")],
+)
 def design_hosting(
     project_id: str,
     store: StoreDep,
@@ -238,6 +250,9 @@ def design_hosting(
     try:
         saved: AiProjectState = store.ai_append(project_id, state.version, ir)
     except Conflict as error:
+        # Another request linked a hosting design first: remove the one made here, so a double
+        # click does not leave a cloud design that nothing points at.
+        store.delete_project(made.id)
         raise HTTPException(409, str(error)) from error
     store.record(project_id, "hosting.created", id=made.id, lens=lens)
     return Hosting(cloud_project_id=made.id, ai=saved)

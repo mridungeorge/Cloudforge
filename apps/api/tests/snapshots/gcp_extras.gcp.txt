@@ -2442,11 +2442,11 @@ Assumptions:
 
 ## 7. Availability
 
-Composite availability 99.900% against a target of 99.0%; about 43.8 minutes a month of downtime allowed.
+Composite availability 99.840% against a target of 99.0%; about 70.1 minutes a month of downtime allowed.
 
 | Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
 |---|---|---|---|---|
-| Docs site | 99.900% | 43.8 | Docs site | - |
+| Docs site | 99.840% | 70.1 | Docs site | - |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

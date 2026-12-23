@@ -2652,7 +2652,7 @@ In AUD: on demand USD 2,575.68, 1-year commitment USD 2,473.73, 3-year commitmen
 | Fabric capacity, every hour until you pause it | Microsoft Fabric | USD 306.60 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Microsoft+Fabric%27+and+armRegionName+eq+%27australiaeast%27 |
 | Warehouse storage | Microsoft Fabric | USD 2.50 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Microsoft+Fabric%27+and+armRegionName+eq+%27australiaeast%27 |
 | Messaging operations | Service Bus | USD 0.00 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Service+Bus%27+and+armRegionName+eq+%27Global%27 |
-| Instance hours (no commitment price for one term; on demand used) | Virtual Machines | USD 38.54 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27australiaeast%27 |
+| Instance hours (no commitment price; on demand used) | Virtual Machines | USD 38.54 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27australiaeast%27 |
 | Premium SSD OS disk | Storage | USD 5.28 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Storage%27+and+armRegionName+eq+%27australiaeast%27 |
 | VPN gateway hours | VPN Gateway | USD 153.30 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27VPN+Gateway%27+and+armRegionName+eq+%27australiaeast%27 |
 | VPN connection hours | VPN Gateway | USD 10.95 | https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27VPN+Gateway%27+and+armRegionName+eq+%27australiaeast%27 |

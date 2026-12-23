@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadState } from "@/components/LoadState";
 import {
   applyNodeChanges,
   Background,
@@ -78,6 +79,11 @@ const QUESTIONS = ["What am I doing wrong?", "What should I improve first?", "Wh
 function Canvas({ projectId }: { projectId: string }) {
   const [kinds, setKinds] = useState<Map<string, AiKind>>(new Map());
   const [state, setState] = useState<AiState | null>(null);
+  // Several open designs are told apart by their tab titles.
+  const title = state?.name;
+  useEffect(() => {
+    if (title) document.title = `${title} · CloudForge`;
+  }, [title]);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [nodes, setNodes] = useState<AiCanvasNode[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -134,13 +140,23 @@ function Canvas({ projectId }: { projectId: string }) {
     aiApi.get(projectId).then(show, (e: Error) => setError(e.message));
   }, [projectId, show]);
 
+  // Only the design and the lens change the figures: a layout save makes a new state but the same
+  // design, so it is not evaluated again. A reply that arrives after a newer request is dropped.
   useEffect(() => {
-    if (!state) return;
-    aiApi.evaluate(state.ir, lens).then(setEvaluation, (e: Error) => {
-      setEvaluation(null);
-      setError(e.message);
-    });
-  }, [state, lens]);
+    if (!design) return;
+    let current = true;
+    aiApi.evaluate(design, lens).then(
+      (result) => current && setEvaluation(result),
+      (e: Error) => {
+        if (!current) return;
+        setEvaluation(null);
+        setError(e.message);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [design, lens]);
 
   const graph = useMemo(
     () =>
@@ -155,6 +171,11 @@ function Canvas({ projectId }: { projectId: string }) {
     (changes: NodeChange<AiCanvasNode>[]) => {
       setNodes((current) => applyNodeChanges(changes, current));
       for (const change of changes) {
+        // Enter or Space on a focused part selects it without a click.
+        if (change.type === "select" && change.selected) {
+          setSelected(change.id);
+          setTab("inspect");
+        }
         if (change.type === "position" && change.dragging === false && change.position) {
           const at = change.position;
           run(async () => {
@@ -176,7 +197,7 @@ function Canvas({ projectId }: { projectId: string }) {
   );
 
   if (!state) {
-    return <p className="p-8" role={error ? "alert" : "status"}>{error || "Loading the design…"}</p>;
+    return <LoadState error={error} />;
   }
   const node = state.ir.nodes.find((n) => n.id === selected) ?? null;
   const grouped = COLUMNS.map((c) => ({
@@ -250,8 +271,11 @@ function Canvas({ projectId }: { projectId: string }) {
         </div>
       </header>
       {error && (
-        <p role="alert" className="border-b bg-red-50 px-3 py-1 text-sm text-red-700">
-          {error}
+        <p role="alert" className="flex items-center gap-2 border-b bg-red-50 px-3 py-1 text-sm text-red-700">
+          <span className="flex-1">{error}</span>
+          <button type="button" className="underline" onClick={() => setError("")}>
+            Dismiss
+          </button>
         </p>
       )}
       {panel === "suggestions" && (
@@ -276,7 +300,8 @@ function Canvas({ projectId }: { projectId: string }) {
         />
       )}
       <div className="flex min-h-0 flex-1">
-        {(phone ? pane === "chat" : chat) && (
+        {/* Hidden, not unmounted, so a reply in progress and a typed draft survive switching panes. */}
+        <div className={`contents ${(phone ? pane === "chat" : chat) ? "" : "[&>*]:hidden"}`}>
           <ChatPanel
             projectId={projectId}
             version={state.version}
@@ -285,7 +310,7 @@ function Canvas({ projectId }: { projectId: string }) {
             onReject={() => run(() => aiApi.undo(projectId))}
             questions={state.ir.nodes.length > 0 ? QUESTIONS : []}
           />
-        )}
+        </div>
         <nav aria-label="Components" className={`w-52 shrink-0 overflow-y-auto border-r bg-white p-2 text-sm max-md:w-full max-md:border-r-0 ${
             pane === "parts" ? "" : "max-md:hidden"
           }`}>

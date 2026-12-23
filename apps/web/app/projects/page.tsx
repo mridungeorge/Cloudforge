@@ -42,8 +42,13 @@ export default function Home() {
             try {
               if (domain === "ai") {
                 const made = await aiApi.create(name.trim());
-                if (template) await aiApi.applyPattern(made.id, made.version, template);
-                router.push(`/ai/${made.id}`);
+                // The design exists now: open it even if the pattern fails, so a retry here
+                // cannot make a second one. The empty design offers the patterns again.
+                try {
+                  if (template) await aiApi.applyPattern(made.id, made.version, template);
+                } finally {
+                  router.push(`/ai/${made.id}`);
+                }
               } else {
                 const project = await api.createProject({
                   name: name.trim(),
@@ -60,7 +65,7 @@ export default function Home() {
           }}
         >
           <div className="flex min-w-60 flex-1 flex-col gap-2">
-            <label htmlFor="name">Project name</label>
+            <label htmlFor="name">Design name</label>
             <input
               id="name"
               className="field"

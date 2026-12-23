@@ -17,7 +17,7 @@ from cloudforge.ai.ops import AiOp, apply_ai_ops
 from cloudforge.ai.patterns import AiPattern, ai_pattern_ops, load_ai_patterns
 from cloudforge.ai.schema import ai_ir_json_schema
 from cloudforge.ai.validate import validate_ai
-from cloudforge.auth import EDITOR, VIEWER, CurrentUser
+from cloudforge.auth import EDITOR, VIEWER, CurrentUser, charge
 from cloudforge.ir.models import Project, Text
 from cloudforge.ir.ops import OpError
 from cloudforge.ir.validate import Issue
@@ -90,7 +90,7 @@ def catalog_view(catalog: AiCatalogDep) -> AiCatalogView:
     return AiCatalogView(version=catalog.version, kinds=list(catalog.kinds.values()))
 
 
-@router.post("/projects", status_code=201)
+@router.post("/projects", status_code=201, dependencies=[charge("projects")])
 def create_project(
     body: NewAiProject, store: StoreDep, catalog: AiCatalogDep, user: CurrentUser
 ) -> AiProjectState:
@@ -108,7 +108,7 @@ def get_project(project_id: str, store: StoreDep) -> AiProjectState:
         raise _found(error) from error
 
 
-@router.post("/projects/{project_id}/ops", dependencies=EDITOR)
+@router.post("/projects/{project_id}/ops", dependencies=[*EDITOR, charge("edits")])
 def edit_project(
     project_id: str, body: AiEdit, store: StoreDep, catalog: AiCatalogDep
 ) -> AiProjectState:
@@ -131,7 +131,7 @@ def patterns(catalog: AiCatalogDep) -> list[AiPattern]:
     return list(load_ai_patterns(catalog.root).values())
 
 
-@router.post("/projects/{project_id}/patterns", dependencies=EDITOR)
+@router.post("/projects/{project_id}/patterns", dependencies=[*EDITOR, charge("edits")])
 def apply_pattern(
     project_id: str, body: ApplyPattern, store: StoreDep, catalog: AiCatalogDep
 ) -> AiProjectState:
@@ -151,7 +151,7 @@ def apply_pattern(
         raise HTTPException(422, {"issues": [i.model_dump() for i in error.issues]}) from error
 
 
-@router.post("/projects/{project_id}/undo", dependencies=EDITOR)
+@router.post("/projects/{project_id}/undo", dependencies=[*EDITOR, charge("edits")])
 def undo(project_id: str, store: StoreDep) -> AiProjectState:
     try:
         return store.ai_undo(project_id)
@@ -159,7 +159,7 @@ def undo(project_id: str, store: StoreDep) -> AiProjectState:
         raise _found(error) from error
 
 
-@router.post("/projects/{project_id}/redo", dependencies=EDITOR)
+@router.post("/projects/{project_id}/redo", dependencies=[*EDITOR, charge("edits")])
 def redo(project_id: str, store: StoreDep) -> AiProjectState:
     try:
         return store.ai_redo(project_id)

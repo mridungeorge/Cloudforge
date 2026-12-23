@@ -5,7 +5,7 @@ no published figure makes the result unknown, never 100%. Your own code is not c
 its availability comes from the cloud design that hosts it.
 """
 
-from decimal import Decimal
+from decimal import ROUND_DOWN, ROUND_UP, Decimal
 
 from pydantic import BaseModel
 
@@ -101,7 +101,8 @@ def assess(design: Design, lens: LensData) -> AiAvailability:
             for component in components:
                 assert component.pct is not None
                 composite = composite * component.pct / 100
-            composite = composite.quantize(Decimal("0.0001"))
+            # Rounded down, like the cloud engine: a promise is never shown higher than it is.
+            composite = composite.quantize(Decimal("0.0001"), ROUND_DOWN)
         known = [c for c in components if c.pct is not None]
         paths.append(
             PathAvailability(
@@ -111,7 +112,9 @@ def assess(design: Design, lens: LensData) -> AiAvailability:
                 composite_pct=composite,
                 downtime_minutes_month=None
                 if composite is None
-                else ((100 - composite) / 100 * MINUTES_PER_MONTH).quantize(Decimal("0.1")),
+                else ((100 - composite) / 100 * MINUTES_PER_MONTH).quantize(
+                    Decimal("0.1"), ROUND_UP
+                ),
                 weakest=min(known, key=lambda c: c.pct or Decimal(0)).name if known else None,
                 unknown=unknown,
                 target_pct=target,

@@ -95,7 +95,8 @@ def context(
                 node, props["vcpu"], props["memory_gb"]
             )
         case "sql_database":
-            multi = props["multi_zone"]
+            # Multi-AZ needs a second zone, as availability and the other clouds already assume.
+            multi = props["multi_zone"] and ir.placement.zones > 1
             names["size"] = instance_size(
                 catalog.root, node, "database", props["vcpu"], props["memory_gb"], region=aws_region
             )

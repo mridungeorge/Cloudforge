@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CLOUD_NAMES, type Cloud, type FieldSpec, type Kind, type Op, type ProviderServices } from "@/lib/api";
+import { CLOUD_NAMES, request, type Cloud, type FieldSpec, type Kind, type Op, type ProviderServices } from "@/lib/api";
 import { connectOp, INTERNET } from "@/lib/graph";
 import type { CloudForgeIR, Edge, IrNode } from "@/lib/ir";
 import { fieldLabel } from "@/lib/labels";
@@ -128,16 +128,8 @@ function CodeTab({ ir, node, cloud }: { ir: CloudForgeIR; node: IrNode; cloud: C
     setFound(null);
     setError("");
     const query = new URLSearchParams({ cloud, node: node.id });
-    fetch(`/api/v1/engines/preview?${query}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(ir),
-    })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body?.detail ?? "No code preview for this design yet.");
-        return body.snippets as Snippet[];
-      })
+    request<{ snippets: Snippet[] }>("POST", `/v1/engines/preview?${query}`, ir)
+      .then((body) => body.snippets)
       .then(
         (snippets) => current && setFound(snippets),
         (e: Error) => current && setError(e.message),
@@ -296,6 +288,21 @@ function ServicePicker({
   );
 }
 
+// Inputs below hold their own text until blur. A refused edit leaves the design unchanged, so a
+// key built from the value alone would keep the refused text on screen. Every design the editor
+// receives, including the one reloaded after a refusal, is a new object: numbering those objects
+// and putting the number in the keys resets the inputs to what the server holds.
+const stamps = new WeakMap<object, number>();
+let lastStamp = 0;
+function stampOf(design: object): number {
+  let stamp = stamps.get(design);
+  if (stamp === undefined) {
+    stamp = ++lastStamp;
+    stamps.set(design, stamp);
+  }
+  return stamp;
+}
+
 function NodePanel({
   ir,
   kinds,
@@ -307,6 +314,7 @@ function NodePanel({
 }: Omit<Props, "edge" | "node"> & { node: IrNode }) {
   const [target, setTarget] = useState("");
   const [tab, setTab] = useState<Tab>("Properties");
+  const stamp = stampOf(ir);
   const kind = kinds.get(node.kind);
   const others = (ir.nodes ?? []).filter((n) => n.id !== node.id);
   const parents = others.filter((n) => kind?.allowed_parents.includes(n.kind));
@@ -321,7 +329,7 @@ function NodePanel({
         <legend className="text-sm font-semibold">{title}</legend>
         {Object.entries(specs).map(([name, spec]) => (
           <Field
-            key={`${node.id}-${name}`}
+            key={`${node.id}-${name}-${stamp}`}
             name={name}
             spec={spec}
             value={node[key]?.[name]}
@@ -381,7 +389,7 @@ function NodePanel({
               </label>
               <input
                 id="node-name"
-                key={`${node.id}-${node.name}`}
+                key={`${node.id}-${node.name}-${stamp}`}
                 className="field"
                 defaultValue={node.name}
                 maxLength={200}
@@ -465,7 +473,7 @@ function NodePanel({
   );
 }
 
-function EdgePanel({ edge, onOps }: { edge: Edge; onOps: Props["onOps"] }) {
+function EdgePanel({ edge, onOps, stamp }: { edge: Edge; onOps: Props["onOps"]; stamp: number }) {
   const send = (patch: Partial<Edge>) => onOps([{ op: "connect", ...edge, ...patch }]);
   return (
     <div className="space-y-3">
@@ -487,13 +495,21 @@ function EdgePanel({ edge, onOps }: { edge: Edge; onOps: Props["onOps"] }) {
       <label className="block text-xs text-slate-600">
         Port
         <input
-          key={`port-${edge.port}`}
+          key={`port-${edge.port}-${stamp}`}
           className="field"
           type="number"
           min={1}
           max={65535}
           defaultValue={edge.port}
-          onBlur={(e) => Number(e.target.value) !== edge.port && send({ port: Number(e.target.value) })}
+          onBlur={(e) => {
+            const port = Number(e.target.value);
+            // An empty or out-of-range port is not sent: the field goes back to the stored one.
+            if (!Number.isInteger(port) || port < 1 || port > 65535) {
+              e.target.value = String(edge.port);
+              return;
+            }
+            if (port !== edge.port) send({ port });
+          }}
         />
       </label>
       <label className="block text-xs text-slate-600">
@@ -510,7 +526,7 @@ function EdgePanel({ edge, onOps }: { edge: Edge; onOps: Props["onOps"] }) {
       <label className="block text-xs text-slate-600">
         Data per month (GB)
         <input
-          key={`data-${edge.data_gb_month}`}
+          key={`data-${edge.data_gb_month}-${stamp}`}
           className="field"
           type="number"
           min={0}
@@ -546,7 +562,7 @@ export function Inspector({ ir, kinds, node, edge, onOps, evaluation, cloud, ser
           services={services}
         />
       ) : edge ? (
-        <EdgePanel edge={edge} onOps={onOps} />
+        <EdgePanel edge={edge} onOps={onOps} stamp={stampOf(ir)} />
       ) : (
         <p className="text-sm text-slate-500">Select a component or connection.</p>
       )}

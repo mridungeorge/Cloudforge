@@ -16,14 +16,20 @@ from cloudforge.generate import pipeline
 from .conftest import ROOT
 
 
+def split_mount(mount: str) -> tuple[str, str]:
+    """`source:/target[:ro]` -> (source, /target); the source may start with a Windows drive."""
+    source, _, rest = mount.rpartition(":/")
+    return source, "/" + rest.split(":")[0]
+
+
 def fake_docker(seen: dict[str, Any]) -> Any:
     def run(command: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
         mounts = [command[i + 1] for i, part in enumerate(command) if part == "-v"]
         seen["mounts"] = mounts
         seen["files"] = {
-            mount.split(":")[1]: Path(mount.split(":")[0]).exists() for mount in mounts
+            split_mount(mount)[1]: Path(split_mount(mount)[0]).exists() for mount in mounts
         }
-        seen["script"] = Path(mounts[1].split(":")[0]).read_text(encoding="utf-8")
+        seen["script"] = Path(split_mount(mounts[1])[0]).read_text(encoding="utf-8")
         return subprocess.CompletedProcess(command, 0, "@@step fmt\nok\n@@exit 0\n", "")
 
     return run
@@ -40,7 +46,7 @@ def test_every_mount_is_inside_the_job_folder(
     steps = pipeline.run_pipeline({"main.tf": "# empty\n"}, ROOT, outputs={})
 
     assert [s.name for s in steps] == ["fmt"]
-    sources = [Path(m.split(":")[0]) for m in seen["mounts"]]
+    sources = [Path(split_mount(m)[0]) for m in seen["mounts"]]
     assert len(sources) == 4  # work, pipeline script, policies, out
     assert all(tmp_path in source.parents for source in sources)
     assert all(seen["files"].values()), "each mount existed while the container ran"
@@ -59,6 +65,6 @@ def test_the_ai_script_is_staged_the_same_way(
 
     pipeline.run_pipeline({"app/main.py": ""}, ROOT, script="ai_pipeline.sh")
 
-    sources = [Path(m.split(":")[0]) for m in seen["mounts"]]
+    sources = [Path(split_mount(m)[0]) for m in seen["mounts"]]
     assert all(tmp_path in source.parents for source in sources)
     assert seen["script"] == (ROOT / "sandbox" / "ai_pipeline.sh").read_text(encoding="utf-8")

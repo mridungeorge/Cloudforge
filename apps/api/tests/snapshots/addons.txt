@@ -2746,18 +2746,18 @@ Not priced:
 
 ## 7. Availability
 
-Composite availability 99.770% against a target of unknown; about 100.7 minutes a month of downtime allowed.
+Composite availability 99.770% against a target of unknown; about 100.8 minutes a month of downtime allowed.
 
 | Request path | Composite | Downtime minutes a month | Weakest component | Cheapest change to meet the target |
 |---|---|---|---|---|
-| Load balancer -> API -> Clicks -> Worker -> Reports | 99.770% | 100.7 | Clicks | - |
-| Load balancer -> API -> Clicks -> Worker -> Jobs | 99.770% | 100.7 | Clicks | - |
-| Load balancer -> API -> Clicks -> Worker -> Note summaries | 99.770% | 100.7 | Clicks | - |
+| Load balancer -> API -> Clicks -> Worker -> Reports | 99.770% | 100.8 | Clicks | - |
+| Load balancer -> API -> Clicks -> Worker -> Jobs | 99.770% | 100.8 | Clicks | - |
+| Load balancer -> API -> Clicks -> Worker -> Note summaries | 99.770% | 100.8 | Clicks | - |
 | Load balancer -> API -> Patients | 99.880% | 52.6 | Patients | - |
 | Load balancer -> API -> Notes search | 99.880% | 52.6 | Notes search | - |
-| Load balancer -> API -> Scans | 99.970% | 13.1 | Load balancer | - |
+| Load balancer -> API -> Scans | 99.970% | 13.2 | Load balancer | - |
 | Load balancer -> API -> Patient intake | 99.880% | 52.6 | Patient intake | - |
-| Load balancer -> API -> Clinic events -> Jobs | 99.870% | 56.9 | Jobs | - |
+| Load balancer -> API -> Clinic events -> Jobs | 99.870% | 57.0 | Jobs | - |
 
 | Component | Recovery mechanism | RPO minutes | RPO met | Source |
 |---|---|---|---|---|

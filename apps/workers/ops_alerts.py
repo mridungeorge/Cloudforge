@@ -44,6 +44,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hours", type=int, default=24)
     args = parser.parse_args()
+    # Without a production store, get_store() opens an empty local file and every check passes.
+    # In a scheduled job that would report "no alerts" for ever, so it stops instead.
+    stores = ("SUPABASE_URL", "CLOUDFORGE_DATABASE_URL", "CLOUDFORGE_DB")
+    if os.environ.get("GITHUB_ACTIONS") == "true" and not any(os.environ.get(n) for n in stores):
+        print(
+            "no production store is configured (SUPABASE_URL or CLOUDFORGE_DATABASE_URL), "
+            "so there is nothing to check",
+            file=sys.stderr,
+        )
+        return 2
     found = check(args.hours)
     alerts: list[str] = found["alerts"]
     if not alerts:

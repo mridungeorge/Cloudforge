@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from cloudforge import priorities
-from cloudforge.auth import EDITOR, VIEWER
+from cloudforge.auth import EDITOR, VIEWER, charge
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.engines_api import Outlook, outlook
@@ -76,7 +76,7 @@ def _result(ir: ArchitectureIR, catalog: Catalog, ops: list[dict[str, object]]) 
         ) from None
 
 
-@router.post("/{project_id}/priorities/preview", dependencies=VIEWER)
+@router.post("/{project_id}/priorities/preview", dependencies=[*VIEWER, charge("engines", 2)])
 def preview(project_id: str, body: PreviewRequest, store: StoreDep, catalog: CatalogDep) -> Preview:
     try:
         state = store.get(project_id)
@@ -97,7 +97,7 @@ def preview(project_id: str, body: PreviewRequest, store: StoreDep, catalog: Cat
     )
 
 
-@router.post("/{project_id}/priorities/apply", dependencies=EDITOR)
+@router.post("/{project_id}/priorities/apply", dependencies=[*EDITOR, charge("edits")])
 def accept(
     project_id: str, body: ApplyRequest, store: StoreDep, catalog: CatalogDep
 ) -> ProjectState:

@@ -98,7 +98,10 @@ class _Pending:
     query: str
     commit: str | None  # which price types fill the commitment columns
     skus: Mapping[str, PriceSku]
+    hours: Decimal | None = None  # hours a month the line runs, when it is billed by the hour
 
+
+HOURS_PER_MONTH = Decimal(730)
 
 # A recipe line commits either to a reservation or to a savings plan.
 COMMITMENTS = {"reserved": "reserved", "savings_plan": "savings"}
@@ -156,11 +159,16 @@ def _pending(
         query=" ".join(dict.fromkeys(filter(None, [service, usage, *attributes.values()]))),
         commit=COMMITMENTS.get(spec.get("commit", "")),
         skus=skus,
+        hours=Decimal(str(names["hours_per_month"])) if "hours_per_month" in names else None,
     )
 
 
-def _transfer(ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> tuple[Decimal, Decimal]:
-    """GB leaving to the internet, and GB charged for crossing zones."""
+def _transfer(
+    ir: ArchitectureIR, catalog: Catalog, factor: Decimal, own: frozenset[str] = frozenset()
+) -> tuple[Decimal, Decimal]:
+    """GB leaving to the internet, and GB charged for crossing zones. Traffic from the internet
+    to a CDN, or to a kind in `own` whose recipe prices its own delivery (a static site served
+    through the CDN the generator adds), is not charged a second time as internet egress."""
     nodes = {n.id: n for n in ir.nodes}
 
     def behind(node_id: str) -> Node:
@@ -189,7 +197,7 @@ def _transfer(ir: ArchitectureIR, catalog: Catalog, factor: Decimal) -> tuple[De
         if not gb:
             continue
         if edge.from_ == INTERNET:
-            if behind(edge.to).kind != "cdn":  # the CDN node prices its own transfer
+            if behind(edge.to).kind not in ("cdn", *own):  # priced by the node itself
                 internet += gb
         elif (
             zones > 1
@@ -252,7 +260,12 @@ def _collect(
         for spec in specs:
             add(spec, node.id, node.kind, names)
 
-    internet, cross = _transfer(ir, catalog, factor)
+    own = frozenset(
+        kind
+        for kind, specs in recipes["kinds"].items()
+        if kind == "static_site" and any(s.get("id") == "transfer" for s in specs or [])
+    )
+    internet, cross = _transfer(ir, catalog, factor, own)
     for key, gb in (("internet", internet), ("cross_zone", cross)):
         if key not in recipes["edges"]:
             continue  # this cloud does not charge for it
@@ -306,13 +319,25 @@ def _price(pending: list[_Pending]) -> list[Line]:
                 price_type = f"{item.commit}_{years}" if item.commit else ""
                 terms[price_type] = price_type in item.skus
                 committed = cost(item, price_type) if item.commit else None
+                # A reservation bills every hour of the month, used or not. A line that runs
+                # fewer hours pays for all of them, so its committed figure is scaled up to a
+                # full month; where that costs more than on demand, nobody would commit, and the
+                # on-demand figure stands.
+                part_time = item.hours is not None and Decimal(0) < item.hours < HOURS_PER_MONTH
+                if committed is not None and item.commit == "reserved" and part_time:
+                    assert item.hours is not None
+                    committed = committed * HOURS_PER_MONTH / item.hours
+                if committed is not None and committed > on_demand:
+                    committed = None
                 if committed is None:
                     setattr(result, column, result.on_demand)
                 else:
                     setattr(result, column, committed.quantize(CENT, ROUND_HALF_UP))
                     result.commitment = True
                     result.commitment_sku_ids[column] = item.skus[price_type].sku_id
-            if item.commit and not all(terms.values()):
+            if item.commit and not any(terms.values()):
+                result.label += " (no commitment price; on demand used)"
+            elif item.commit and not all(terms.values()):
                 result.label += " (no commitment price for one term; on demand used)"
         lines.append(result)
     return lines

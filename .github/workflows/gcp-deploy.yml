@@ -38,9 +38,34 @@ env:
   TAG: ${{ inputs.tag || github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
+  # A finished CI run may belong to a commit that is no longer main's newest: CI re-run on an old
+  # commit, or two runs finishing out of order. Only the newest commit goes live that way; an
+  # earlier release is put back by hand, with `tag`.
+  latest:
+    if: vars.GCP_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" != workflow_run ]; then echo go=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          tip=$(git ls-remote "https://github.com/$REPOSITORY.git" refs/heads/main | cut -f1)
+          if [ "$tip" = "$TAG" ]; then
+            echo go=true >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$TAG is no longer the newest commit on main ($tip); not deploying it"
+            echo go=false >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: latest
     if: >-
-      vars.GCP_DEPLOY_ENABLED == 'true' && inputs.tag == '' && (github.event_name ==
+      needs.latest.outputs.go == 'true' && inputs.tag == '' && (github.event_name ==
       'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
@@ -78,10 +103,10 @@ jobs:
           docker push "$REGISTRY/$IMAGE:$TAG"
 
   deploy:
-    needs: build
+    needs: [latest, build]
     # Runs after a build, or on its own when an earlier tag is given.
     if: >-
-      always() && vars.GCP_DEPLOY_ENABLED == 'true' && (needs.build.result == 'success' ||
+      always() && needs.latest.outputs.go == 'true' && (needs.build.result == 'success' ||
       (needs.build.result == 'skipped' && inputs.tag != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -98,15 +123,26 @@ jobs:
           [[ $TAG =~ ^[0-9a-f]{40}$ ]] || { echo "tag must be a full commit SHA"; exit 1; }
           [[ $PROJECT =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || { echo "GCP_APP_PROJECT_ID is not set"; exit 1; }
           [[ $DOMAIN =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "CLOUDFORGE_DOMAIN is not set"; exit 1; }
+      # The release scripts always come from main, whichever release's images go live: an older
+      # commit's scripts may not know about the database (Cloud SQL), and running them would
+      # start the API on the old SQLite file and split people's data in two.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.TAG }}
+          ref: main
           fetch-depth: 0
       # release.sh runs as root on the VM, so only a commit that is on main may be deployed.
-      - name: Check the commit is on main
+      - name: Check the commit is on main and uses Cloud SQL
+        env:
+          # The commit that moved accounts and designs to Cloud SQL; images from before it would
+          # read the unused SQLite file.
+          CLOUD_SQL: d572f6052c8583a74d29d861d03935781c0b713f
         run: |
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$TAG" origin/main || { echo "tag is not a commit on main"; exit 1; }
+          git merge-base --is-ancestor "$CLOUD_SQL" "$TAG" || {
+            echo "releases from before Cloud SQL cannot be put back: they would not see the database"
+            exit 1
+          }
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
@@ -122,10 +158,11 @@ jobs:
             [ "$attempt" = 20 ] && exit 1
             sleep 15
           done
-          # Each release adds several GB of images, so remove the unused ones first, before anything
-          # writes to the disk. Images of running or stopped containers stay; the rest can be
-          # pulled again from the registry. A new VM has no Docker yet.
-          ssh "if command -v docker >/dev/null; then sudo apt-get clean; sudo docker image prune -af | tail -n 1; fi; df -h /"
+          # Free what is safe before the download: images nothing points at and the package cache.
+          # Old releases are removed by release.sh after the new one is healthy; removing every
+          # unused image here would also delete the export sandbox, which no container keeps.
+          # A new VM has no Docker yet.
+          ssh "if command -v docker >/dev/null; then sudo apt-get clean; sudo docker image prune -f | tail -n 1; fi; df -h /"
           # Terraform keeps the start-up script in the VM's metadata; apply any change now
           # rather than at the next reboot.
           ssh "sudo google_metadata_script_runner startup"

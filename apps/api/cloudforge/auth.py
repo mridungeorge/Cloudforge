@@ -13,7 +13,7 @@ import re
 import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -230,6 +230,15 @@ def require(needed: Role) -> Callable[..., Awaitable[None]]:
         check_role(store, project_id, user, needed)
 
     return dependency
+
+
+def charge(group: str, cost: int = 1) -> Any:
+    """A route dependency that counts the call against the signed-in person's hourly limit."""
+
+    def dependency(user: CurrentUser) -> None:
+        ratelimit.check(group, user.id, cost)
+
+    return Depends(dependency)
 
 
 VIEWER = [Depends(require("viewer"))]

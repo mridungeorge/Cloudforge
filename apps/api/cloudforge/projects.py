@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cloudforge import ratelimit
 from cloudforge.agent.patterns import PatternError, pattern_ops
-from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role, normal_email
+from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role, charge, normal_email
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR, Id, Placement, Project, Text
@@ -65,7 +65,7 @@ def _found(error: NotFound) -> HTTPException:
     return HTTPException(404, f"not found: {error}")
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[charge("projects")])
 def create_project(
     body: NewProject, store: StoreDep, catalog: CatalogDep, user: CurrentUser
 ) -> ProjectState:
@@ -114,7 +114,7 @@ def audit_log(project_id: str, store: StoreDep) -> list[AuditEntry]:
         raise _found(error) from error
 
 
-@router.post("/{project_id}/ops", dependencies=EDITOR)
+@router.post("/{project_id}/ops", dependencies=[*EDITOR, charge("edits")])
 def edit_project(project_id: str, body: Edit, store: StoreDep, catalog: CatalogDep) -> ProjectState:
     try:
         current = store.get(project_id)
@@ -135,7 +135,7 @@ class ApplyTemplate(BaseModel):
     template: str
 
 
-@router.post("/{project_id}/template", dependencies=EDITOR)
+@router.post("/{project_id}/template", dependencies=[*EDITOR, charge("edits")])
 def apply_template(
     project_id: str, body: ApplyTemplate, store: StoreDep, catalog: CatalogDep
 ) -> ProjectState:
@@ -151,7 +151,7 @@ def apply_template(
         raise HTTPException(409, str(error)) from error
 
 
-@router.post("/{project_id}/undo", dependencies=EDITOR)
+@router.post("/{project_id}/undo", dependencies=[*EDITOR, charge("edits")])
 def undo(project_id: str, store: StoreDep) -> ProjectState:
     try:
         return store.undo(project_id)
@@ -159,7 +159,7 @@ def undo(project_id: str, store: StoreDep) -> ProjectState:
         raise _found(error) from error
 
 
-@router.post("/{project_id}/redo", dependencies=EDITOR)
+@router.post("/{project_id}/redo", dependencies=[*EDITOR, charge("edits")])
 def redo(project_id: str, store: StoreDep) -> ProjectState:
     try:
         return store.redo(project_id)

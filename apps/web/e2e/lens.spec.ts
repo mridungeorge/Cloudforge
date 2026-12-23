@@ -53,5 +53,5 @@ test("switching clouds relabels the canvas and changes the figures", async ({ pa
   await expect(summary).toContainText("a month");
   await expect(summary).toContainText("Availability 99.");
   await page.getByRole("button", { name: "Export" }).click();
-  await expect(page.getByRole("button", { name: "Export project" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Export design" })).toBeEnabled();
 });

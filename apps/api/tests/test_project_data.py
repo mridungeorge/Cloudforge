@@ -93,3 +93,18 @@ def test_retention_must_be_at_least_a_day(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("CLOUDFORGE_RETAIN_CALL_DAYS", "0")
     with pytest.raises(ValueError):
         project_data_api.cutoffs()
+
+
+def test_an_owner_exports_and_deletes_an_ai_design_too(store: Store) -> None:
+    """AI designs share the owner routes under /v1/projects (Decision 259)."""
+    client = TestClient(app)
+    made = client.post("/v1/ai/projects", json={"name": "help desk"})
+    assert made.status_code in (200, 201), made.text
+    project = made.json()["id"]
+    exported = client.get(f"/v1/projects/{project}/data")
+    assert exported.status_code == 200, exported.text
+    assert exported.json()["project"]["name"] == "help desk"
+    assert exported.json()["versions"][0]["design"]
+    done = client.request("DELETE", f"/v1/projects/{project}", json={"confirm_name": "help desk"})
+    assert done.status_code == 204, done.text
+    assert client.get(f"/v1/ai/projects/{project}").status_code in (403, 404)

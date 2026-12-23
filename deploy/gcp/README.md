@@ -35,7 +35,7 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 | IAM and workload identity federation | three service accounts; GitHub signs in from `main` only |
 | Cloud Logging and Monitoring | container logs kept 365 days, the Ops Agent's VM metrics, an uptime check on `/api/health` |
 | Disk snapshots | a daily snapshot of the VM disk, kept 30 days in Sydney |
-| Alerting | an email when the uptime check fails |
+| Alerting | an email when the uptime check fails, the VM disk passes 80% or memory 90%, or Cloud SQL disk passes 80% or its processor 90% for 15 minutes |
 | Billing budget | email at 50, 90 and 100% of the monthly amount, counted before credits |
 | Cloud DNS (optional) | the domain's zone, when `GCP_MANAGE_DNS` is `true` |
 
@@ -66,7 +66,7 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 
    The site is invite-only: nobody can create an account until `CLOUDFORGE_INVITED` lists them.
    Add any other setting from `docs/CONFIG.md` the same way (`CLOUDFORGE_OPERATORS`,
-   `CLOUDFORGE_REVIEWERS`, `OPS_ALERT_WEBHOOK_URL`, ...). The research worker receives only the
+   `CLOUDFORGE_REVIEWERS`, ...). The research worker receives only the
    model lines. Password reset mail needs the `CLOUDFORGE_SMTP_*` settings. Email addresses are not
    verified at sign-up, so create your own account before adding its address to
    `CLOUDFORGE_OPERATORS` or `CLOUDFORGE_REVIEWERS`.
@@ -83,7 +83,8 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
 ## Deploys
 
 - **Automatic:** every push to `main` whose CI passes builds the four images, tagged with the
-  commit SHA, and releases them.
+  commit SHA, and releases them. Only main's newest commit is released this way: a CI run that
+  finishes for an older commit (re-run, or out of order) releases nothing.
 - **Infrastructure changes:** a push to `main` that changes `deploy/gcp/terraform` or
   `vm-startup.sh` runs `terraform plan` from GitHub, then waits. Read the `plan` job's log, then
   approve `apply`, which plans again and applies. When one push changes both, approve the
@@ -91,17 +92,25 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
   Terraform account can fail while the role takes effect; run it again. CI checks the Terraform's format
   and validity on every push.
 - **Back to an earlier release:** Actions > Deploy to Google Cloud > Run workflow, with the full
-  SHA of a commit that was deployed before (its images are still in the registry).
-- **Disk space:** each release first removes images that no container uses, so the disk holds the
-  live release and the one before. Older ones are pulled again from the registry when needed.
-- **Failed release:** `release.sh` checks that the web app reaches the API; if not, it starts the
-  previous release again and the workflow fails.
+  SHA of a commit that was deployed before (its images are still in the registry). The release
+  scripts always come from `main`; a commit from before Cloud SQL (`d572f60`) is refused.
+- **Disk space:** before downloading, `release.sh` removes every release's images but the live
+  one; after a healthy release it keeps that one and the one before, so going back needs no
+  download. Older ones are pulled again from the registry when needed. The export sandbox image is
+  kept by its release tag (pruning every unused image would delete it).
+- **Downtime:** the new images are downloaded while the old release keeps serving; the site is
+  down only while the containers restart.
+- **Failed release:** `release.sh` checks that the web app reaches the API and the API reaches the
+  database (`/api/health` answers 503 without it); if not, it starts the previous release again
+  and the workflow fails. Only container states are printed: the Actions log is public, and the
+  containers' logs are in Cloud Logging.
 - **Settings change:** add a new secret version, then re-run the last deploy.
 - **First release after Cloud SQL exists:** `release.sh` stops the API, copies the SQLite file into
   the empty database and starts the API on it. The file is kept, unused. If that release fails and
   people save work on the old one, the next release stops and says the file changed after it was
   copied: a person has to decide which data to keep. Releases from before Cloud SQL cannot be put
-  back once it is in use; `release.sh` refuses them.
+  back once it is in use; the deploy workflow refuses them. Later releases keep the API running
+  while the tables are checked (`/var/lib/cloudforge/sqlite-copied` records the copy).
 - **Get data back (Cloud SQL):** `gcloud sql instances clone cloudforge cloudforge-restored
   --point-in-time <UTC time>` makes a second instance as it was at that time, billed until it is
   deleted. Check it, then point `cloudforge-database` at it. This has not been rehearsed.
@@ -121,7 +130,9 @@ Identity-Aware Proxy. Check the monthly price in Google's pricing calculator bef
   the API process controls the VM. The sandboxes themselves have no network, a read-only root,
   dropped capabilities and memory, CPU and process limits (`generate/pipeline.py`).
 - No keys are stored in GitHub: Actions signs in with OpenID Connect, trusted for this
-  repository's `main` branch only. The VM reads its two secrets with its own service account.
+  repository's `main` branch only, and only from `gcp-deploy.yml` (as the release account) and
+  `gcp-terraform.yml` (as the Terraform account). A job in any other workflow gets no token, even
+  on `main`. Every action in every workflow is pinned to a commit. The VM reads its two secrets with its own service account.
 - GitHub's Terraform account can change almost anything in the project, including IAM. That is
   why it runs only on `main` and only after approval in the `production` environment.
 - The database has no public address, refuses unencrypted connections, and the API checks its

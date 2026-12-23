@@ -71,6 +71,11 @@ With neither `CLOUDFORGE_SMTP_HOST` nor `CLOUDFORGE_MAIL=log`, no mail is sent a
 | `CLOUDFORGE_LOGINS_PER_HOUR` | `30` | By address and email. |
 | `CLOUDFORGE_ASSIST_PER_HOUR` | `30` | Per person. |
 | `CLOUDFORGE_LAB_PASTES_PER_HOUR` | `30` | Per person. |
+| `CLOUDFORGE_ENGINE_RUNS_PER_HOUR` | `1200` | Per person. Cost, availability and review runs; suggestions, design options, environments, the code preview and bundle comparison count as 10, previews of priorities and library entries as 2. |
+| `CLOUDFORGE_EDITS_PER_HOUR` | `1200` | Per person. Design edits, templates, patterns, undo and redo; each stores a full copy of the design. |
+| `CLOUDFORGE_NEW_DESIGNS_PER_HOUR` | `60` | Per person. New cloud and AI designs, including hosting designs made from an AI design. |
+| `CLOUDFORGE_API_DOCS` | `1` | `0` turns off the API's `/docs`, `/redoc` and `/openapi.json`. The Google Cloud VM sets `0`. |
+| `CLOUDFORGE_MAX_SANDBOXES` | `2` | Export sandboxes running at once on this machine, cloud and AI together, with at most one per person. Each may use 4 GB of memory. The Google Cloud VM sets `1`. |
 | `CLOUDFORGE_RETAIN_CHAT_DAYS` | `365` | Applied by `python tasks.py purge`. |
 | `CLOUDFORGE_RETAIN_CALL_DAYS` | `400` | Model call records; applied by `python tasks.py purge`. |
 

@@ -150,6 +150,23 @@ def _work(
                 call_row(intent.TASK, routed.turn, routed.prompt_version, trace)
                 | {"ir_version_before": start.version, "ir_version_after": start.version},
             )
+        elif routed.error is not None and routed.error.cost_usd > 0:
+            # A router call that failed after the model answered (a refusal, a cut-off or bad
+            # JSON) was still billed, so it counts against the monthly budget too.
+            remaining -= routed.error.cost_usd
+            store.add_llm_call(
+                start.id,
+                {
+                    "model": llm.config.tasks[intent.TASK].model,
+                    "cost_usd": str(routed.error.cost_usd),
+                    "stop_reason": routed.error.code,
+                    "trace_id": trace,
+                    "task": intent.TASK,
+                    "prompt_version": routed.prompt_version,
+                    "ir_version_before": start.version,
+                    "ir_version_after": start.version,
+                },
+            )
         if routed.refusal:
             store.add_message(
                 start.id, "assistant", routed.refusal, trace, start.version, start.version

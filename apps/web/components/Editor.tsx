@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadState } from "@/components/LoadState";
 import {
   applyNodeChanges,
   Background,
@@ -83,6 +84,11 @@ function Canvas({ projectId }: { projectId: string }) {
   const [services, setServices] = useState<ProviderServices | null>(null);
   const [needs, setNeeds] = useState<Need[]>([]);
   const [state, setState] = useState<ProjectState | null>(null);
+  // Several open designs are told apart by their tab titles.
+  const title = state?.name;
+  useEffect(() => {
+    if (title) document.title = `${title} · CloudForge`;
+  }, [title]);
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
@@ -149,7 +155,7 @@ function Canvas({ projectId }: { projectId: string }) {
           await task();
         })
         .catch(async (e: Error) => {
-          setError(e.message);
+          setError(`Not applied: ${e.message}`);
           // Redraw from the server so a refused drag snaps back.
           show(await api.getProject(projectId));
         })
@@ -161,8 +167,8 @@ function Canvas({ projectId }: { projectId: string }) {
 
   // The full service lists are large and only fill the palette, so the design does not wait for them.
   useEffect(() => {
-    api.services().then(setServices, (e: Error) => setError(e.message));
-    api.needs().then(setNeeds, (e: Error) => setError(e.message));
+    api.services().then(setServices, (e: Error) => setError(`Could not load the service list: ${e.message}`));
+    api.needs().then(setNeeds, (e: Error) => setError(`Could not load the needs list: ${e.message}`));
   }, []);
 
   useEffect(() => {
@@ -178,7 +184,7 @@ function Canvas({ projectId }: { projectId: string }) {
         }
         show(p);
       },
-      (e: Error) => setError(e.message),
+      (e: Error) => setError(`Could not open this design: ${e.message}`),
     );
   }, [projectId, show]);
 
@@ -329,8 +335,14 @@ function Canvas({ projectId }: { projectId: string }) {
     [kinds, containerAt, selectedNode, edit],
   );
 
+  // A mouse or touch drag is saved by onNodeDragStop. Arrow keys move a selected part without a
+  // drag, so those moves are collected here and saved once the keys stop.
+  const dragging = useRef(false);
+  const keyMoves = useRef<{ ids: Set<string>; timer?: ReturnType<typeof setTimeout> }>({ ids: new Set() });
+
   const onNodeDragStop = useCallback(
     (_: unknown, dragged: CanvasNode) => {
+      dragging.current = false;
       if (dragged.id === INTERNET) {
         run(() => saveLayout({ [INTERNET]: dragged.position }));
         return;
@@ -356,6 +368,25 @@ function Canvas({ projectId }: { projectId: string }) {
     (changes: NodeChange<CanvasNode>[]) => {
       setNodes((current) => applyNodeChanges(changes, current));
       for (const change of changes) {
+        // Enter or Space on a focused part selects it without a click, so the Inspector follows here.
+        if (change.type === "select" && change.selected) {
+          setSelectedNode(change.id === INTERNET ? null : change.id);
+          setSelectedEdge(null);
+        }
+        if (change.type === "position" && change.dragging === false && !dragging.current) {
+          const moves = keyMoves.current;
+          moves.ids.add(change.id);
+          clearTimeout(moves.timer);
+          moves.timer = setTimeout(() => {
+            const patch: Layout = {};
+            for (const id of moves.ids) {
+              const node = flow.getNode(id);
+              if (node) patch[id] = id === INTERNET ? node.position : { ...node.position, width: node.width, height: node.height };
+            }
+            moves.ids = new Set();
+            if (Object.keys(patch).length) run(() => saveLayout(patch));
+          }, 500);
+        }
         if (change.type === "dimensions" && change.resizing === false) {
           const node = flow.getNode(change.id);
           if (node) {
@@ -441,7 +472,7 @@ function Canvas({ projectId }: { projectId: string }) {
   );
 
   if (!state || !catalog) {
-    return <p className="p-8">{error || "Loading…"}</p>;
+    return <LoadState error={error} />;
   }
 
   const edges: FlowEdge[] = graph.edges.map((e) => ({ ...e, selected: e.id === selectedEdge }));
@@ -614,7 +645,7 @@ function Canvas({ projectId }: { projectId: string }) {
       </header>
       {error && (
         <div role="alert" className="flex justify-between bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>Not applied: {error}</span>
+          <span>{error}</span>
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
@@ -832,6 +863,9 @@ function Canvas({ projectId }: { projectId: string }) {
             // A phone sees only a corner of the diagram at full size, so it opens fitted to the screen.
             onInit={(instance) => {
               if (matchMedia("(max-width: 767px)").matches) requestAnimationFrame(() => instance.fitView());
+            }}
+            onNodeDragStart={() => {
+              dragging.current = true;
             }}
             onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}

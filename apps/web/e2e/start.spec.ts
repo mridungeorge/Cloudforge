@@ -11,7 +11,7 @@ async function signedIn(page: import("@playwright/test").Page, email: string) {
 test("a new design starts from a template in the chosen region and environment", async ({ page }) => {
   await signedIn(page, "template@example.com");
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("orders");
+  await page.getByLabel("Design name").fill("orders");
   await page.getByLabel("Region").selectOption({ label: "Australia Southeast (Melbourne)" });
   await page.getByLabel("Environment").selectOption("staging");
   const choice = page.getByRole("button", { name: /^Serverless API/ });

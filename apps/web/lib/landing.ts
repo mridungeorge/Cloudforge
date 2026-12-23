@@ -15,6 +15,8 @@ export type Figures = {
         region: string;
         on_demand: string;
         reserved_3y: string;
+        /** Share of the on-demand bill that has a commitment price; 0 means none is loaded. */
+        committed_share_pct?: string;
         low: string;
         high: string;
         availability_pct: string;
@@ -103,9 +105,16 @@ export function CLOUD_ROWS(f: Figures): CloudRow[] {
       total: money(c.on_demand),
       to: Number(c.on_demand),
       width: Math.round((Number(c.on_demand) / most) * 100),
-      note: `Range ${money(c.low)} to ${money(c.high)}. ${money(c.reserved_3y)} a month on a 3-year commitment.`,
+      note: `Range ${money(c.low)} to ${money(c.high)}. ${commitmentNote(c.reserved_3y, c.committed_share_pct)}`,
     };
   });
+}
+
+/** A commitment total only means something for the share of the bill that can be committed. */
+export function commitmentNote(reserved: string, share: string | undefined): string {
+  if (share === "0") return "No commitment prices are loaded for these services yet.";
+  if (share === undefined || share === "100") return `${money(reserved)} a month on a 3-year commitment.`;
+  return `${money(reserved)} a month on a 3-year commitment, which covers ${share}% of the bill.`;
 }
 
 export const LINES = [

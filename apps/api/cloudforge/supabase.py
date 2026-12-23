@@ -30,6 +30,7 @@ from cloudforge.store import (
     ProjectSummary,
     State,
     VersionInfo,
+    _check_version,
     _now,
     in_domain,
 )
@@ -341,6 +342,7 @@ class SupabaseStore:
         return AiIR.model_validate(self._document(project_id, version))
 
     def _document(self, project_id: str, version: int) -> dict[str, Any]:
+        _check_version(project_id, version)
         rows = self._select(
             "ir_versions", select="document", project_id=f"eq.{project_id}", version=f"eq.{version}"
         )
@@ -385,6 +387,7 @@ class SupabaseStore:
         return self._get(project_id, kind)
 
     def set_layout(self, project_id: str, version: int, layout: dict[str, Any]) -> None:
+        _check_version(project_id, version)
         self._rpc("set_layout", p_project=project_id, p_version=version, p_positions=layout)
 
     # -- members

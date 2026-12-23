@@ -230,6 +230,16 @@ def _audit(db: sqlite3.Connection, project_id: str, action: str, **detail: Any) 
     )
 
 
+MAX_VERSION = 2**31 - 1
+
+
+def _check_version(project_id: str, version: int) -> None:
+    """A version number no design can reach is simply not found: the database's integer
+    column would otherwise fail on it with an error the caller sees as a 500."""
+    if not 1 <= version <= MAX_VERSION:
+        raise NotFound(f"{project_id} version {version}")
+
+
 class Store:
     # postgres.py reuses every query here and replaces only this, __init__ and _db.
     domain_sql = "json_extract(v.document, '$.domain')"
@@ -244,6 +254,11 @@ class Store:
                 for name, kind in columns.items():
                     if name not in have:
                         db.execute(f"alter table {table} add column {name} {kind}")
+
+    def ping(self) -> None:
+        """Raises if the database cannot answer; the health check calls it."""
+        with self._db() as db:
+            db.execute("select 1").fetchone()
 
     @contextmanager
     def _db(self, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -351,6 +366,7 @@ class Store:
         return AiIR.model_validate_json(self._document(project_id, version))
 
     def _document(self, project_id: str, version: int) -> str:
+        _check_version(project_id, version)
         with self._db() as db:
             self._project(db, project_id)
             row = db.execute(
@@ -432,6 +448,7 @@ class Store:
             return self._state(db, project_id, kind)
 
     def set_layout(self, project_id: str, version: int, layout: dict[str, Any]) -> None:
+        _check_version(project_id, version)
         with self._db(write=True) as db:
             changed = db.execute(
                 "update versions set layout = ? where project_id = ? and version = ?",

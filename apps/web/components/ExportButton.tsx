@@ -1,7 +1,7 @@
 "use client";
 
 // Starts validation and offers the zip only if every step passed.
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { api, CLOUD_NAMES, type BlueprintDelta, type BundleDiff, type Cloud } from "@/lib/api";
 import { GitHubPush, RESUME_KEY } from "./GitHubPush";
 
@@ -21,7 +21,16 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
   const [since, setSince] = useState(1);
   const [delta, setDelta] = useState<BlueprintDelta | null>(null);
   const [comparing, setComparing] = useState(false);
-  const running = job?.status === "running";
+  const [starting, setStarting] = useState(false);
+  const running = starting || job?.status === "running";
+  // Set when the button goes away (another cloud, another page), so its polling stops.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
 
   // After connecting GitHub the page reloads; bring back the bundle that was about to be pushed.
   useEffect(() => {
@@ -35,26 +44,53 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
     if (savedProject !== projectId) return;
     fetch(`/api/v1/exports/${encodeURIComponent(jobId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: ExportStatus | null) => body && setJob(body));
+      .then((body: ExportStatus | null) => body && setJob(body))
+      .catch(() => {}); // the bundle can be exported again
   }, [projectId]);
 
   const start = async () => {
+    if (running) return; // a double click must not start two exports
+    setStarting(true);
     setError("");
     setJob(null);
     const url = `/api/v1/projects/${encodeURIComponent(projectId)}/export?cloud=${cloud}${
       narrate ? "&narrate=true" : ""
     }`;
-    let response = await fetch(url, { method: "POST" });
-    for (;;) {
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(typeof body?.detail === "string" ? body.detail : "The export failed.");
-        return;
+    let body: ExportStatus | null = null;
+    let misses = 0;
+    try {
+      let response = await fetch(url, { method: "POST" });
+      for (;;) {
+        const read = await response.json().catch(() => null);
+        if (!response.ok) {
+          setJob(null);
+          setError(typeof read?.detail === "string" ? read.detail : "The export failed.");
+          return;
+        }
+        body = read as ExportStatus;
+        if (gone.current) return;
+        setJob(body);
+        if (body.status !== "running") return;
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (gone.current) return;
+        // A dropped connection while the sandbox works is retried a few times before giving up.
+        for (;;) {
+          try {
+            response = await fetch(`/api/v1/exports/${encodeURIComponent(body.id)}`, { cache: "no-store" });
+            misses = 0;
+            break;
+          } catch (e) {
+            if (++misses >= 5) throw e;
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+          }
+        }
       }
-      setJob(body as ExportStatus);
-      if (body.status !== "running") return;
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      response = await fetch(`/api/v1/exports/${body.id}`, { cache: "no-store" });
+    } catch {
+      if (gone.current) return;
+      setJob(null);
+      setError("Lost touch with CloudForge while checking the bundle. Export again to retry.");
+    } finally {
+      if (!gone.current) setStarting(false);
     }
   };
 
@@ -92,7 +128,7 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
         Terraform, server setup, a local test lab and the design document for {CLOUD_NAMES[cloud]}.
       </span>
       <button className="btn-primary" disabled={running} onClick={start}>
-        {running ? "Checking the project…" : "Export project"}
+        {running ? "Checking the design…" : "Export design"}
       </button>
       <label className="flex items-center gap-1 text-xs" title="One model call per section">
         <input type="checkbox" checked={narrate} onChange={(e) => setNarrate(e.target.checked)} />

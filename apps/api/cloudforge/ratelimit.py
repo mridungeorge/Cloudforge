@@ -23,7 +23,14 @@ LIMITS = {
     # Cost, availability and review runs: each can take seconds of CPU on a large design.
     "comments": ("CLOUDFORGE_COMMENTS_PER_HOUR", 120),
     "engines": ("CLOUDFORGE_ENGINE_RUNS_PER_HOUR", 1200),
+    # Every edit stores a whole copy of the design, so edits and new designs are counted too.
+    "edits": ("CLOUDFORGE_EDITS_PER_HOUR", 1200),
+    "projects": ("CLOUDFORGE_NEW_DESIGNS_PER_HOUR", 60),
 }
+HEAVY = 10
+"""What one call that measures many copies of a design, or generates every file, is charged in
+engine runs: suggestions and options price and review up to 12 copies, and the code preview
+runs the generators."""
 MAX_KEYS = 50_000
 """Keys held at once. Sign-in keys include the email sent, so callers can invent new ones."""
 
@@ -33,8 +40,9 @@ class Limiter:
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
-    def wait(self, key: str, limit: int, window: float, now: float) -> int:
-        """Record a request and return 0, or return the seconds to wait without recording it."""
+    def wait(self, key: str, limit: int, window: float, now: float, cost: int = 1) -> int:
+        """Record a request that counts `cost` times and return 0, or return the seconds to wait
+        without recording it."""
         with self._lock:
             # Re-inserted on each use, so the dict runs from least to most recently used.
             hits = self._hits.pop(key, None)
@@ -44,9 +52,13 @@ class Limiter:
                 self._trim(now - window, key)
             while hits and hits[0] <= now - window:
                 hits.popleft()
-            if len(hits) >= limit:
-                return max(1, math.ceil(hits[0] + window - now)) if hits else int(window)
-            hits.append(now)
+            if cost > limit:
+                return int(window)
+            if len(hits) + cost > limit:
+                # Wait until enough of the oldest hits leave the window to make room.
+                oldest = hits[len(hits) + cost - limit - 1]
+                return max(1, math.ceil(oldest + window - now))
+            hits.extend([now] * cost)
             return 0
 
     def _trim(self, expired: float, current: str) -> None:
@@ -70,10 +82,10 @@ def address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def check(group: str, key: str) -> None:
+def check(group: str, key: str, cost: int = 1) -> None:
     variable, default = LIMITS[group]
     limit = int(os.environ.get(variable, default))
-    if seconds := limiter.wait(f"{group}:{key}", limit, HOUR, time.monotonic()):
+    if seconds := limiter.wait(f"{group}:{key}", limit, HOUR, time.monotonic(), cost):
         raise HTTPException(
             429,
             f"Too many requests. Try again in {seconds} seconds.",

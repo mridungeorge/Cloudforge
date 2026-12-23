@@ -1,7 +1,7 @@
 """Context, latency and availability for AI designs (AFR-06, AFR-07, ANFR-01, ANFR-03)."""
 
 import copy
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 import pytest
@@ -119,8 +119,9 @@ def test_availability_multiplies_published_figures(
     rag["edges"] = [e for e in rag["edges"] if "vectors" not in (e["from"], e["to"])]
     (path,) = assess(design(rag, ai_catalog), aws).paths
     assert len(path.components) == 5
-    assert path.composite_pct == (Decimal("0.999") ** 5 * 100).quantize(Decimal("0.0001"))
-    assert path.meets_target is False  # 99.5010 against a 99.9 target
+    expected = (Decimal("0.999") ** 5 * 100).quantize(Decimal("0.0001"), ROUND_DOWN)
+    assert path.composite_pct == expected
+    assert path.meets_target is False  # 99.5009 against a 99.9 target
     assert all(c.source_url for c in path.components)
 
 

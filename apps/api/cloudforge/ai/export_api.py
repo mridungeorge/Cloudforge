@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from cloudforge import ratelimit, team_api
+from cloudforge import export_slots, ratelimit, team_api
 from cloudforge.ai import blueprint, pipeline
 from cloudforge.ai.deps import AiCatalogDep
 from cloudforge.ai.generate import GenerationError, node_files, render
@@ -35,7 +35,6 @@ from cloudforge.store import NotFound
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/ai", tags=["ai export"])
-MAX_RUNNING = 2
 KEPT = 20
 
 
@@ -61,17 +60,16 @@ class _Job:
     status: AiExportStatus
     project_id: str
     files: dict[str, str] = field(default_factory=dict)
+    user_id: str = ""  # who started it: one running export per person (export_slots)
 
 
 _jobs: "OrderedDict[str, _Job]" = OrderedDict()
 _lock = threading.Lock()
+export_slots.register(_jobs)
 
 
 def _trim() -> None:
-    """Drop the oldest finished jobs past KEPT. Running jobs stay, so MAX_RUNNING counts them."""
-    finished = [key for key, job in _jobs.items() if job.status.status != "running"]
-    for key in finished[: max(0, len(_jobs) - KEPT)]:
-        del _jobs[key]
+    export_slots.trim(_jobs, KEPT)
 
 
 def failed_nodes(output: str, files: dict[str, str]) -> list[str]:
@@ -151,12 +149,11 @@ def start_export(
     except GenerationError as error:
         raise HTTPException(422, str(error)) from error
     with _lock:
-        if sum(j.status.status == "running" for j in _jobs.values()) >= MAX_RUNNING:
-            raise HTTPException(429, "other exports are being validated; try again shortly")
+        export_slots.claim(user.id)
         status = AiExportStatus(
             id=uuid.uuid4().hex, version=project.version, lens=lens, status="running"
         )
-        job = _Job(status, project_id, files)
+        job = _Job(status, project_id, files, user_id=user.id)
         _jobs[status.id] = job
         _trim()
     store.record(project_id, "export.created", id=status.id, version=status.version, lens=lens)
