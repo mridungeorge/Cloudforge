@@ -33,7 +33,7 @@ clouds:
     provider: azurerm
     docs_url: https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions
   gcp:
-    service: Pub/Sub or Cloud Tasks
+    service: Pub/Sub
     terraform_template: gcp/queue
     provider: google
     docs_url: https://docs.cloud.google.com/pubsub/docs/overview

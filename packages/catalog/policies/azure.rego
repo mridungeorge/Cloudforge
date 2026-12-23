@@ -77,6 +77,7 @@ untaggable := {
 	"azurerm_servicebus_subscription",
 	"azurerm_servicebus_topic",
 	"azurerm_storage_container",
+	"azurerm_storage_share",
 	"azurerm_storage_management_policy",
 	"azurerm_subnet",
 	"azurerm_subnet_nat_gateway_association",
@@ -88,6 +89,11 @@ untaggable := {
 	"azurerm_private_dns_a_record",
 	"azurerm_key_vault_key",
 	"azurerm_key_vault_secret",
+	"azurerm_eventgrid_event_subscription",
+	"azurerm_eventhub",
+	"azurerm_management_group",
+	"azurerm_management_group_policy_assignment",
+	"azurerm_management_group_subscription_association",
 }
 
 # Required tags: every taggable Azure resource carries the tag map.

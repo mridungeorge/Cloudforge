@@ -7,1417 +7,1653 @@
    "id": "amazon-athena",
    "name": "Amazon Athena",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-athena"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-athena",
+   "summary": "Amazon Athena is an interactive query service that makes it easy to analyze data in Amazon S3 using standard SQL."
   },
   {
    "id": "amazon-cloudsearch",
    "name": "Amazon CloudSearch",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-cloudsearch"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-cloudsearch",
+   "summary": "Amazon CloudSearch is a managed service in the AWS Cloud that makes it simple and cost-effective to set up, manage, and scale a search solution for your website or application."
   },
   {
    "id": "amazon-data-firehose",
    "name": "Amazon Data Firehose",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-firehose"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-firehose",
+   "summary": "Amazon Data Firehose is the easiest way to reliably load streaming data into data stores and analytics tools."
   },
   {
    "id": "amazon-datazone",
    "name": "Amazon DataZone",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-datazone"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-datazone",
+   "summary": "Amazon DataZone is a data management service that you can use to publish data and make it available to the business data catalog through your personalized web application."
   },
   {
    "id": "amazon-emr",
    "name": "Amazon EMR",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-emr"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-emr",
+   "summary": "Amazon EMR is the industry-leading cloud big data platform for processing vast amounts of data using open source tools such as Apache Spark, Apache Hive, Apache HBase, Apache Flink, Apache Hudi, and Presto."
   },
   {
    "id": "amazon-finspace",
    "name": "Amazon FinSpace",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-finspace"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-finspace",
+   "summary": "Amazon FinSpace is a data management and analytics service purpose-built for the financial services industry (FSI)."
   },
   {
    "id": "amazon-kinesis",
    "name": "Amazon Kinesis",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis",
+   "summary": "Amazon Kinesis makes it easy to collect, process, and analyze real-time, streaming data so you can get timely insights and react quickly to new information."
   },
   {
    "id": "amazon-kinesis-data-streams",
    "name": "Amazon Kinesis Data Streams",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-streams"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-streams",
+   "summary": "Amazon Kinesis Data Streams is a massively scalable and durable real-time data streaming service."
   },
   {
    "id": "amazon-kinesis-video-streams",
    "name": "Amazon Kinesis Video Streams",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-video"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-video",
+   "summary": "Amazon Kinesis Video Streams makes it easy to securely stream video from connected devices to AWS for analytics, ML, playback, and other processing."
   },
   {
    "id": "amazon-managed-service-for-apache-flink",
    "name": "Amazon Managed Service for Apache Flink",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-analytics"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-kinesis-analytics",
+   "summary": "Amazon Managed Service for Apache Flink is the easiest way to analyze streaming data, gain actionable insights, and respond to your business and customer needs in real time."
   },
   {
    "id": "amazon-managed-streaming-for-apache-kafka-amazon-msk",
    "name": "Amazon Managed Streaming for Apache Kafka (Amazon MSK)",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-managed-streaming"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-managed-streaming",
+   "summary": "Amazon Managed Streaming for Apache Kafka (Amazon MSK) is a fully managed service that makes it easy for you to build and run applications that use Apache Kafka to process streaming data."
   },
   {
    "id": "amazon-opensearch-serverless",
    "name": "Amazon OpenSearch Serverless",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-serverless"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-serverless",
+   "summary": "Amazon OpenSearch Serverless is a serverless option in Amazon OpenSearch Service."
   },
   {
    "id": "amazon-opensearch-service",
    "name": "Amazon OpenSearch Service",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-opensearch-service",
+   "summary": "Amazon OpenSearch Service (OpenSearch Service) makes it easy to deploy, secure, operate, and scale OpenSearch to search, analyze, and visualize data in real-time."
   },
   {
    "id": "amazon-redshift",
    "name": "Amazon Redshift",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift",
+   "summary": "Amazon Redshift is the most widely used cloud data warehouse."
   },
   {
    "id": "amazon-redshift-serverless",
    "name": "Amazon Redshift Serverless",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift-serverless"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-redshift-serverless",
+   "summary": "Amazon Redshift Serverless makes it easier to run and scale analytics without having to manage your data warehouse infrastructure."
   },
   {
    "id": "aws-clean-rooms",
    "name": "AWS Clean Rooms",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-clean-rooms"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-clean-rooms",
+   "summary": "AWS Clean Rooms helps companies and their partners more easily and securely analyze and collaborate on their collective datasets–without sharing or copying one another's underlying data."
   },
   {
    "id": "aws-data-exchange",
    "name": "AWS Data Exchange",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-exchange"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-exchange",
+   "summary": "AWS Data Exchange makes it easy to find, subscribe to, and use third-party data in the cloud."
   },
   {
    "id": "aws-data-pipeline",
    "name": "AWS Data Pipeline",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-pipeline"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-data-pipeline",
+   "summary": "AWS Data Pipeline is a web service that helps you reliably process and move data between different AWS compute and storage services, as well as on-premises data sources, at speciﬁed intervals."
   },
   {
    "id": "aws-entity-resolution",
    "name": "AWS Entity Resolution",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-entity-resolution"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-entity-resolution",
+   "summary": "AWS Entity Resolution is a service that helps you match and link related records stored across multiple applications, channels, and data stores without building a custom solution."
   },
   {
    "id": "aws-glue",
    "name": "AWS Glue",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-glue"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-glue",
+   "summary": "AWS Glue is a fully managed extract, transform, and load (ETL) service that makes it easy for customers to prepare and load their data for analytics."
   },
   {
    "id": "aws-lake-formation",
    "name": "AWS Lake Formation",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-lake-formation"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#aws-lake-formation",
+   "summary": "AWS Lake Formation is a service that makes it easy to set up a secure data lake in days."
   },
   {
    "id": "quick",
    "name": "Quick",
    "category": "Analytics",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-quicksight"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html#amazon-quicksight",
+   "summary": "Quick is a fast, cloud-powered business intelligence (BI) service that makes it easy for you to deliver insights to everyone in your organization."
   },
   {
    "id": "amazon-appflow",
    "name": "Amazon AppFlow",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-appflow"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-appflow",
+   "summary": "Amazon AppFlow is a fully managed integration service that enables you to securely transfer data between Software-as-a-Service (SaaS) applications such as Salesforce, Zendesk, Slack, and ServiceNow, and AWS services such as Amazon S3 and…"
   },
   {
    "id": "amazon-eventbridge",
    "name": "Amazon EventBridge",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-eventbridge"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-eventbridge",
+   "summary": "Amazon EventBridge is a serverless event bus that makes it easier to build event-driven applications at scale using events generated from your applications, integrated Software-as-a-Service (SaaS) applications, and AWS services."
   },
   {
    "id": "amazon-managed-workflows-for-apache-airflow-mwaa",
    "name": "Amazon Managed Workflows for Apache Airflow (MWAA)",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mwaa"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mwaa",
+   "summary": "Amazon Managed Workflows for Apache Airflow (MWAA) is a managed orchestration service for Apache Airflow that makes it easier to set up and operate end-to-end data pipelines in the cloud at scale."
   },
   {
    "id": "amazon-mq",
    "name": "Amazon MQ",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mq"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-mq",
+   "summary": "Amazon MQ is a managed message broker service for Apache ActiveMQ Classic and RabbitMQ that makes it easy to set up and operate message brokers in the cloud."
   },
   {
    "id": "amazon-simple-notification-service",
    "name": "Amazon Simple Notification Service",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sns"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sns",
+   "summary": "Amazon Simple Notification Service (Amazon SNS) is a highly available, durable, secure, fully managed pub/sub messaging service that enables you to decouple microservices, distributed systems, and serverless applications."
   },
   {
    "id": "amazon-simple-queue-service",
    "name": "Amazon Simple Queue Service",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sqs"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-sqs",
+   "summary": "Amazon Simple Queue Service (Amazon SQS) is a fully managed message queuing service that enables you to decouple and scale microservices, distributed systems, and serverless applications."
   },
   {
    "id": "amazon-simple-workflow-service",
    "name": "Amazon Simple Workflow Service",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-swf"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#amazon-swf",
+   "summary": "Amazon Simple Workflow Service (Amazon SWF) helps developers build, run, and scale background jobs that have parallel or sequential steps."
   },
   {
    "id": "aws-b2b-data-interchange",
    "name": "AWS B2B Data Interchange",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-b2b-data-interchange"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-b2b-data-interchange",
+   "summary": "AWS B2B Data Interchange (B2Bi) automates the transformation of Electronic Data Interchange (EDI) documents into JSON and XML formats to simplify your downstream data integrations."
   },
   {
    "id": "aws-step-functions",
    "name": "AWS Step Functions",
    "category": "Application integration",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-step-functions"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/application-integration.html#aws-step-functions",
+   "summary": "AWS Step Functions is a fully managed service that makes it easy to coordinate the components of distributed applications and microservices using visual workflows."
   },
   {
    "id": "amazon-managed-blockchain",
    "name": "Amazon Managed Blockchain",
    "category": "Blockchain",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/blockchain.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/blockchain.html",
+   "summary": "Amazon Managed Blockchain is a fully managed service that makes it easy to create and manage scalable blockchain networks using the popular open source frameworks Hyperledger Fabric and Ethereum."
   },
   {
    "id": "amazon-chime",
    "name": "Amazon Chime",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime",
+   "summary": "Amazon Chime is a communications service that transforms online meetings with a secure, easy-to-use application that you can trust."
   },
   {
    "id": "amazon-chime-sdk",
    "name": "Amazon Chime SDK",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime-sdk"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-chime-sdk",
+   "summary": "With the Amazon Chime SDK, builders can easily add real-time voice, video, and messaging powered by ML into their applications."
   },
   {
    "id": "amazon-pinpoint",
    "name": "Amazon Pinpoint",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-pinpoint"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-pinpoint",
+   "summary": "Amazon Pinpoint makes it easy to send targeted messages to your customers through multiple engagement channels."
   },
   {
    "id": "amazon-ses",
    "name": "Amazon SES",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-ses"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-ses",
+   "summary": "Amazon Simple Email Service (Amazon SES) is a cost-effective, flexible, and scalable email service that enables developers to send mail from within any application."
   },
   {
    "id": "amazon-workdocs",
    "name": "Amazon WorkDocs",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workdocs"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workdocs",
+   "summary": "NoticeNew customer sign-ups and account upgrades are no longer available for Amazon WorkDocs."
   },
   {
    "id": "amazon-workmail",
    "name": "Amazon WorkMail",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workmail"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-workmail",
+   "summary": "Amazon WorkMail is a secure, managed business email and calendar service with support for existing desktop and mobile email client applications."
   },
   {
    "id": "aws-appfabric",
    "name": "AWS AppFabric",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#aws-appfabric"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#aws-appfabric",
+   "summary": "AWS AppFabric is a fully managed service that aggregates and normalizes security data across software as a service (SaaS) applications."
   },
   {
    "id": "connect-customer",
    "name": "Connect Customer",
    "category": "Business applications",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-connect"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/business-applications.html#amazon-connect",
+   "summary": "Connect Customer is a self-service, omnichannel cloud contact center service that makes it easy for any business to deliver better customer service at lower cost."
   },
   {
    "id": "aws-billing-conductor",
    "name": "AWS Billing Conductor",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-billing-conductor"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-billing-conductor",
+   "summary": "AWS Billing Conductor is a fully managed service that can support the showback and chargeback workflows of AWS Solution Providers and Enterprise customers."
   },
   {
    "id": "aws-budgets",
    "name": "AWS Budgets",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-budgets"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-budgets",
+   "summary": "AWS Budgets gives you the ability to set custom budgets that alert you when your costs or usage exceed (or are forecasted to exceed) your budgeted amount."
   },
   {
    "id": "aws-cost-and-usage-report",
    "name": "AWS Cost and Usage Report",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-usage"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-usage",
+   "summary": "The AWS Cost and Usage Report is a single location for accessing comprehensive information about your AWS costs and usage."
   },
   {
    "id": "aws-cost-explorer",
    "name": "AWS Cost Explorer",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-explorer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#aws-cost-explorer",
+   "summary": "AWS Cost Explorer has an easy-to-use interface that lets you visualize, understand, and manage your AWS costs and usage over time."
   },
   {
    "id": "reserved-instance-ri-reporting",
    "name": "Reserved Instance (RI) reporting",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#reserved-instance"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#reserved-instance",
+   "summary": "AWS provides a number of RI-specific cost management solutions out-of-the-box to help you better understand and manage your RIs."
   },
   {
    "id": "savings-plans",
    "name": "Savings Plans",
    "category": "Cloud Financial Management",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#savings-plans"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-cost-management.html#savings-plans",
+   "summary": "Savings Plans is a flexible pricing model offering lower prices compared to On-Demand pricing, in exchange for a specific usage commitment (measured in $/hour) for a one or three-year period."
   },
   {
    "id": "amazon-ec2",
    "name": "Amazon EC2",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-ec2"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-ec2",
+   "summary": "Amazon Elastic Compute Cloud (Amazon EC2) is a web service that provides secure, resizable compute capacity in the cloud."
   },
   {
    "id": "amazon-ec2-auto-scaling",
    "name": "Amazon EC2 Auto Scaling",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#auto-scaling"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#auto-scaling",
+   "summary": "Amazon EC2 Auto Scaling helps you maintain application availability and allows you to automatically add or remove EC2 instances according to conditions you define."
   },
   {
    "id": "amazon-ec2-image-builder",
    "name": "Amazon EC2 Image Builder",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#ec2-image-builder"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#ec2-image-builder",
+   "summary": "EC2 Image Builder simplifies the building, testing, and deployment of VMs and container images for use on AWS or on-premises."
   },
   {
    "id": "amazon-lightsail",
    "name": "Amazon Lightsail",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-lightsail-compute"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-lightsail-compute",
+   "summary": "Amazon Lightsail is designed to be the easiest way to launch and manage a virtual private server with AWS."
   },
   {
    "id": "amazon-linux-2023",
    "name": "Amazon Linux 2023",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-linux-2023"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#amazon-linux-2023",
+   "summary": "Amazon Linux 2023 (AL2023) is our new Linux-based operating system for AWS that is designed to provide a secure, stable, high-performance environment to develop and run your cloud applications."
   },
   {
    "id": "aws-app-runner",
    "name": "AWS App Runner",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-app-runner"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-app-runner",
+   "summary": "AWS App Runner is a fully managed service that makes it easy for developers to quickly deploy containerized web applications and APIs, at scale and with no prior infrastructure experience required."
   },
   {
    "id": "aws-batch",
    "name": "AWS Batch",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-batch"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-batch",
+   "summary": "AWS Batch enables developers, scientists, and engineers to easily and efficiently run hundreds of thousands of batch computing jobs on AWS."
   },
   {
    "id": "aws-elastic-beanstalk",
    "name": "AWS Elastic Beanstalk",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-elastic-beanstalk"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-elastic-beanstalk",
+   "summary": "AWS Elastic Beanstalk is an easy-to-use service for deploying and scaling web applications and services developed with Java, .NET, PHP, Node.js, Python, Ruby, Go, and Docker on familiar servers such as Apache, Nginx, Passenger, and…"
   },
   {
    "id": "aws-fargate",
    "name": "AWS Fargate",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-fargate"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-fargate",
+   "summary": "AWS Fargate is a compute engine for Amazon ECS that allows you to run containers without having to manage servers or clusters."
   },
   {
    "id": "aws-lambda",
    "name": "AWS Lambda",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-lambda"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-lambda",
+   "summary": "AWS Lambda lets you run code without provisioning or managing servers."
   },
   {
    "id": "aws-outposts",
    "name": "AWS Outposts",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-outposts"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-outposts",
+   "summary": "AWS Outposts bring native AWS services, infrastructure, and operating models to virtually any data center, co-location space, or on-premises facility."
   },
   {
    "id": "aws-serverless-application-repository",
    "name": "AWS Serverless Application Repository",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-serverlessrepo"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-serverlessrepo",
+   "summary": "The AWS Serverless Application Repository enables you to quickly deploy code samples, components, and complete applications for common use cases such as web and mobile backends, event and data processing, logging, monitoring, Internet of…"
   },
   {
    "id": "aws-wavelength",
    "name": "AWS Wavelength",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-wavelength"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#aws-wavelength",
+   "summary": "AWS Wavelength is an AWS Infrastructure offering optimized for mobile edge computing applications."
   },
   {
    "id": "vmware-cloud-on-aws",
    "name": "VMware Cloud on AWS",
    "category": "Compute",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#vmware"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html#vmware",
+   "summary": "VMware Cloud on AWS is an integrated cloud offering jointly developed by AWS and VMware delivering a highly scalable, secure and innovative service that allows organizations to seamlessly migrate and extend their on-premises VMware…"
   },
   {
    "id": "amazon-elastic-container-registry",
    "name": "Amazon Elastic Container Registry",
    "category": "Containers",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-registry"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-registry",
+   "summary": "Amazon Elastic Container Registry (Amazon ECR) is a fully managed Docker container registry that makes it easy for developers to store, manage, and deploy Docker container images."
   },
   {
    "id": "amazon-elastic-container-service",
    "name": "Amazon Elastic Container Service",
    "category": "Containers",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-elastic-container-service",
+   "summary": "Amazon Elastic Container Service (Amazon ECS) is a highly scalable, high-performance container orchestration service that supports Docker containers and allows you to easily run and scale containerized applications on AWS."
   },
   {
    "id": "amazon-elastic-kubernetes-service",
    "name": "Amazon Elastic Kubernetes Service",
    "category": "Containers",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-eks"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#amazon-eks",
+   "summary": "Amazon Elastic Kubernetes Service (Amazon EKS) makes it easy to deploy, manage, and scale containerized applications using Kubernetes on AWS."
   },
   {
    "id": "aws-app2container",
    "name": "AWS App2Container",
    "category": "Containers",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#aws-app2container"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#aws-app2container",
+   "summary": "AWS App2Container (A2C) is a command-line tool for modernizing .NET and Java applications into containerized applications."
   },
   {
    "id": "red-hat-openshift-service-on-aws",
    "name": "Red Hat OpenShift Service on AWS",
    "category": "Containers",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#red-hat-openshift-service-on-aws"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/containers.html#red-hat-openshift-service-on-aws",
+   "summary": "Red Hat OpenShift Service on AWS (ROSA) provides an integrated experience to use OpenShift."
   },
   {
    "id": "aws-managed-services",
    "name": "AWS Managed Services",
    "category": "Customer enablement",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html",
+   "summary": "AWS Managed Services provides ongoing management of your AWS infrastructure so you can focus on your applications."
   },
   {
    "id": "aws-re-post-private",
    "name": "AWS re:Post Private",
    "category": "Customer enablement",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/customer-enablement.html",
+   "summary": "AWS re:Post Private is a private version of AWS re:Post for enterprises with Enterprise Support or Enterprise On-Ramp Support plans."
   },
   {
    "id": "amazon-aurora",
    "name": "Amazon Aurora",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-aurora"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-aurora",
+   "summary": "Amazon Aurora is a MySQL and PostgreSQL compatible relational database engine that combines the speed and availability of high-end commercial databases with the simplicity and cost-effectiveness of open source databases."
   },
   {
    "id": "amazon-documentdb-with-mongodb-compatibility",
    "name": "Amazon DocumentDB (with MongoDB compatibility)",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-documentdb"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-documentdb",
+   "summary": "Amazon DocumentDB (with MongoDB compatibility) is a fast, scalable, highly available, and fully managed document database service that supports MongoDB workloads."
   },
   {
    "id": "amazon-dynamodb",
    "name": "Amazon DynamoDB",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-dynamodb"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-dynamodb",
+   "summary": "Amazon DynamoDB is a key-value and document database that delivers single-digit millisecond performance at any scale."
   },
   {
    "id": "amazon-elasticache",
    "name": "Amazon ElastiCache",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-elasticache"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-elasticache",
+   "summary": "Amazon ElastiCache is a web service that makes it easy to deploy, operate, and scale an in-memory cache in the cloud."
   },
   {
    "id": "amazon-keyspaces-for-apache-cassandra",
    "name": "Amazon Keyspaces (for Apache Cassandra)",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-keyspaces"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-keyspaces",
+   "summary": "Amazon Keyspaces (for Apache Cassandra) is a scalable, highly available, and managed Apache Cassandra–compatible database service."
   },
   {
    "id": "amazon-lightsail-managed-databases",
    "name": "Amazon Lightsail managed databases",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-lightsail-database"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-lightsail-database",
+   "summary": "Amazon Lightsail managed databases are separate from compute workloads, so you can build applications and websites on Lightsail instances without interruption."
   },
   {
    "id": "amazon-memorydb",
    "name": "Amazon MemoryDB",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-memorydb-for-redis"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-memorydb-for-redis",
+   "summary": "Amazon MemoryDB is a Redis-compatible, durable, in-memory database service that delivers ultra-fast performance."
   },
   {
    "id": "amazon-neptune",
    "name": "Amazon Neptune",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-neptune"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-neptune",
+   "summary": "Amazon Neptune is a fast, reliable, fully managed graph database service that makes it easy to build and run applications that work with highly connected datasets."
   },
   {
    "id": "amazon-rds-for-db2",
    "name": "Amazon RDS for Db2",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-db2"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-db2",
+   "summary": "Amazon RDS for Db2 makes it easy to set up, operate, and scale Db2 deployments in the cloud."
   },
   {
    "id": "amazon-rds-on-vmware",
    "name": "Amazon RDS on VMware",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-vmware"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds-vmware",
+   "summary": "Amazon Relational Database Service (Amazon RDS) on VMware lets you deploy managed databases in on-premises VMware environments using the Amazon RDS technology enjoyed by hundreds of thousands of AWS customers."
   },
   {
    "id": "amazon-relational-database-service",
    "name": "Amazon Relational Database Service",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-rds",
+   "summary": "Amazon Relational Database Service (Amazon RDS) makes it easy to set up, operate, and scale a relational database in the cloud."
   },
   {
    "id": "amazon-timestream",
    "name": "Amazon Timestream",
    "category": "Databases",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-timestream"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html#amazon-timestream",
+   "summary": "Amazon Timestream is a fast, scalable, fully managed time series database service for IoT and operational applications that makes it easy to store and analyze trillions of events per day at 1/10th the cost of relational databases."
   },
   {
    "id": "amazon-codecatalyst",
    "name": "Amazon CodeCatalyst",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-codecatalyst"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-codecatalyst",
+   "summary": "Amazon CodeCatalyst is an integrated service for software development teams adopting continuous integration/continuous deployment (CI/CD) practices into their software development process."
   },
   {
    "id": "amazon-corretto",
    "name": "Amazon Corretto",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-corretto"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-corretto",
+   "summary": "Amazon Corretto is a no-cost, multiplatform, production-ready distribution of the Open Java Development Kit (OpenJDK)."
   },
   {
    "id": "amazon-q-developer",
    "name": "Amazon Q Developer",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-q-developer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#amazon-q-developer",
+   "summary": "Amazon Q Developer (formerly Amazon CodeWhisperer) assists developers and IT professionals with their tasks—from coding, testing, and upgrading applications, to diagnosing errors, performing security scanning and fixes, and optimizing AWS…"
   },
   {
    "id": "aws-cloud9",
    "name": "AWS Cloud9",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloud9"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloud9",
+   "summary": "AWS Cloud9 is a cloud-based integrated development environment (IDE) that lets you write, run, and debug your code with just a browser."
   },
   {
    "id": "aws-cloudshell",
    "name": "AWS CloudShell",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloudshell"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-cloudshell",
+   "summary": "AWS CloudShell is a browser-based shell that makes it easy to securely manage, explore, and interact with your AWS resources."
   },
   {
    "id": "aws-codeartifact",
    "name": "AWS CodeArtifact",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codeartifact"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codeartifact",
+   "summary": "AWS CodeArtifact is a fully managed artifact repository service that makes it easy for organizations of any size to securely store, publish, and share software packages used in their software development process."
   },
   {
    "id": "aws-codebuild",
    "name": "AWS CodeBuild",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codebuild"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codebuild",
+   "summary": "AWS CodeBuild is a fully managed build service that compiles source code, runs tests, and produces software packages that are ready to deploy."
   },
   {
    "id": "aws-codecommit",
    "name": "AWS CodeCommit",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codecommit"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codecommit",
+   "summary": "AWS CodeCommit is a fully managed source control service that makes it easy for companies to host secure and highly scalable private Git repositories."
   },
   {
    "id": "aws-codedeploy",
    "name": "AWS CodeDeploy",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codedeploy"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codedeploy",
+   "summary": "AWS CodeDeploy is a service that automates code deployments to any instance, including EC2 instances and instances running on premises."
   },
   {
    "id": "aws-codepipeline",
    "name": "AWS CodePipeline",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codepipeline"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-codepipeline",
+   "summary": "AWS CodePipeline is a fully managed continuous delivery service that helps you automate your release pipelines for fast and reliable application and infrastructure updates."
   },
   {
    "id": "aws-fault-injection-service",
    "name": "AWS Fault Injection Service",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-fault-injection-simulator"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-fault-injection-simulator",
+   "summary": "AWS Fault Injection Service is a fully managed service for running fault injection experiments on AWS that makes it easier to improve an application’s performance, observability, and resiliency."
   },
   {
    "id": "aws-infrastructure-composer",
    "name": "AWS Infrastructure Composer",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-application-composer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-application-composer",
+   "summary": "AWS Infrastructure Composer helps you visually compose and configure serverless applications from AWS services backed by deployment-ready infrastructure as code (IaC)."
   },
   {
    "id": "aws-x-ray",
    "name": "AWS X-Ray",
    "category": "Developer tools",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-x-ray"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/developer-tools.html#aws-x-ray",
+   "summary": "AWS X-Ray helps developers analyze and debug distributed applications in production or under development, such as those built using a microservices architecture."
   },
   {
    "id": "amazon-workspaces",
    "name": "Amazon WorkSpaces",
    "category": "End user computing",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html",
+   "summary": "Amazon WorkSpaces is a fully managed, secure cloud desktop service."
   },
   {
    "id": "amazon-workspaces-applications",
    "name": "Amazon WorkSpaces Applications",
    "category": "End user computing",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html",
+   "summary": "Amazon WorkSpaces Applications is a fully managed application streaming service."
   },
   {
    "id": "amazon-workspaces-core",
    "name": "Amazon WorkSpaces Core",
    "category": "End user computing",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html",
+   "summary": "Amazon WorkSpaces Core provides cloud-based, fully managed virtual desktop infrastructure (VDI) accessible to third-party VDI management solutions."
   },
   {
    "id": "amazon-workspaces-thin-client",
    "name": "Amazon WorkSpaces Thin Client",
    "category": "End user computing",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html",
+   "summary": "Amazon WorkSpaces Thin Client is a cost-effective thin client device that is built to work with AWS End User Computing (EUC) virtual desktops to provide users with a complete cloud desktop solution."
   },
   {
    "id": "amazon-workspaces-web",
    "name": "Amazon Workspaces Web",
    "category": "End user computing",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/end-user-computing.html",
+   "summary": "Amazon WorkSpaces Web is a low-cost, fully managed workspace built specifically to facilitate secure access to internal websites and software-as-a-service (SaaS) applications from existing web browsers, without the administrative burden of…"
   },
   {
    "id": "amazon-location-service",
    "name": "Amazon Location Service",
    "category": "Frontend web and mobile services",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#amazon-location-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#amazon-location-service",
+   "summary": "Amazon Location Service makes it easy for developers to add location functionality to applications without compromising data security and user privacy."
   },
   {
    "id": "aws-amplify",
    "name": "AWS Amplify",
    "category": "Frontend web and mobile services",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-amplify"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-amplify",
+   "summary": "AWS Amplify makes it easy to create, configure, and implement scalable mobile applications powered by AWS."
   },
   {
    "id": "aws-appsync",
    "name": "AWS AppSync",
    "category": "Frontend web and mobile services",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-appsync"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-appsync",
+   "summary": "AWS AppSync is a serverless back-end for mobile, web, and enterprise applications."
   },
   {
    "id": "aws-device-farm",
    "name": "AWS Device Farm",
    "category": "Frontend web and mobile services",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-device-farm"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/mobile-services.html#aws-device-farm",
+   "summary": "AWS Device Farm is an app testing service that lets you test and interact with your Android, iOS, and web apps on many devices at once, or reproduce issues on a device in real time."
   },
   {
    "id": "amazon-gamelift-servers",
    "name": "Amazon GameLift Servers",
    "category": "Game tech",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/game-tech.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/game-tech.html",
+   "summary": "Amazon GameLift Servers is a managed service for deploying, operating, and scaling dedicated game servers for session-based multiplayer games."
   },
   {
    "id": "aws-iot-analytics",
    "name": "AWS IoT Analytics",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-analytics"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-analytics",
+   "summary": "AWS IoT Analytics is a fully managed service that makes it easy to run and operationalize sophisticated analytics on massive volumes of IoT data without having to worry about the cost and complexity typically required to build an IoT…"
   },
   {
    "id": "aws-iot-button",
    "name": "AWS IoT Button",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-button"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-button",
+   "summary": "The AWS IoT Button is a programmable button based on the Amazon Dash Button hardware."
   },
   {
    "id": "aws-iot-core",
    "name": "AWS IoT Core",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-core"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-core",
+   "summary": "AWS IoT Core is a managed cloud service that lets connected devices easily and securely interact with cloud applications and other devices."
   },
   {
    "id": "aws-iot-device-defender",
    "name": "AWS IoT Device Defender",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-defender"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-defender",
+   "summary": "AWS IoT Device Defender is a fully managed service that helps you secure your fleet of IoT devices."
   },
   {
    "id": "aws-iot-device-management",
    "name": "AWS IoT Device Management",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-management"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-management",
+   "summary": "As many IoT deployments consist of hundreds of thousands to millions of devices, it is essential to track, monitor, and manage connected device fleets."
   },
   {
    "id": "aws-iot-events",
    "name": "AWS IoT Events",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-events"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-events",
+   "summary": "AWS IoT Events is a fully managed IoT service that makes it easy to detect and respond to events from IoT sensors and applications."
   },
   {
    "id": "aws-iot-expresslink",
    "name": "AWS IoT ExpressLink",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-expresslink"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-expresslink",
+   "summary": "AWS IoT ExpressLink powers a range of hardware modules developed and offered by AWS Partners, such as Espressif, Infineon, Realtek, and u-blox."
   },
   {
    "id": "aws-iot-fleetwise",
    "name": "AWS IoT FleetWise",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-fleetwise"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-fleetwise",
+   "summary": "With AWS IoT FleetWise, you can collect and organize vehicle data and store that data in a standardized way for data analysis in the cloud."
   },
   {
    "id": "aws-iot-greengrass",
    "name": "AWS IoT Greengrass",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-greengrass"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-greengrass",
+   "summary": "AWS IoT Greengrass seamlessly extends AWS to devices so they can act locally on the data they generate, while still using the cloud for management, analytics, and durable storage."
   },
   {
    "id": "aws-iot-sitewise",
    "name": "AWS IoT SiteWise",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-sitewise"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-sitewise",
+   "summary": "AWS IoT SiteWise is a managed service that makes it easy to collect, store, organize and monitor data from industrial equipment at scale to help you make better, data-driven decisions."
   },
   {
    "id": "aws-iot-twinmaker",
    "name": "AWS IoT TwinMaker",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-twinmaker"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-iot-twinmaker",
+   "summary": "AWS IoT TwinMaker makes it easier for developers to create digital twins of real-world systems such as buildings, factories, industrial equipment, and production lines."
   },
   {
    "id": "aws-partner-device-catalog",
    "name": "AWS Partner Device Catalog",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-devices"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#aws-devices",
+   "summary": "The AWS Partner Device Catalog helps you find devices and hardware to help you explore, build, and go to market with your IoT solutions."
   },
   {
    "id": "freertos",
    "name": "FreeRTOS",
    "category": "IoT",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#amazon-free-rtos"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/internet-of-things-services.html#amazon-free-rtos",
+   "summary": "FreeRTOS is an operating system for microcontrollers that makes small, low-power edge devices easy to program, deploy, secure, connect, and manage."
   },
   {
    "id": "amazon-cloudwatch",
    "name": "Amazon CloudWatch",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-cloudwatch"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-cloudwatch",
+   "summary": "Amazon CloudWatch is a monitoring and management service built for developers, system operators, site reliability engineers (SRE), and IT managers."
   },
   {
    "id": "amazon-managed-grafana",
    "name": "Amazon Managed Grafana",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-grafana"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-grafana",
+   "summary": "Amazon Managed Grafana is a fully managed and secure data visualization service that you can use to instantly query, correlate, and visualize operational metrics, logs, and traces from multiple sources."
   },
   {
    "id": "amazon-managed-service-for-prometheus",
    "name": "Amazon Managed Service for Prometheus",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-prometheus"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#amazon-managed-prometheus",
+   "summary": "Amazon Managed Service for Prometheus is a serverless, Prometheus-compatible monitoring service for container metrics that makes it easier to securely monitor container environments at scale."
   },
   {
    "id": "amazon-q-developer-in-chat-applications-formerly-aws-chatbot",
    "name": "Amazon Q Developer in chat applications (formerly AWS Chatbot)",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-chatbot"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-chatbot",
+   "summary": "Amazon Q Developer in chat applications is an interactive agent that makes it easy to monitor and interact with your AWS resources in your Slack, Microsoft Teams, and Amazon Chime chat rooms."
   },
   {
    "id": "aws-auto-scaling",
    "name": "AWS Auto Scaling",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-auto-scaling"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-auto-scaling",
+   "summary": "AWS Auto Scaling monitors your applications and automatically adjusts capacity to maintain steady, predictable performance at the lowest possible cost."
   },
   {
    "id": "aws-cloudformation",
    "name": "AWS CloudFormation",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudformation"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudformation",
+   "summary": "AWS CloudFormation gives developers and systems administrators an easy way to create and manage a collection of related AWS resources, provisioning and updating them in an orderly and predictable fashion."
   },
   {
    "id": "aws-cloudtrail",
    "name": "AWS CloudTrail",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudtrail"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-cloudtrail",
+   "summary": "AWS CloudTrail is a web service that records AWS API calls for your account and delivers log files to you."
   },
   {
    "id": "aws-compute-optimizer",
    "name": "AWS Compute Optimizer",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-compute-optimizer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-compute-optimizer",
+   "summary": "AWS Compute Optimizer recommends optimal AWS resources for your workloads to reduce costs and improve performance by using machine learning to analyze historical utilization metrics."
   },
   {
    "id": "aws-config",
    "name": "AWS Config",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-config"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-config",
+   "summary": "AWS Config is a fully managed service that provides you with an AWS resource inventory, configuration history, and configuration change notifications to enable security and governance."
   },
   {
    "id": "aws-console-mobile-application",
    "name": "AWS Console Mobile Application",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-console-mobile"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-console-mobile",
+   "summary": "The AWS Console Mobile Application lets customers view and manage a select set of resources to support incident response while on-the-go."
   },
   {
    "id": "aws-control-tower",
    "name": "AWS Control Tower",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-control-tower"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-control-tower",
+   "summary": "AWS Control Tower automates the set-up of a baseline environment, or landing zone, that is a secure, well-architected multi-account AWS environment."
   },
   {
    "id": "aws-health",
    "name": "AWS Health",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-personal-health-dashboard"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-personal-health-dashboard",
+   "summary": "AWS Health provides alerts and remediation guidance when AWS is experiencing events that might affect you."
   },
   {
    "id": "aws-launch-wizard",
    "name": "AWS Launch Wizard",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-launch-wizard"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-launch-wizard",
+   "summary": "AWS Launch Wizard offers a guided way of sizing, configuring, and deploying AWS resources for third party applications, such as Microsoft SQL Server Always On and HANA based SAP systems, without the need to manually identify and provision…"
   },
   {
    "id": "aws-license-manager",
    "name": "AWS License Manager",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-license"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-license",
+   "summary": "AWS License Manager makes it easier to manage licenses in AWS and on-premises servers from software vendors such as Microsoft, SAP, Oracle, and IBM."
   },
   {
    "id": "aws-organizations",
    "name": "AWS Organizations",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-organizations"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-organizations",
+   "summary": "AWS Organizations helps you centrally manage and govern your environment as you grow and scale your AWS resources."
   },
   {
    "id": "aws-proton",
    "name": "AWS Proton",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-proton"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-proton",
+   "summary": "AWS Proton is the first fully managed delivery service for container and serverless applications."
   },
   {
    "id": "aws-service-catalog",
    "name": "AWS Service Catalog",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-service-catalog"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-service-catalog",
+   "summary": "AWS Service Catalog allows organizations to create and manage catalogs of IT services that are approved for use on AWS."
   },
   {
    "id": "aws-systems-manager",
    "name": "AWS Systems Manager",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-systems-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-systems-manager",
+   "summary": "AWS Systems Manager gives you visibility and control of your infrastructure on AWS."
   },
   {
    "id": "aws-trusted-advisor",
    "name": "AWS Trusted Advisor",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-trusted-advisor"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-trusted-advisor",
+   "summary": "AWS Trusted Advisor is an online resource to help you reduce cost, increase performance, and improve security by optimizing your AWS environment."
   },
   {
    "id": "aws-user-notifications",
    "name": "AWS User Notifications",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-user-notifications"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-user-notifications",
+   "summary": "AWS User Notifications provides a central location for managing your AWS notifications."
   },
   {
    "id": "aws-well-architected-tool",
    "name": "AWS Well-Architected Tool",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-well-architected"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-well-architected",
+   "summary": "The AWS Well-Architected Tool (AWS WA Tool) helps you review the state of your workloads and compares them to the latest AWS architectural best practices."
   },
   {
    "id": "opsworks",
    "name": "OpsWorks",
    "category": "Management and governance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-opsworks"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html#aws-opsworks",
+   "summary": "OpsWorks is a configuration management service that provides managed instances of Chef and Puppet."
   },
   {
    "id": "amazon-elastic-transcoder",
    "name": "Amazon Elastic Transcoder",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-elastic-transcoder"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-elastic-transcoder",
+   "summary": "Amazon Elastic Transcoder is media transcoding in the cloud."
   },
   {
    "id": "amazon-interactive-video-service",
    "name": "Amazon Interactive Video Service",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-interactive-video-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-interactive-video-service",
+   "summary": "Amazon Interactive Video Service (Amazon IVS) is a managed live streaming solution that is quick and easy to set up, and ideal for creating interactive video experiences."
   },
   {
    "id": "amazon-nimble-studio",
    "name": "Amazon Nimble Studio",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-nimble-studio"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#amazon-nimble-studio",
+   "summary": "Amazon Nimble Studio empowers creative studios to produce visual effects, animation, and interactive content entirely in the cloud, from storyboard sketch to final deliverable."
   },
   {
    "id": "aws-elemental-appliances-and-software",
    "name": "AWS Elemental Appliances and Software",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-elemental-appliances-software"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-elemental-appliances-software",
+   "summary": "AWS Elemental Appliances and Software solutions bring advanced video processing and delivery technologies into your data center, co-location space, or on-premises facility."
   },
   {
    "id": "aws-elemental-mediaconnect",
    "name": "AWS Elemental MediaConnect",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-connect"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-connect",
+   "summary": "AWS Elemental MediaConnect is a high-quality transport service for live video."
   },
   {
    "id": "aws-elemental-mediaconvert",
    "name": "AWS Elemental MediaConvert",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-convert"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-convert",
+   "summary": "AWS Elemental MediaConvert is a file-based video transcoding service with broadcast-grade features."
   },
   {
    "id": "aws-elemental-medialive",
    "name": "AWS Elemental MediaLive",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-live"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-live",
+   "summary": "AWS Elemental MediaLive is a broadcast-grade live video processing service."
   },
   {
    "id": "aws-elemental-mediapackage",
    "name": "AWS Elemental MediaPackage",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-package"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-package",
+   "summary": "AWS Elemental MediaPackage reliably prepares and protects your video for delivery over the Internet."
   },
   {
    "id": "aws-elemental-mediastore",
    "name": "AWS Elemental MediaStore",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-store"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-store",
+   "summary": "AWS Elemental MediaStore is an AWS storage service optimized for media."
   },
   {
    "id": "aws-elemental-mediatailor",
    "name": "AWS Elemental MediaTailor",
    "category": "Media",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-tailor"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/media-services.html#aws-media-tailor",
+   "summary": "AWS Elemental MediaTailor lets video providers insert individually targeted advertising into their video streams without sacrificing broadcast-level quality-of-service."
   },
   {
    "id": "aws-application-discovery-service",
    "name": "AWS Application Discovery Service",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-application-discovery-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-application-discovery-service",
+   "summary": "AWS Application Discovery Service helps enterprise customers plan migration projects by gathering information about their on-premises data centers."
   },
   {
    "id": "aws-database-migration-service",
    "name": "AWS Database Migration Service",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-database-migration-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-database-migration-service",
+   "summary": "AWS Database Migration Service (AWS DMS) helps you migrate databases to AWS easily and securely."
   },
   {
    "id": "aws-datasync",
    "name": "AWS DataSync",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-datasync"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-datasync",
+   "summary": "AWS DataSync is a data transfer service that makes it easy for you to automate moving data between on-premises storage and Amazon S3 or Amazon Elastic File System (Amazon EFS)."
   },
   {
    "id": "aws-mainframe-modernization-service",
    "name": "AWS Mainframe Modernization Service",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mainframe-modernization"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mainframe-modernization",
+   "summary": "AWS Mainframe Modernization Service is a unique service that allows you to migrate your on-premises mainframe workloads to a managed runtime environment on AWS."
   },
   {
    "id": "aws-migration-hub",
    "name": "AWS Migration Hub",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-migration-hub"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-migration-hub",
+   "summary": "AWS Migration Hub provides a single location to track the progress of application migrations across multiple AWS and partner solutions."
   },
   {
    "id": "aws-snow-family",
    "name": "AWS Snow Family",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-snow-family"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-snow-family",
+   "summary": "The AWS Snow Family helps customers that need to run operations in austere, non-data center environments, and in locations where there's lack of consistent network connectivity."
   },
   {
    "id": "aws-transfer-family",
    "name": "AWS Transfer Family",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-transfer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-transfer",
+   "summary": "AWS Transfer Family provides fully managed support for file transfers directly into and out of Amazon S3 or Amazon EFS."
   },
   {
    "id": "aws-transform-mgn",
    "name": "AWS Transform MGN",
    "category": "Migration and transfer",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mgn"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/migration-services.html#aws-mgn",
+   "summary": "AWS Transform MGN (AWS MGN) allows you to quickly realize the benefits of migrating applications to the cloud without changes and with minimal downtime."
   },
   {
    "id": "amazon-augmented-ai",
    "name": "Amazon Augmented AI",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-augmented-ai"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-augmented-ai",
+   "summary": "Amazon Augmented AI (Amazon A2I) is a ML service which makes it easy to build the workflows required for human review."
   },
   {
    "id": "amazon-bedrock",
    "name": "Amazon Bedrock",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-bedrock"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-bedrock",
+   "summary": "Amazon Bedrock is a fully managed service that makes foundational models (FMs) from Amazon and leading AI companies available through an API."
   },
   {
    "id": "amazon-codeguru",
    "name": "Amazon CodeGuru",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-codeguru"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-codeguru",
+   "summary": "Amazon CodeGuru is a developer tool that provides intelligent recommendations to improve code quality and identify an application’s most expensive lines of code."
   },
   {
    "id": "amazon-comprehend",
    "name": "Amazon Comprehend",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend",
+   "summary": "Amazon Comprehend uses ML and natural language processing (NLP) to help you uncover the insights and relationships in your unstructured data."
   },
   {
    "id": "amazon-comprehend-medical",
    "name": "Amazon Comprehend Medical",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend-medical"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-comprehend-medical",
+   "summary": "Over the past decade, AWS has witnessed a digital transformation in health, with organizations capturing huge volumes of patient information every day."
   },
   {
    "id": "amazon-devops-guru",
    "name": "Amazon DevOps Guru",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-devops-guru"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-devops-guru",
+   "summary": "Amazon DevOps Guru is an ML-powered service that makes it easy to improve an application’s operational performance and availability."
   },
   {
    "id": "amazon-forecast",
    "name": "Amazon Forecast",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-forecast"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-forecast",
+   "summary": "Amazon Forecast is a fully managed service that uses ML to deliver highly accurate forecasts."
   },
   {
    "id": "amazon-fraud-detector",
    "name": "Amazon Fraud Detector",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#fraud-detector"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#fraud-detector",
+   "summary": "Amazon Fraud Detector is a fully managed service that uses ML and more than 20 years of fraud detection expertise from Amazon, to identify potentially fraudulent activity so customers can catch more online fraud faster."
   },
   {
    "id": "amazon-kendra",
    "name": "Amazon Kendra",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-kendra"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-kendra",
+   "summary": "Amazon Kendra is an intelligent search service powered by ML."
   },
   {
    "id": "amazon-lex",
    "name": "Amazon Lex",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lex"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lex",
+   "summary": "Amazon Lex is a fully managed artificial intelligence (AI) service to design, build, test, and deploy conversational interfaces into any application using voice and text."
   },
   {
    "id": "amazon-lookout-for-equipment",
    "name": "Amazon Lookout for Equipment",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-equipment"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-equipment",
+   "summary": "Amazon Lookout for Equipment analyzes the data from the sensors on your equipment (such as pressure in a generator, flow rate of a compressor, revolutions per minute of fans), to automatically train an ML model based on just your data, for…"
   },
   {
    "id": "amazon-lookout-for-metrics",
    "name": "Amazon Lookout for Metrics",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-metrics"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-metrics",
+   "summary": "NoteOn October 10, 2025, AWS will discontinue support for Amazon Lookout for Metrics."
   },
   {
    "id": "amazon-lookout-for-vision",
    "name": "Amazon Lookout for Vision",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-vision"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-lookout-vision",
+   "summary": "Amazon Lookout for Vision is an ML service that spots defects and anomalies in visual representations using computer vision (CV)."
   },
   {
    "id": "amazon-monitron",
    "name": "Amazon Monitron",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-monitron"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-monitron",
+   "summary": "Amazon Monitron is an end-to-end system that uses ML to detect abnormal behavior in industrial machinery, enabling you to implement predictive maintenance and reduce unplanned downtime."
   },
   {
    "id": "amazon-partyrock",
    "name": "Amazon PartyRock",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-partyrock"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-partyrock",
+   "summary": "Amazon PartyRock makes learning generative AI easy with a hands-on, code-free app builder."
   },
   {
    "id": "amazon-personalize",
    "name": "Amazon Personalize",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-personalize"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-personalize",
+   "summary": "Amazon Personalize is an ML service that makes it easy for developers to create individualized recommendations for customers using their applications."
   },
   {
    "id": "amazon-polly",
    "name": "Amazon Polly",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-polly"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-polly",
+   "summary": "Amazon Polly is a service that turns text into lifelike speech."
   },
   {
    "id": "amazon-q",
    "name": "Amazon Q",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-q"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-q",
+   "summary": "Amazon Q is a generative AI-powered assistant for accelerating software development and leveraging your internal data."
   },
   {
    "id": "amazon-rekognition",
    "name": "Amazon Rekognition",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-rekognition"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-rekognition",
+   "summary": "Amazon Rekognition makes it easy to add image and video analysis to your applications using proven, highly scalable, deep learning technology that requires no ML expertise to use."
   },
   {
    "id": "amazon-sagemaker-ai",
    "name": "Amazon SageMaker AI",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-sagemaker"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-sagemaker",
+   "summary": "With Amazon SageMaker AI, you can build, train, and deploy ML models for any use case with fully managed infrastructure, tools, and workflows."
   },
   {
    "id": "amazon-textract",
    "name": "Amazon Textract",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-textract"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-textract",
+   "summary": "Amazon Textract is a service that automatically extracts text and data from scanned documents."
   },
   {
    "id": "amazon-transcribe",
    "name": "Amazon Transcribe",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-transcribe"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-transcribe",
+   "summary": "Amazon Transcribe is an automatic speech recognition (ASR) service that makes it easy for customers to automatically convert speech to text."
   },
   {
    "id": "amazon-translate",
    "name": "Amazon Translate",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-translate"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#amazon-translate",
+   "summary": "Amazon Translate is a neural machine translation service that delivers fast, high-quality, and affordable language translation."
   },
   {
    "id": "aws-deepcomposer",
    "name": "AWS DeepComposer",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepcomposer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepcomposer",
+   "summary": "AWS DeepComposer is the world’s first musical keyboard powered by ML to enable developers of all skill levels to learn Generative AI while creating original music outputs."
   },
   {
    "id": "aws-deepracer",
    "name": "AWS DeepRacer",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepracer"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-deepracer",
+   "summary": "AWS DeepRacer is a 1/18th scale race car which gives you an interesting and fun way to get started with reinforcement learning (RL)."
   },
   {
    "id": "aws-healthlake",
    "name": "AWS HealthLake",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#healthlake"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#healthlake",
+   "summary": "AWS HealthLake is a HIPAA-eligible service that healthcare providers, health insurance companies, and pharmaceutical companies can use to store, transform, query, and analyze large-scale health data."
   },
   {
    "id": "aws-healthscribe",
    "name": "AWS HealthScribe",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-healthscribe"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-healthscribe",
+   "summary": "AWS HealthScribe is a HIPAA-eligible service that allows healthcare software vendors to automatically generate clinical notes by analyzing patient-clinician conversations."
   },
   {
    "id": "aws-panorama",
    "name": "AWS Panorama",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-panorama"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#aws-panorama",
+   "summary": "AWS Panorama is a collection of ML devices and software development kit (SDK) that brings computer vision (CV) to on-premises internet protocol (IP) cameras."
   },
   {
    "id": "kiro",
    "name": "Kiro",
    "category": "ML and AI",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#kiro"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html#kiro",
+   "summary": "Kiro is an agentic development system from AWS which helps developers and teams bridge the gap from AI coding to engineering by managing intent, completing long-running tasks across large codebases, and validating code correctness with…"
   },
   {
    "id": "amazon-api-gateway",
    "name": "Amazon API Gateway",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-api-gateway"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-api-gateway",
+   "summary": "Amazon API Gateway is a fully managed service that makes it easy for developers to create, publish, maintain, monitor, and secure APIs at any scale."
   },
   {
    "id": "amazon-cloudfront",
    "name": "Amazon CloudFront",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-cloudfront"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-cloudfront",
+   "summary": "Amazon CloudFront is a fast content delivery network (CDN) service that securely delivers data, videos, applications, and APIs to customers globally with low latency, high transfer speeds, all within a developer-friendly environment."
   },
   {
    "id": "amazon-route-53",
    "name": "Amazon Route 53",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-route-53"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-route-53",
+   "summary": "Amazon Route 53 is a highly available and scalable cloud Domain Name System (DNS) web service."
   },
   {
    "id": "amazon-vpc",
    "name": "Amazon VPC",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc",
+   "summary": "Amazon Virtual Private Cloud (Amazon VPC) lets you provision a logically isolated section of the AWS Cloud where you can launch AWS resources in a virtual network that you define."
   },
   {
    "id": "amazon-vpc-lattice",
    "name": "Amazon VPC Lattice",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc-lattice"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#amazon-vpc-lattice",
+   "summary": "Amazon VPC Lattice provides fully managed support for service-to-service connectivity and communication."
   },
   {
    "id": "aws-app-mesh",
    "name": "AWS App Mesh",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-app-mesh"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-app-mesh",
+   "summary": "AWS App Mesh makes it easy to monitor and control microservices running on AWS."
   },
   {
    "id": "aws-cloud-map",
    "name": "AWS Cloud Map",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-cloud-map"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-cloud-map",
+   "summary": "AWS Cloud Map is a cloud resource discovery service."
   },
   {
    "id": "aws-global-accelerator",
    "name": "AWS Global Accelerator",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-global-accelerator"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-global-accelerator",
+   "summary": "AWS Global Accelerator is a networking service that improves the availability and performance of the applications that you offer to your global users."
   },
   {
    "id": "aws-private-5g",
    "name": "AWS Private 5G",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-private5g"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-private5g",
+   "summary": "AWS Private 5G offers an easy way to use cellular technology to augment your current network."
   },
   {
    "id": "aws-privatelink",
    "name": "AWS PrivateLink",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-privatelink"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-privatelink",
+   "summary": "AWS PrivateLink simplifies the security of data shared with cloud-based applications by eliminating the exposure of data to the public Internet."
   },
   {
    "id": "aws-transit-gateway",
    "name": "AWS Transit Gateway",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-transit-gateway"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-transit-gateway",
+   "summary": "AWS Transit Gateway is a service that enables customers to connect their Amazon Virtual Private Clouds (VPCs) and their on-premises networks to a single gateway."
   },
   {
    "id": "aws-verified-access",
    "name": "AWS Verified Access",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-verified-access"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-verified-access",
+   "summary": "AWS Verified Access provides corporate users secure access to your applications without using a virtual private network (VPN)."
   },
   {
    "id": "direct-connect",
    "name": "Direct Connect",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-direct-connect"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-direct-connect",
+   "summary": "Direct Connect makes it easy to establish a dedicated network connection from your premises to AWS."
   },
   {
    "id": "elastic-load-balancing",
    "name": "Elastic Load Balancing",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#elastic-load-balancing"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#elastic-load-balancing",
+   "summary": "Elastic Load Balancing (ELB) automatically distributes incoming application traffic across multiple targets, such as Amazon EC2 instances, containers, and IP addresses."
   },
   {
    "id": "integrated-private-wireless-on-aws",
    "name": "Integrated Private Wireless on AWS",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#integrated-private-wireless-on-aws"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#integrated-private-wireless-on-aws",
+   "summary": "The Integrated Private Wireless on AWS program is designed to provide enterprises with managed and validated private wireless offerings from leading Communications Service Providers (CSPs)."
   },
   {
    "id": "site-to-site-vpn",
    "name": "Site-to-Site VPN",
    "category": "Networking and content delivery",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-vpn"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/networking-services.html#aws-vpn",
+   "summary": "AWS Virtual Private Network (Site-to-Site VPN) solutions establish secure connections between your on-premises networks, remote offices, client devices, and the AWS global network."
   },
   {
    "id": "amazon-braket",
    "name": "Amazon Braket",
    "category": "Quantum technologies",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/quantum-technologies.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/quantum-technologies.html",
+   "summary": "Amazon Braket is a fully managed quantum computing service that helps researchers and developers get started with the technology to accelerate research and discovery."
   },
   {
    "id": "aws-ground-station",
    "name": "AWS Ground Station",
    "category": "Satellite",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/satellite.html"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/satellite.html",
+   "summary": "AWS Ground Station is a fully managed service that lets you control satellite communications, downlink and process satellite data, and scale your satellite operations quickly, easily and cost-effectively without having to worry about…"
   },
   {
    "id": "amazon-cognito",
    "name": "Amazon Cognito",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-cognito"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-cognito",
+   "summary": "Amazon Cognito lets you add user sign-up, sign-in, and access control to your web and mobile apps quickly and easily."
   },
   {
    "id": "amazon-detective",
    "name": "Amazon Detective",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-detective"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-detective",
+   "summary": "Amazon Detective makes it easy to analyze, investigate, and quickly identify the root cause of potential security issues or suspicious activities."
   },
   {
    "id": "amazon-guardduty",
    "name": "Amazon GuardDuty",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-guardduty"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-guardduty",
+   "summary": "Amazon GuardDuty is a threat detection service that continuously monitors for malicious activity and anomalous behavior to protect your AWS accounts, workloads, Kubernetes clusters, and data stored in Amazon Simple Storage Service (Amazon…"
   },
   {
    "id": "amazon-inspector",
    "name": "Amazon Inspector",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-inspector"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-inspector",
+   "summary": "Amazon Inspector is a new automated vulnerability management service that continually scans AWS workloads for software vulnerabilities and unintended network exposure."
   },
   {
    "id": "amazon-macie",
    "name": "Amazon Macie",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-macie"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-macie",
+   "summary": "Amazon Macie is a fully managed data security and data privacy service that uses inventory evaluations, machine learning, and pattern matching to discover sensitive data and accessibility in your Amazon S3 environment."
   },
   {
    "id": "amazon-security-lake",
    "name": "Amazon Security Lake",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-security-lake"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-security-lake",
+   "summary": "Amazon Security Lake centralizes security data from AWS environments, SaaS providers, on premises, and cloud sources, into a purpose-built data lake that's stored in your AWS account."
   },
   {
    "id": "amazon-verified-permissions",
    "name": "Amazon Verified Permissions",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-verified-permissions"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#amazon-verified-permissions",
+   "summary": "Amazon Verified Permissions is a scalable, fine-grained permissions management and authorization service for custom applications you've built."
   },
   {
    "id": "aws-artifact",
    "name": "AWS Artifact",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-artifact"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-artifact",
+   "summary": "AWS Artifact is your go-to, central resource for compliance-related information that matters to you."
   },
   {
    "id": "aws-audit-manager",
    "name": "AWS Audit Manager",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-audit-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-audit-manager",
+   "summary": "AWS Audit Manager helps you continuously audit your AWS usage to simplify how you assess risk and compliance with regulations and industry standards."
   },
   {
    "id": "aws-certificate-manager",
    "name": "AWS Certificate Manager",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-certificate-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-certificate-manager",
+   "summary": "AWS Certificate Manager is a service that lets you easily provision, manage, and deploy Secure Sockets Layer/Transport Layer Security (SSL/TLS) certiﬁcates for use with AWS services and your internal connected resources."
   },
   {
    "id": "aws-cloudhsm",
    "name": "AWS CloudHSM",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-cloudhsm"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-cloudhsm",
+   "summary": "The AWS CloudHSM is a cloud-based hardware security module (HSM) that enables you to easily generate and use your own encryption keys on the AWS Cloud."
   },
   {
    "id": "aws-directory-service",
    "name": "AWS Directory Service",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-directory-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-directory-service",
+   "summary": "AWS Directory Service for Microsoft Active Directory, also known as AWS Managed Microsoft AD, enables your directory-aware workloads and AWS resources to use managed Active Directory in the AWS Cloud."
   },
   {
    "id": "aws-firewall-manager",
    "name": "AWS Firewall Manager",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-firewall-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-firewall-manager",
+   "summary": "AWS Firewall Manager is a security management service which allows you to centrally configure and manage firewall rules across your accounts and applications in AWS Organizations."
   },
   {
    "id": "aws-iam-identity-center",
    "name": "AWS IAM Identity Center",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-single-sign-on"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-single-sign-on",
+   "summary": "AWS IAM Identity Center (SSO) is a cloud SSO service that makes it easy to centrally manage SSO access to multiple AWS accounts and business applications."
   },
   {
    "id": "aws-identity-and-access-management",
    "name": "AWS Identity and Access Management",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-identity-and-access-management"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-identity-and-access-management",
+   "summary": "AWS Identity and Access Management (IAM) enables you to securely control access to AWS services and resources for your AWS users, groups, and roles."
   },
   {
    "id": "aws-key-management-service",
    "name": "AWS Key Management Service",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-key-management-service"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-key-management-service",
+   "summary": "AWS Key Management Service (AWS KMS) makes it easy for you to create and manage cryptographic keys and control their use across a wide range of AWS services and in your applications."
   },
   {
    "id": "aws-network-firewall",
    "name": "AWS Network Firewall",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-network-firewall"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-network-firewall",
+   "summary": "AWS Network Firewall is a managed service that makes it easy to deploy essential network protections for all of your Amazon Virtual Private Clouds (VPCs)."
   },
   {
    "id": "aws-resource-access-manager",
    "name": "AWS Resource Access Manager",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-resource-access-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-resource-access-manager",
+   "summary": "AWS Resource Access Manager (AWS RAM) helps you securely share your resources across AWS accounts, within your organization or organizational units (OUs) in AWS Organizations, and with IAM roles and IAM users for supported resource types."
   },
   {
    "id": "aws-secrets-manager",
    "name": "AWS Secrets Manager",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-secrets-manager"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-secrets-manager",
+   "summary": "AWS Secrets Manager helps you protect secrets needed to access your applications, services, and IT resources."
   },
   {
    "id": "aws-security-hub-cspm",
    "name": "AWS Security Hub CSPM",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-security-hub"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-security-hub",
+   "summary": "AWS Security Hub CSPM is a cloud security posture management service that performs automated, continuous security best practice checks against your AWS resources."
   },
   {
    "id": "aws-shield",
    "name": "AWS Shield",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-shield"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-shield",
+   "summary": "AWS Shield is a managed Distributed Denial of Service (DDoS) protection service that safeguards web applications running on AWS."
   },
   {
    "id": "aws-waf",
    "name": "AWS WAF",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf",
+   "summary": "AWS WAF is a web application ﬁrewall that helps protect your web applications or APIs against common web exploits and bots that may affect availability, compromise security, or consume excessive resources."
   },
   {
    "id": "aws-waf-captcha",
    "name": "AWS WAF Captcha",
    "category": "Security, identity, and compliance",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf-captcha"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html#aws-waf-captcha",
+   "summary": "AWS WAF Captcha helps block unwanted bot traffic by requiring users to successfully complete challenges before their web request are allowed to reach AWS WAF protected resources."
   },
   {
    "id": "amazon-elastic-block-store",
    "name": "Amazon Elastic Block Store",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-block-store"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-block-store",
+   "summary": "Amazon Elastic Block Store (Amazon EBS) provides persistent block storage volumes for use with Amazon EC2 instances in the AWS Cloud."
   },
   {
    "id": "amazon-elastic-file-system",
    "name": "Amazon Elastic File System",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-file-system"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-elastic-file-system",
+   "summary": "Amazon Elastic File System (Amazon EFS) provides a simple, scalable, elastic file system for Linux-based workloads for use with AWS Cloud services and on-premises resources."
   },
   {
    "id": "amazon-file-cache",
    "name": "Amazon File Cache",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-file-cache"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-file-cache",
+   "summary": "Amazon File Cache is a fully managed high-speed cache on AWS that makes it easier to process file data, regardless of where the data is stored."
   },
   {
    "id": "amazon-fsx-for-lustre",
    "name": "Amazon FSx for Lustre",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-lustre"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-lustre",
+   "summary": "Amazon FSx for Lustre is a fully managed file system that is optimized for compute-intensive workloads, such as high performance computing, machine learning, and media data processing workflows."
   },
   {
    "id": "amazon-fsx-for-netapp-ontap",
    "name": "Amazon FSx for NetApp ONTAP",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-netapp-ontap"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-netapp-ontap",
+   "summary": "Amazon FSx for NetApp ONTAP offers the first complete, fully managed NetApp file system available in the cloud making it easy for you to migrate or extend existing applications to AWS without changing code or how you manage your data ."
   },
   {
    "id": "amazon-fsx-for-openzfs",
    "name": "Amazon FSx for OpenZFS",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-openzfs"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-openzfs",
+   "summary": "Amazon FSx for OpenZFS is a fully managed file storage service that lets you launch, run, and scale fully managed file systems built on the open-source OpenZFS file system."
   },
   {
    "id": "amazon-fsx-for-windows-file-server",
    "name": "Amazon FSx for Windows File Server",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-windows"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-fsx-windows",
+   "summary": "Amazon FSx for Windows File Server provides a fully managed native Microsoft Windows file system so you can easily move your Windows-based applications that require file storage to AWS."
   },
   {
    "id": "amazon-simple-storage-service",
    "name": "Amazon Simple Storage Service",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-s3"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#amazon-s3",
+   "summary": "Amazon Simple Storage Service (Amazon S3) is an object storage service that offers industry-leading scalability, data availability, security, and performance."
   },
   {
    "id": "aws-backup",
    "name": "AWS Backup",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-backup"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-backup",
+   "summary": "AWS Backup enables you to centralize and automate data protection across AWS services."
   },
   {
    "id": "aws-elastic-disaster-recovery",
    "name": "AWS Elastic Disaster Recovery",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-elastic-disaster-recovery"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-elastic-disaster-recovery",
+   "summary": "AWS Elastic Disaster Recovery (Elastic Disaster Recovery) minimizes downtime and data loss with fast, reliable recovery of on-premises and cloud-based applications using affordable storage, minimal compute, and point-in-time recovery."
   },
   {
    "id": "aws-storage-gateway",
    "name": "AWS Storage Gateway",
    "category": "Storage",
-   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-storage-gateway"
+   "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html#aws-storage-gateway",
+   "summary": "The AWS Storage Gateway is a hybrid storage service that allows your on-premises applications to seamlessly use AWS cloud storage."
   }
  ]
 }

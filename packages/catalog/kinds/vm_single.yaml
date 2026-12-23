@@ -1,5 +1,5 @@
 kind: vm_single
-title: Single VM
+title: Virtual machine
 group: compute
 allowed_parents:
 - subnet_tier
@@ -11,6 +11,15 @@ connects_to:
 - pubsub_topic
 - object_storage
 - secrets
+- container_registry
+- ai_model
+- event_bus
+- shared_files
+- workflow
+- data_warehouse
+- search_index
+- event_stream
+- user_directory
 - provider_service
 props:
   vcpu:

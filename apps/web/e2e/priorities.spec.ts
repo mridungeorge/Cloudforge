@@ -11,6 +11,7 @@ test("preview a ranking, then accept it", async ({ page }) => {
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
 
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
   await page.getByRole("button", { name: "Priorities" }).click();
   await page.getByLabel("Priority 1").selectOption("availability_first");
   await page.getByRole("button", { name: "Preview" }).click();

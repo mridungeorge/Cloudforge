@@ -17,7 +17,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from cloudforge import priorities, ratelimit
+from cloudforge import priorities, ratelimit, team_api
 from cloudforge.agent.api import NO_CREDENTIALS, LLMDep
 from cloudforge.assist import call_row, sections
 from cloudforge.auth import EDITOR, VIEWER, CurrentUser, check_role
@@ -39,7 +39,6 @@ from cloudforge.store import NotFound
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1")
-# Export covers more clouds than pricing: Google Cloud has Terraform but no prices yet.
 Cloud = Literal["aws", "azure", "gcp"]
 MAX_RUNNING = 2
 KEPT = 20
@@ -156,6 +155,8 @@ def start_export(
 
     if not project.ir.nodes:
         raise HTTPException(422, "there is nothing to export yet")
+    if reason := team_api.export_block(store, project_id, project.version):
+        raise HTTPException(409, reason)
     ranking = list(project.ir.requirements.priorities)
     if ranking:
         found = outlook(project.ir, catalog, cloud).findings

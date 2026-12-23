@@ -1,8 +1,8 @@
 {
   "design": "three_tier",
-  "catalog_version": "0.33.0",
+  "catalog_version": "0.34.0",
   "currency": "USD",
-  "prices_fetched": "2026-12-03",
+  "prices_fetched": "2026-12-23",
   "parts": 16,
   "target_pct": "99.95",
   "clouds": {
@@ -22,6 +22,15 @@
       "low": "1642.94",
       "high": "1870.22",
       "availability_pct": "99.830",
+      "meets_target": false
+    },
+    "gcp": {
+      "region": "australia-southeast1",
+      "on_demand": "563.37",
+      "reserved_3y": "563.37",
+      "low": "540.27",
+      "high": "687.09",
+      "availability_pct": "99.820",
       "meets_target": false
     }
   },
@@ -45,7 +54,7 @@
     ]
   },
   "ai": {
-    "catalog_version": "0.33.0",
+    "catalog_version": "0.34.0",
     "kinds": 26,
     "lenses": [
       "Claude API",

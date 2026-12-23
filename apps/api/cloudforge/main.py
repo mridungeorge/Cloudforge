@@ -24,11 +24,13 @@ from cloudforge import (
     project_data_api,
     research_api,
     simulate_api,
+    team_api,
 )
 from cloudforge.agent import api as chat_api
+from cloudforge.agent.patterns import load_patterns
 from cloudforge.ai import api as ai_api
 from cloudforge.catalog.models import KindEntry, Region
-from cloudforge.catalog.services import load_supported
+from cloudforge.catalog.services import Need, load_needs, load_supported
 from cloudforge.deps import CatalogDep
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.schema import ir_json_schema
@@ -94,6 +96,7 @@ app.include_router(project_data_api.router)
 app.include_router(account_api.router)
 app.include_router(github_api.router)
 app.include_router(lab_api.router)
+app.include_router(team_api.router)
 app.include_router(preview_api.router, dependencies=[Depends(auth.current_user)])
 app.include_router(ai_api.router)
 __all__ = ["app", "get_store"]
@@ -115,6 +118,8 @@ class ListedService(BaseModel):
     name: str
     category: str
     url: str
+    summary: str
+    aliases: list[str]
     kind: str | None
     """The neutral kind that already deploys this service with prices and Terraform, if any."""
 
@@ -150,14 +155,43 @@ def catalog_index(catalog: CatalogDep) -> CatalogResponse:
     )
 
 
+class Template(BaseModel):
+    """A reference pattern a new design can start from."""
+
+    id: str
+    title: str
+    summary: str
+    use_when: str
+    avoid_when: str
+    parts: list[str]
+
+
+@app.get("/v1/catalog/templates", dependencies=[Depends(auth.current_user)])
+def catalog_templates(catalog: CatalogDep) -> list[Template]:
+    return [
+        Template(
+            **p.model_dump(include={"id", "title", "summary", "use_when", "avoid_when"}),
+            parts=list(dict.fromkeys(catalog.kinds[n.kind].title for n in p.nodes)),
+        )
+        for p in load_patterns(catalog.root).values()
+    ]
+
+
+@app.get("/v1/catalog/needs", dependencies=[Depends(auth.current_user)])
+def catalog_needs(catalog: CatalogDep) -> list[Need]:
+    """Everyday needs and the services that meet them, for finding one without its name."""
+    return load_needs(catalog.root)
+
+
 @app.get("/v1/catalog/services", dependencies=[Depends(auth.current_user)])
 def catalog_services(catalog: CatalogDep) -> dict[str, list[ListedService]]:
     """Every service each cloud offers, from the provider's own list."""
     supported = load_supported(catalog.root)
     return {
         cloud: [
-            ListedService(**s.model_dump(), kind=supported[cloud].get(s.id))
+            ListedService(**s.model_dump(exclude={"hidden"}), kind=supported[cloud].get(s.id))
             for s in listed.services
+            if not s.hidden
         ]
         for cloud, listed in catalog.services.items()
     }

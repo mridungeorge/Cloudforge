@@ -497,6 +497,36 @@ class SupabaseStore:
         query = urllib.parse.urlencode({"project_id": f"eq.{project_id}"})
         self._send("DELETE", f"/lab_evidence?{query}", None, service=True)
 
+    # -- comments on a design
+
+    def add_comment(self, project_id: str, node_id: str | None, text: str) -> None:
+        self._require_project(project_id)
+        session = signed_in.get()
+        row = {
+            "project_id": project_id,
+            "node_id": node_id,
+            "author": session[1] if session else None,
+            "text": text,
+        }
+        self._send("POST", "/comments", row, service=True)
+
+    def comments(self, project_id: str) -> list[dict[str, Any]]:
+        self._require_project(project_id)
+        emails = {m["user_id"]: m["email"] for m in self.members(project_id)}
+        rows = self._select(
+            "comments",
+            select="id,node_id,author,text,resolved,created_at",
+            project_id=f"eq.{project_id}",
+            order="seq",
+        )
+        return [r | {"author": emails.get(r["author"])} for r in rows]
+
+    def resolve_comment(self, project_id: str, comment_id: str, resolved: bool) -> None:
+        if comment_id not in {c["id"] for c in self.comments(project_id)}:
+            raise NotFound(comment_id)
+        query = urllib.parse.urlencode({"id": f"eq.{comment_id}", "project_id": f"eq.{project_id}"})
+        self._send("PATCH", f"/comments?{query}", {"resolved": resolved}, service=True)
+
     def messages(self, project_id: str) -> list[dict[str, Any]]:
         self._require_project(project_id)
         rows = self._select(

@@ -33,7 +33,25 @@ export interface Kind {
 export interface Catalog {
   version: string;
   kinds: Kind[];
-  regions: Record<string, { title: string }>;
+  regions: Record<string, { title: string; priced?: boolean } & Partial<Record<Cloud, string>>>;
+}
+
+/** A reference pattern a new design can start from. */
+export interface Template {
+  id: string;
+  title: string;
+  summary: string;
+  use_when: string;
+  avoid_when: string;
+  parts: string[];
+}
+
+export interface NewProject {
+  name: string;
+  template?: string;
+  region?: string;
+  environment?: string;
+  ir?: CloudForgeIR;
 }
 
 export interface ProviderService {
@@ -41,8 +59,13 @@ export interface ProviderService {
   name: string;
   category: string;
   url: string;
+  summary: string; // the provider's own first sentence about it
+  aliases: string[]; // short and earlier names, for search
   kind: string | null; // the supported kind that already deploys it
 }
+
+/** An everyday need and the services that meet it on each cloud, closest first. */
+export type Need = { id: string; title: string; what: string } & Record<Cloud, string[]>;
 
 export type ProviderServices = Record<Cloud, ProviderService[]>;
 
@@ -67,6 +90,88 @@ export interface ProjectState extends ProjectSummary {
   layout: Layout;
   can_undo: boolean;
   can_redo: boolean;
+}
+
+/** One environment of a design: what it costs a month and what availability it promises. */
+export interface EnvironmentFigures {
+  id: string;
+  size: string;
+  currency: string | null;
+  monthly: string | null; // null where the cloud or region has no prices
+  complete: boolean;
+  availability_pct: string | null;
+}
+
+/** The engines' figures for one design. */
+export interface DesignFigures {
+  monthly: string | null;
+  complete: boolean;
+  availability_pct: string | null;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+export interface Suggestion {
+  id: string;
+  kind: "change" | "fix";
+  node_id: string | null;
+  title: string;
+  benefits: string[];
+  trade_offs: string[];
+  after: DesignFigures;
+  ops: Op[];
+}
+
+/** The design taken in one direction, such as lowest cost. */
+export interface DesignOption {
+  id: string;
+  title: string;
+  aim: string;
+  changes: string[];
+  not_covered: string[];
+  figures: DesignFigures;
+  ops: Op[];
+}
+
+export interface DesignOptions {
+  currency: string | null;
+  budget: string | null;
+  availability_target_pct: number | null;
+  now: DesignFigures;
+  options: DesignOption[];
+}
+
+export interface Comment {
+  id: string;
+  node_id: string | null;
+  author: string | null; // null once the account is deleted
+  text: string;
+  resolved: boolean;
+  created_at: string;
+}
+
+export interface Approval {
+  required: boolean;
+  version: number;
+  approved_by: string[];
+  made_by: string | null;
+}
+
+export interface SuggestionList {
+  currency: string | null;
+  now: DesignFigures;
+  suggestions: Suggestion[];
+  ideas: {
+    need: string;
+    title: string;
+    what: string;
+    benefit: string;
+    trade_off: string;
+    services: { id: string; name: string; summary: string; url: string }[];
+    supported: boolean; // adding it adds a part this app builds
+    ops: Op[];
+  }[];
 }
 
 export type Op = { op: string } & Record<string, unknown>;
@@ -377,9 +482,28 @@ export const api = {
   removeMember: (id: string, userId: string) =>
     request<void>("DELETE", `${project(id)}/members/${encodeURIComponent(userId)}`),
   catalog: () => request<Catalog>("GET", "/v1/catalog"),
+  needs: () => request<Need[]>("GET", "/v1/catalog/needs"),
   services: () => request<ProviderServices>("GET", "/v1/catalog/services"),
   listProjects: () => request<ProjectSummary[]>("GET", "/v1/projects"),
-  createProject: (name: string) => request<ProjectState>("POST", "/v1/projects", { name }),
+  comments: (id: string) => request<Comment[]>("GET", `${project(id)}/comments`),
+  addComment: (id: string, text: string, nodeId: string | null) =>
+    request<Comment[]>("POST", `${project(id)}/comments`, { text, node_id: nodeId }),
+  resolveComment: (id: string, comment: string, resolved: boolean) =>
+    request<Comment[]>("PUT", `${project(id)}/comments/${encodeURIComponent(comment)}`, { resolved }),
+  approval: (id: string) => request<Approval>("GET", `${project(id)}/approval`),
+  approve: (id: string, version: number) => request<Approval>("POST", `${project(id)}/approval`, { version }),
+  requireApproval: (id: string, required: boolean) =>
+    request<Approval>("PUT", `${project(id)}/approval`, { required }),
+  options: (ir: CloudForgeIR, cloud: Cloud) =>
+    request<DesignOptions>("POST", `/v1/engines/options?cloud=${cloud}`, ir),
+  suggestions: (ir: CloudForgeIR, cloud: Cloud) =>
+    request<SuggestionList>("POST", `/v1/engines/suggestions?cloud=${cloud}`, ir),
+  environments: (ir: CloudForgeIR, cloud: Cloud) =>
+    request<EnvironmentFigures[]>("POST", `/v1/engines/environments?cloud=${cloud}`, ir),
+  templates: () => request<Template[]>("GET", "/v1/catalog/templates"),
+  createProject: (start: NewProject) => request<ProjectState>("POST", "/v1/projects", start),
+  applyTemplate: (id: string, baseVersion: number, template: string) =>
+    request<ProjectState>("POST", `${project(id)}/template`, { base_version: baseVersion, template }),
   getProject: (id: string) => request<ProjectState>("GET", project(id)),
   edit: (id: string, baseVersion: number, ops: Op[]) =>
     request<ProjectState>("POST", `${project(id)}/ops`, { base_version: baseVersion, ops }),

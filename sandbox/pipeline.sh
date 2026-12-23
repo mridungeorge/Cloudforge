@@ -17,28 +17,37 @@ step() {
   echo "@@exit $?"
 }
 
-env_dir=$(ls -d envs/*/ | head -n 1)
-env_dir=${env_dir%/}
+# Every environment, and the landing zone, is initialised, validated and tested. With one, the step names stay plain.
+envs=()
+for folder in envs/*/; do envs+=("$(basename "$folder")"); done
+if [ -d landing-zone ]; then envs+=(landing-zone); fi
+root() { if [ "$1" = landing-zone ]; then echo "$1"; else echo "envs/$1"; fi; }
+suffix() { if [ "${#envs[@]}" -gt 1 ]; then echo "-$1"; fi; }
 
 tf_init() {
-  local tool=$1 data=/tmp/data-$1
-  rm -rf "/tmp/copy-$tool" && cp -r /tmp/w "/tmp/copy-$tool"
-  TF_CLI_CONFIG_FILE=/opt/$tool.rc TF_DATA_DIR=$data \
-    "$tool" -chdir="/tmp/copy-$tool/$env_dir" init -backend=false -input=false -no-color
+  local tool=$1 env=$2
+  rm -rf "/tmp/copy-$tool-$env" && cp -r /tmp/w "/tmp/copy-$tool-$env" && mkdir -p "/tmp/cache-$tool"
+  # Providers unpack to hundreds of megabytes: once per tool, then shared by every environment.
+  # The lock file the second setting is about lives only in this throwaway copy.
+  TF_PLUGIN_CACHE_DIR=/tmp/cache-$tool TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true \
+    TF_CLI_CONFIG_FILE=/opt/$tool.rc TF_DATA_DIR=/tmp/data-$tool-$env \
+    "$tool" -chdir="/tmp/copy-$tool-$env/$(root "$env")" init -backend=false -input=false -no-color
 }
 
 tf_run() {
-  local tool=$1
-  shift
-  TF_CLI_CONFIG_FILE=/opt/$tool.rc TF_DATA_DIR=/tmp/data-$tool \
-    "$tool" -chdir="/tmp/copy-$tool/$env_dir" "$@" -no-color
+  local tool=$1 env=$2
+  shift 2
+  TF_CLI_CONFIG_FILE=/opt/$tool.rc TF_DATA_DIR=/tmp/data-$tool-$env \
+    "$tool" -chdir="/tmp/copy-$tool-$env/$(root "$env")" "$@" -no-color
 }
 
 step fmt terraform fmt -check -recursive -diff
-step init-terraform tf_init terraform
-step validate-terraform tf_run terraform validate
-step init-tofu tf_init tofu
-step validate-tofu tf_run tofu validate
+for env in "${envs[@]}"; do
+  step "init-terraform$(suffix "$env")" tf_init terraform "$env"
+  step "validate-terraform$(suffix "$env")" tf_run terraform "$env" validate
+  step "init-tofu$(suffix "$env")" tf_init tofu "$env"
+  step "validate-tofu$(suffix "$env")" tf_run tofu "$env" validate
+done
 step tflint tflint --config=/tmp/w/.tflint.hcl --recursive --no-color
 step checkov checkov --directory /tmp/w --framework terraform --compact --quiet \
   --download-external-modules false --skip-download
@@ -104,5 +113,7 @@ if [ -d /work/blueprint/diagrams ]; then
   }
   step blueprint-diagrams diagrams
 fi
-step test tf_run terraform test
+for env in "${envs[@]}"; do
+  step "test$(suffix "$env")" tf_run terraform "$env" test
+done
 step secrets gitleaks dir /work --no-banner --no-color --exit-code 1 --redact

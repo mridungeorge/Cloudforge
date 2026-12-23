@@ -24,8 +24,9 @@ from cloudforge.generate.common import (
     output,
     policy_data,
     region_variable,
+    resource_prefix,
     root_variables,
-    slug,
+    template_files,
     variable,
 )
 from cloudforge.generate.hcl import Expr, attributes, to_hcl
@@ -582,7 +583,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     }
     used = [m for m, present in has.items() if present]
     environment = ir.project.environment
-    name = slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
+    name = resource_prefix(ir.project.name, environment)
     region = catalog.regions[ir.placement.primary_region].aws
     observability = next(iter(d.of("observability")), None)
     obs = d.props(observability) if observability else None
@@ -835,7 +836,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
 
     templates = catalog.root / "templates" / "aws"
     for module in used:
-        for path in sorted((templates / "modules" / module).glob("*.tf"), key=lambda p: p.parts):
+        for path in template_files(templates / "modules" / module):
             text = path.read_text("utf-8")
             if module == "data":
                 lifecycle = (

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from cloudforge.deps import CatalogDep
 from cloudforge.generate import ansible
-from cloudforge.generate.bundle import TERRAFORM
+from cloudforge.generate.addons import TERRAFORM
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.preview import snippets
 from cloudforge.ir.models import ArchitectureIR

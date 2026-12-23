@@ -231,3 +231,40 @@ def test_provider_error_text_is_not_shown_to_the_user(
     assert result.stopped == "error" and "948fe171" not in (result.message or "")
     assert "948fe171" in caplog.text
     assert "948fe171" not in result.text and "Nothing was changed" in result.text
+
+
+@pytest.mark.parametrize(
+    ("message", "asked"),
+    [
+        ("Why not use containers instead of servers?", True),
+        ("Should I just delete the backups?", True),
+        ("What if we drop to one zone?", True),
+        ("What am I doing wrong?", False),
+        ("Add a queue", False),
+        ("Suggest something for search", False),
+    ],
+)
+def test_a_what_if_question_is_recognised(message: str, asked: bool) -> None:
+    from cloudforge.agent.graph import _WHAT_IF
+
+    assert bool(_WHAT_IF.search(message)) is asked
+
+
+def test_an_unmeasured_what_if_answer_is_sent_back_once(catalog: Catalog) -> None:
+    from cloudforge.agent.patterns import pattern_ops
+    from cloudforge.ir.ops import apply_ops
+
+    ir = apply_ops(blank(), pattern_ops(blank(), catalog, "serverless_api", {}), catalog)
+    trial = {"cloud": "aws", "id": "backups", "action": "remove", "kind": "", "props": []}
+    fake = FakeAnthropic(
+        reply(text("Sure, delete them.")),
+        reply(tool_use("engine_try_change", trial)),
+        reply(text("Keep them: nothing else restores your data.")),
+    )
+    events: list[dict[str, Any]] = []
+    client = LLMClient(load_config(), fake)
+    result = run_turn(client, catalog, ir, [], "Should I delete the backups?", emit=events.append)
+    assert "without measuring" in str(fake.requests[1]["messages"][-1])
+    assert result.tool_calls == ["engine_try_change"]
+    assert result.ops == [] and result.ir == ir
+    assert shown(events) == "Keep them: nothing else restores your data."

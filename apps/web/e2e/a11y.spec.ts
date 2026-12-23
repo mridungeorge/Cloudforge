@@ -86,7 +86,8 @@ test("the editor with chat, inspector and simulate", async ({ page }) => {
   await page.locator('.react-flow__node[data-id="alb"]').click();
   await expect(page.getByRole("complementary", { name: "Inspector" })).toContainText("Load");
   expect(await problems(page)).toEqual([]);
-  await page.getByRole("button", { name: "Simulate" }).click();
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "Simulate traffic and failures" }).click();
   await expect(page.getByTestId("sim-hops")).toBeVisible();
   expect(await problems(page)).toEqual([]);
 

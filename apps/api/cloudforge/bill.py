@@ -86,7 +86,7 @@ def estimate_by_service() -> dict[str, Decimal] | None:
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
     ir = load()
-    book = price_book(ir, catalog, "gcp")  # None until a Google price book exists
+    book = price_book(ir, catalog, "gcp")
     cost = evaluate_design(ir, catalog, book, "gcp")[0] if book else None
     if cost is None:
         return None
@@ -103,7 +103,7 @@ def main(arguments: list[str]) -> int:
         return 2
     estimate = estimate_by_service()
     if estimate is None:
-        print("CloudForge has no Google Cloud price book yet (it needs a Cloud Billing API key), "
+        print("CloudForge has no Google Cloud price book for this region, "
               "so there is no estimate to compare.", file=sys.stderr)  # fmt: skip
         return 2
     print(markdown(compare(estimate, read_bill(Path(arguments[0])))), end="")

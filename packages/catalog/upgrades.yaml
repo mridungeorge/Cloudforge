@@ -142,3 +142,18 @@
       service. It has no price, SLA figure or Terraform yet, so the estimate is marked
       incomplete and the bundle's NOT_INCLUDED.md names what to create by hand.
   action: None; bundles without such a service are unchanged apart from this version.
+- version: 0.34.0
+  notes:
+    - Parts carry clearer names, such as NAT gateway, Service identity and Serverless containers.
+      Their ids are unchanged, so earlier designs and bundles still match.
+    - The topic part is named for what it builds on Azure (Service Bus topic) and the queue part
+      for what it builds on Google Cloud (Pub/Sub).
+    - AWS and Azure list prices refreshed.
+    - A design can be exported as several environments over the same modules.
+    - Ten new parts, each with prices where the provider publishes them (container image
+      registry, event stream, user sign-in, search, data warehouse, VPN to an office, shared
+      files, workflow, event bus and AI model).
+    - A crowded data flow is drawn as several diagrams instead of stopping the export.
+    - Google Cloud prices for Sydney and Melbourne, from the Cloud Billing API.
+    - A landing zone can give each environment its own account, subscription or project.
+  action: None; only names in the documents change unless you add an environment.

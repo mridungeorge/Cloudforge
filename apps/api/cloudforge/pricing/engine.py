@@ -256,7 +256,7 @@ def _collect(
     for key, gb in (("internet", internet), ("cross_zone", cross)):
         if key not in recipes["edges"]:
             continue  # this cloud does not charge for it
-        spec = {**recipes["edges"][key], "id": key, "quantity": "gb"}
+        spec = {"quantity": "gb", **recipes["edges"][key], "id": key}
         add(spec, "_transfer", "data_transfer", {"gb": gb})
     return pending
 

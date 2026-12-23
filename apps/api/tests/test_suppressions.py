@@ -72,5 +72,5 @@ def test_no_suppressions_leaves_the_bundle_as_before(catalog: Catalog) -> None:
     assert "infra/.trivyignore" not in files
     assert "skip-check" not in files["infra/.checkov.yaml"]
     digest = json.loads(files["cloudforge.json"])["design_digest"]
-    before = design().model_dump_json(exclude={"suppressions"})
+    before = design().model_dump_json(exclude={"suppressions", "environments", "landing_zone"})
     assert digest == "sha256:" + hashlib.sha256(before.encode()).hexdigest()

@@ -21,6 +21,7 @@ LIMITS = {
     "assist": ("CLOUDFORGE_ASSIST_PER_HOUR", 30),
     "lab": ("CLOUDFORGE_LAB_PASTES_PER_HOUR", 30),
     # Cost, availability and review runs: each can take seconds of CPU on a large design.
+    "comments": ("CLOUDFORGE_COMMENTS_PER_HOUR", 120),
     "engines": ("CLOUDFORGE_ENGINE_RUNS_PER_HOUR", 1200),
 }
 MAX_KEYS = 50_000

@@ -1,0 +1,106 @@
+# Advice the app offers on a design. The words are a person's; every figure beside them is worked
+# out by the engines on a copy of the design. State a benefit only when it holds for any design the
+# suggestion can appear on, and always state what it costs or gives up.
+checked: "2026-12-23"
+
+# Changes between supported parts. The engine in cloudforge/suggest.py knows how to make each one.
+changes:
+  servers_to_containers:
+    title: Run {name} as serverless containers
+    benefits:
+      - No servers to patch, harden or replace.
+      - New versions start as new containers, so a release can be rolled back quickly.
+      - Copies are added and removed faster than whole servers.
+    trade_offs:
+      - The application must be packaged as a container image.
+      - No access to the operating system, and nothing kept on the local disk.
+  cluster_to_containers:
+    title: Run {name} without a Kubernetes cluster
+    benefits:
+      - No cluster to upgrade several times a year.
+      - Less to learn and to staff for a small team.
+    trade_offs:
+      - Kubernetes tools, operators and Helm charts no longer apply.
+      - Harder if you need to run the same setup on another cloud or on site.
+  one_server_to_group:
+    title: Run {name} as a group of servers
+    benefits:
+      - A failed server is replaced without anyone acting.
+      - The group grows with load and shrinks after it.
+    trade_offs:
+      - The application must not keep sessions or files on one server.
+  add_cache:
+    title: Put a cache in front of {name}
+    benefits:
+      - Repeated reads are answered from memory instead of the database.
+      - The database has room for more users before it must grow.
+    trade_offs:
+      - The application must be changed to read and refresh the cache.
+      - Cached data can be out of date for a short time.
+  add_cdn:
+    title: Serve {name} through a CDN
+    benefits:
+      - Pages and files load from a place near each visitor.
+      - Cached requests never reach your servers.
+    trade_offs:
+      - You must decide what may be cached and for how long.
+      - A release may need the cache cleared.
+  add_waf:
+    title: Put a web application firewall in front of {name}
+    benefits:
+      - Common attacks such as SQL injection are blocked before they reach the application.
+      - One place to limit abusive clients.
+    trade_offs:
+      - Rules can block real visitors, so watch them before you enforce them.
+
+# Other services worth a look, by need (services/needs.yaml). They have no price here yet, and say so.
+# ``when`` names the condition in cloudforge/suggest.py.
+ideas:
+  - need: user_sign_in
+    when: public_app
+    benefit: Password storage, reset, sign-up and two-step sign-in are done for you instead of written by you.
+    trade_off: Moving users to another provider later takes work.
+  - need: threat_detection
+    when: production
+    benefit: Finds stolen credentials, strange traffic and weak settings that nobody is watching for.
+    trade_off: Someone has to read and act on the alerts.
+  - need: private_access
+    when: private_compute_uses_services
+    benefit: Traffic to storage, queues and secrets stays on the cloud's own network.
+    trade_off: Each endpoint is another part to pay for and manage.
+  - need: container_images
+    when: containers
+    benefit: Images are stored next to where they run and scanned for known weaknesses.
+    trade_off: Old images need a clean-up rule or storage grows.
+  - need: build_and_release
+    when: has_compute
+    benefit: Every change is tested and released the same way, without manual steps.
+    trade_off: Skip it if you already use GitHub Actions or a similar tool.
+  - need: search
+    when: sql_app
+    benefit: Fast text search with ranking and spelling tolerance, without slowing the main database.
+    trade_off: The search index is a second copy of the data to keep up to date.
+  - need: data_warehouse
+    when: sql_app
+    benefit: Heavy reports run on a separate copy, so they cannot slow the application.
+    trade_off: Reports are as fresh as the last copy, often minutes to a day old.
+  - need: workflow
+    when: queue_and_functions
+    benefit: Steps, retries and waiting are drawn and logged instead of hidden in code.
+    trade_off: Very frequent, short workflows can cost more than plain functions.
+  - need: event_streaming
+    when: messaging
+    benefit: Several systems can read the same events, and read them again later.
+    trade_off: More to run and understand than a queue; stay with the queue for simple jobs.
+  - need: shared_files
+    when: servers
+    benefit: Every server sees the same uploads and files, so any of them can be replaced.
+    trade_off: Slower than a local disk; object storage is cheaper when the application can use it.
+  - need: disaster_recovery
+    when: servers_in_production
+    benefit: Servers can be started in another region from a recent copy.
+    trade_off: The copy costs money all year, and the recovery must be practised.
+  - need: ddos
+    when: production_public
+    benefit: Extra protection and expert help during a flood attack.
+    trade_off: The paid level is aimed at businesses that lose money by the minute; the basic level is already included.

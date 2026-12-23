@@ -1,6 +1,7 @@
 """One user turn as a LangGraph state machine: model, tools, model, then the output check."""
 
 import copy
+import json
 import logging
 import re
 from collections.abc import Callable, Sequence
@@ -10,7 +11,7 @@ from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from cloudforge.agent.context import design_summary, system_blocks
+from cloudforge.agent.context import design_summary, named_services, system_blocks
 from cloudforge.agent.diff import changes
 from cloudforge.agent.guard import NumberGuard
 from cloudforge.agent.history import fit_history
@@ -38,6 +39,18 @@ _ADMITS = re.compile(
 )
 # Rounds before the limit at which the model is told to finish.
 WRAP_UP = 2
+# "Why not containers", "should I delete the backups", "what if I drop a zone".
+_WHAT_IF = re.compile(
+    r"\bwhy (?:not|don't|do(?:es)? (?:it|this|we|you) not)\b|\bwhat if\b|\binstead of\b"
+    r"|\bshould (?:i|we)\b.*\b(?:use|move|switch|replace|remove|delete|drop|get rid|add|need)\b"
+    r"|\bcan (?:i|we)\b.*\b(?:remove|delete|drop|get rid)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_MEASURE_IT = (
+    "Automated check: the user asks whether to change a part, and you answered without measuring "
+    "it. If it is a part of this design, call engine_try_change for it now, then answer from the "
+    "result. If it is not, write your answer again."
+)
 _BUILDERS = {"ir_apply_pattern", "ir_add_node"}
 # Longer than anyone types into chat: the user pasted a document (brief section 17).
 PASTED_CHARS = 1500
@@ -130,6 +143,19 @@ class _Turn:
     def summarise(self, ir: Any) -> str:
         return design_summary(ir, self.catalog)
 
+    def facts(self, message: str) -> list[dict[str, Any]]:
+        """What code can look up about the message before the model reads it."""
+        services = named_services(message[:PASTED_CHARS], self.catalog)
+        if not services:
+            return []
+        listed = json.dumps(services, separators=(",", ":"))
+        self.guard.allow(listed)
+        return [{"type": "text", "text": f"<named_services>{listed}</named_services>"}]
+
+    def what_if(self, message: str) -> bool:
+        """The message asks whether to change a part, which can be measured."""
+        return bool(_WHAT_IF.search(message))
+
     def diff(self, before: Any, after: Any) -> list[str]:
         return changes(before, after)
 
@@ -168,10 +194,12 @@ class _Turn:
                 "role": "user",
                 "content": [
                     {"type": "text", "text": f"<design>{design}</design>"},
+                    *self.facts(message),
                     {"type": "text", "text": user_text(message)},
                 ],
             }
         )
+        self.untried = bool(ir.nodes) and len(message) < PASTED_CHARS and self.what_if(message)
         self.calls: list[Turn] = []
         self.cost = Decimal(0)
         self.rounds = 0
@@ -276,6 +304,12 @@ class _Turn:
                 return {"route": "model"}
             self.reply.say("The model gave no answer. Please send your message again.")
             return {"route": "done"}
+        if self.untried and not rejected and self.cost < self.limit:
+            self.untried = False
+            if "engine_try_change" not in self.space.calls and not self.space.ops:
+                self.reply.reset()
+                self.messages.append({"role": "user", "content": _MEASURE_IT})
+                return {"route": "model"}
         nothing_built = bool(self.unbuilt) and self.space.ir.nodes == self.original.nodes
         if not rejected and nothing_built and not self.told_unbuilt and self.cost < self.limit:
             self.told_unbuilt = True

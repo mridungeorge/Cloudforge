@@ -1,0 +1,45 @@
+kind: search_index
+title: Search
+group: data
+allow_root: true
+props:
+  size:
+    type: string
+    default: small
+    enum:
+    - small
+    - medium
+    - large
+  copies:
+    type: integer
+    default: 2
+    min: 1
+    max: 3
+  storage_gb:
+    type: integer
+    default: 20
+    min: 10
+    max: 500
+usage:
+  hours_per_month:
+    type: number
+    default: 730
+    min: 0
+    max: 744
+clouds:
+  aws:
+    service: OpenSearch Service
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+  azure:
+    service: Azure AI Search
+    terraform_template: azure/addons
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+  gcp:
+    service: No managed search engine
+    terraform_template: none
+    provider: google
+    docs_url: https://docs.cloud.google.com/marketplace/docs
+notes: Google Cloud sells no managed search engine of its own; the export says what to use instead. On Azure, storage comes with the size.

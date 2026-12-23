@@ -22,15 +22,18 @@ import {
   type Catalog,
   type Cloud,
   type Layout,
+  type Need,
   type Op,
   type Priority,
   type ProjectState,
   type ProviderServices,
 } from "@/lib/api";
+import type { PlanView } from "@/lib/plan";
 import type { Part } from "@/lib/services";
 import {
   autoLayout,
   connectOp,
+  freeSpot,
   INTERNET,
   isContainer,
   toFlow,
@@ -40,16 +43,25 @@ import { ChatPanel } from "./ChatPanel";
 import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
 import { LabEvidence } from "./LabEvidence";
+import { Suggestions } from "./Suggestions";
 import { Suppressions } from "./Suppressions";
+import { Templates } from "./Templates";
 import { Inspector } from "./Inspector";
+import { Menu } from "./Menu";
 import { LogoMark } from "./Logo";
 import { nodeTypes } from "./NodeViews";
 import { Assistant } from "./Assistant";
 import { Simulate } from "./Simulate";
 import { Library } from "./Library";
+import { Environments } from "./Environments";
 import { DRAG_TYPE, Palette } from "./Palette";
+import { Options } from "./Options";
+import { Review } from "./Review";
+import { PlanCheck } from "./PlanCheck";
 import { Priorities } from "./Priorities";
 import { Summary, type Evaluation } from "./Summary";
+
+const QUESTIONS = ["What am I doing wrong?", "What should I improve first?", "Which services am I missing?"];
 
 function download(url: string, name: string) {
   const link = document.createElement("a");
@@ -68,6 +80,7 @@ function Canvas({ projectId }: { projectId: string }) {
   const flow = useReactFlow<CanvasNode>();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [services, setServices] = useState<ProviderServices | null>(null);
+  const [needs, setNeeds] = useState<Need[]>([]);
   const [state, setState] = useState<ProjectState | null>(null);
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
@@ -96,7 +109,14 @@ function Canvas({ projectId }: { projectId: string }) {
   const [carry, setCarry] = useState<{ title: string; x: number; y: number; over: boolean } | null>(null);
   const paneClass = (p: Pane) => (pane === p ? "flex min-w-0 max-md:flex-1" : "flex max-md:hidden");
   const [suppressing, setSuppressing] = useState(false);
+  const [environments, setEnvironments] = useState(false);
+  const [advising, setAdvising] = useState(false);
+  const [optioning, setOptioning] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  // A Terraform plan opened in this browser, shown on the parts it would change.
+  const [planned, setPlanned] = useState<PlanView | null>(null);
+  const [planning, setPlanning] = useState(false);
   const [traced, setTraced] = useState<{ on: string[]; failed: string[] }>({ on: [], failed: [] });
   // Edits run one at a time so that each is based on the version the previous one produced.
   const latest = useRef<ProjectState | null>(null);
@@ -138,6 +158,7 @@ function Canvas({ projectId }: { projectId: string }) {
   // The full service lists are large and only fill the palette, so the design does not wait for them.
   useEffect(() => {
     api.services().then(setServices, (e: Error) => setError(e.message));
+    api.needs().then(setNeeds, (e: Error) => setError(e.message));
   }, []);
 
   useEffect(() => {
@@ -169,11 +190,11 @@ function Canvas({ projectId }: { projectId: string }) {
           ...n,
           selected: n.id === selectedNode,
           className: n.id === drop?.parent ? "drop-target" : undefined,
-          data: { ...n.data, trace },
+          data: { ...n.data, trace, planned: planned?.parts.get(n.id)?.action, drifted: planned?.drift.has(n.id) },
         };
       }),
     );
-  }, [graph, selectedNode, traced, drop?.parent]);
+  }, [graph, selectedNode, traced, planned, drop?.parent]);
 
   const saveLayout = useCallback(
     async (patch: Layout) => {
@@ -191,17 +212,27 @@ function Canvas({ projectId }: { projectId: string }) {
       run(async () => {
         const before = latest.current!;
         const next = await api.edit(projectId, before.version, ops);
-        show(next);
+        // What is on screen may never have been saved, such as a template's first arrangement.
+        const layout: Layout = { ...before.layout, ...next.layout, ...patch };
         const old = new Set((before.ir.nodes ?? []).map((n) => n.id));
-        const added = (next.ir.nodes ?? []).find((n) => !old.has(n.id));
-        if (added && placeNew) {
-          setSelectedNode(added.id);
-          await saveLayout({ ...patch, [added.id]: placeNew });
-        } else if (patch) {
-          await saveLayout(patch);
+        const added = (next.ir.nodes ?? []).filter((n) => !old.has(n.id));
+        if (added[0] && placeNew) layout[added[0].id] = placeNew;
+        for (const node of added) {
+          if (layout[node.id]) continue;
+          const spot = freeSpot(node, next.ir, layout, kinds);
+          if (!spot) {
+            Object.assign(layout, await autoLayout(next.ir, kinds)); // its container is full: arrange again
+            break;
+          }
+          layout[node.id] = spot;
         }
+        const shown = new Set([INTERNET, ...(next.ir.nodes ?? []).map((n) => n.id)]);
+        const unsaved = Object.entries(layout).filter(([id, at]) => shown.has(id) && next.layout[id] !== at);
+        show({ ...next, layout });
+        if (added[0] && placeNew) setSelectedNode(added[0].id);
+        if (unsaved.length > 0) await saveLayout(Object.fromEntries(unsaved));
       }),
-    [projectId, run, show, saveLayout],
+    [projectId, run, show, saveLayout, kinds],
   );
 
   /** Absolute canvas rectangle of every node, from the live canvas state. */
@@ -288,7 +319,7 @@ function Canvas({ projectId }: { projectId: string }) {
         part.service ? n.props?.[part.service.cloud] === part.service.id : n.kind === kindName,
       ).length;
       const name = count ? `${title} ${count + 1}` : title;
-      const props = part.service ? { [part.service.cloud]: part.service.id } : {};
+      const props = part.service ? { ...part.service.also, [part.service.cloud]: part.service.id } : {};
       edit([{ op: "add_node", kind: kindName, name, parent, props }], position);
     },
     [kinds, containerAt, selectedNode, edit],
@@ -345,7 +376,11 @@ function Canvas({ projectId }: { projectId: string }) {
   );
 
   const history = useCallback(
-    (direction: "undo" | "redo") => run(async () => show(await api[direction](projectId))),
+    (direction: "undo" | "redo") =>
+      run(async () => {
+        const next = await api[direction](projectId);
+        show({ ...next, layout: { ...latest.current!.layout, ...next.layout } });
+      }),
     [projectId, run, show],
   );
 
@@ -465,7 +500,7 @@ function Canvas({ projectId }: { projectId: string }) {
             </label>
           ))}
           <button className="btn" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
-            Compare
+            Compare clouds
           </button>
         </fieldset>
         <div
@@ -482,72 +517,94 @@ function Canvas({ projectId }: { projectId: string }) {
             if (hit && !hit.closest("[data-keep-open]") && toolsOpen) setToolsOpen(false);
           }}
         >
-        <p className="text-xs text-slate-500 md:hidden">Edit</p>
-        <div className="flex flex-wrap items-center gap-2 md:ml-auto">
-          <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
-            Undo
-          </button>
-          <button className="btn" disabled={!state.can_redo} onClick={() => history("redo")}>
-            Redo
-          </button>
-          <button
-            className="btn"
-            onClick={() =>
-              run(async () => {
-                await saveLayout(await autoLayout(latest.current!.ir, kinds));
-                requestAnimationFrame(() => flow.fitView());
-              })
-            }
-          >
-            Auto layout
-          </button>
-          <button className="btn" disabled={spatial} onClick={() => exportImage("svg")}>
-            SVG
-          </button>
-          <button className="btn" disabled={spatial} onClick={() => exportImage("png")}>
-            PNG
-          </button>
-        </div>
-        <p className="text-xs text-slate-500 md:hidden">Panels and export</p>
-        <div className="flex w-full flex-wrap items-center gap-2">
-          <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
-            Priorities
-          </button>
-          <button className="btn" aria-pressed={browsing} onClick={() => setBrowsing(!browsing)}>
-            Library
-          </button>
-          <button className="btn" aria-pressed={assisting} onClick={() => setAssisting(!assisting)}>
-            Assistant
-          </button>
-          <button
-            className="btn"
-            aria-pressed={simulating}
-            onClick={() => {
-              setSimulating(!simulating);
-              setTraced({ on: [], failed: [] });
-            }}
-          >
-            Simulate
-          </button>
-          <button className="btn" aria-pressed={labbing} onClick={() => setLabbing(!labbing)}>
-            Lab evidence
-          </button>
-          <button
-            className="btn"
-            aria-pressed={suppressing}
-            onClick={() => setSuppressing(!suppressing)}
-          >
-            Suppressions
-          </button>
-          <button className="btn" aria-pressed={spatial} onClick={() => setSpatial(!spatial)}>
-            3D view
-          </button>
-          <a className="link text-sm" href={`/members/${projectId}`}>
-            Members and data
-          </a>
-          <div data-keep-open className="contents">
-            <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
+        <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch md:ml-auto">
+          <div className="flex gap-2">
+            <button className="btn" disabled={!state.can_undo} onClick={() => history("undo")}>
+              Undo
+            </button>
+            <button className="btn" disabled={!state.can_redo} onClick={() => history("redo")}>
+              Redo
+            </button>
           </div>
+          <Menu label="View">
+            <button
+              className="btn"
+              onClick={() =>
+                run(async () => {
+                  await saveLayout(await autoLayout(latest.current!.ir, kinds));
+                  requestAnimationFrame(() => flow.fitView());
+                })
+              }
+            >
+              Tidy the layout
+            </button>
+            <button className="btn" aria-pressed={spatial} onClick={() => setSpatial(!spatial)}>
+              3D view
+            </button>
+            <button className="btn" disabled={spatial} onClick={() => exportImage("svg")}>
+              Save diagram as SVG
+            </button>
+            <button className="btn" disabled={spatial} onClick={() => exportImage("png")}>
+              Save diagram as PNG
+            </button>
+          </Menu>
+          <button className="btn" aria-pressed={advising} onClick={() => setAdvising(!advising)}>
+            Suggestions
+          </button>
+          <button className="btn" aria-pressed={environments} onClick={() => setEnvironments(!environments)}>
+            Environments
+          </button>
+          <Menu label="Improve">
+            <button className="btn" aria-pressed={optioning} onClick={() => setOptioning(!optioning)}>
+              Compare design options
+            </button>
+            <button className="btn" aria-pressed={browsing} onClick={() => setBrowsing(!browsing)}>
+              Best practices
+            </button>
+            <button className="btn" aria-pressed={ranking} onClick={() => setRanking(!ranking)}>
+              Priorities
+            </button>
+            <button className="btn" aria-pressed={assisting} onClick={() => setAssisting(!assisting)}>
+              AI review and briefs
+            </button>
+            <button
+              className="btn"
+              aria-pressed={simulating}
+              onClick={() => {
+                setSimulating(!simulating);
+                setTraced({ on: [], failed: [] });
+              }}
+            >
+              Simulate traffic and failures
+            </button>
+            <button className="btn" aria-pressed={labbing} onClick={() => setLabbing(!labbing)}>
+              Lab test results
+            </button>
+            <button className="btn" aria-pressed={suppressing} onClick={() => setSuppressing(!suppressing)}>
+              Accepted risks
+            </button>
+          </Menu>
+          <button className="btn" aria-pressed={reviewing} onClick={() => setReviewing(!reviewing)}>
+            Review
+          </button>
+          <Link className="btn" href={`/members/${projectId}`}>
+            Share
+          </Link>
+          <Menu label="Export">
+            <div data-keep-open className="contents">
+              <ExportButton key={cloud} projectId={projectId} cloud={cloud} />
+            </div>
+            <button
+              className="btn"
+              aria-pressed={planning}
+              onClick={() => {
+                setPlanning(!planning);
+                setPlanned(null);
+              }}
+            >
+              Check a Terraform plan
+            </button>
+          </Menu>
         </div>
         </div>
       </header>
@@ -587,6 +644,36 @@ function Canvas({ projectId }: { projectId: string }) {
           onClose={() => setBrowsing(false)}
         />
       )}
+      {planning && (
+        <PlanCheck
+          nodes={state.ir.nodes ?? []}
+          view={planned}
+          onView={setPlanned}
+          onClose={() => {
+            setPlanning(false);
+            setPlanned(null);
+          }}
+        />
+      )}
+      {reviewing && (
+        <Review
+          projectId={projectId}
+          version={state.version}
+          nodes={state.ir.nodes ?? []}
+          selected={selectedNode}
+          onSelect={setSelectedNode}
+          onClose={() => setReviewing(false)}
+        />
+      )}
+      {optioning && (
+        <Options ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onClose={() => setOptioning(false)} />
+      )}
+      {advising && (
+        <Suggestions ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onClose={() => setAdvising(false)} />
+      )}
+      {environments && (
+        <Environments ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onClose={() => setEnvironments(false)} />
+      )}
       {suppressing && (
         <Suppressions ir={state.ir} onOps={(ops) => edit(ops)} onClose={() => setSuppressing(false)} />
       )}
@@ -620,6 +707,7 @@ function Canvas({ projectId }: { projectId: string }) {
             version={state.version}
             onChanged={refreshAfterChat}
             onReject={() => history("undo")}
+            questions={(state.ir.nodes ?? []).length > 0 ? QUESTIONS : []}
           />
         </div>
         <nav
@@ -646,6 +734,7 @@ function Canvas({ projectId }: { projectId: string }) {
           <Palette
             catalog={catalog}
             services={services?.[cloud] ?? []}
+            needs={needs}
             cloud={cloud}
             onAdd={(part) => {
               addNode(part);
@@ -710,6 +799,27 @@ function Canvas({ projectId }: { projectId: string }) {
               }}
             />
           ) : (
+          <div className="relative h-full">
+          {(state.ir.nodes ?? []).length === 0 && pane !== "parts" && (
+            <section
+              aria-label="Start this design"
+              className="absolute inset-x-4 top-4 z-10 mx-auto max-h-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-lg border bg-white p-4 shadow-lg"
+            >
+              <h2 className="font-semibold">Start this design</h2>
+              <p className="mb-3 text-sm text-slate-600">
+                Pick a template below, describe what you need in the chat, or drag a part onto the diagram.
+              </p>
+              <Templates
+                onChoose={(template) =>
+                  run(async () => {
+                    const next = await api.applyTemplate(projectId, latest.current!.version, template);
+                    show({ ...next, layout: { ...(await autoLayout(next.ir, kinds)), ...next.layout } });
+                    requestAnimationFrame(() => flow.fitView());
+                  })
+                }
+              />
+            </section>
+          )}
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -753,6 +863,7 @@ function Canvas({ projectId }: { projectId: string }) {
             <Background />
             <Controls />
           </ReactFlow>
+          </div>
           )}
         </main>
         <div className={paneClass("details")}>

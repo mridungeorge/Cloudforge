@@ -22,7 +22,7 @@ CAVEAT = (
     "deployments and operations."
 )
 # These do not serve requests, so they are never part of a request path.
-NOT_ON_PATH = {"backup_policy", "observability", "workload_identity"}
+NOT_ON_PATH = {"backup_policy", "observability", "workload_identity", "container_registry"}
 MAX_PATHS = 50
 MAX_CANDIDATES = 20
 """Single-node upgrades tried as options; each one re-evaluates the whole design."""
@@ -131,6 +131,15 @@ def azure_sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | Non
         "function": "functions_flex",
         "nosql_database": "cosmos_serverless",
         "object_storage": "blob_hot",
+        "event_stream": "event_hubs",
+        "vpn_connection": "vpn_gateway",
+        "shared_files": "azure_files",
+        "workflow": "logic_apps",
+        "event_bus": "event_grid",
+        "ai_model": "foundry_claude",
+        "search_index": "ai_search",
+        "data_warehouse": "fabric",
+        "user_directory": "external_id",
         "queue": "service_bus",
         "pubsub_topic": "service_bus",
         "secrets": "key_vault",
@@ -161,6 +170,14 @@ def gcp_sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog) -> str | None:
         "nosql_database": "firestore_regional",
         "object_storage": "storage_regional",
         "static_site": "storage_regional",
+        "event_stream": "pubsub",
+        "vpn_connection": "classic_vpn",
+        "shared_files": "filestore_regional",
+        "workflow": "workflows",
+        "event_bus": "eventarc",
+        "ai_model": "claude_models",
+        "data_warehouse": "bigquery",
+        "user_directory": "identity_platform",
         "queue": "pubsub",
         "pubsub_topic": "pubsub",
         "cdn": "cloud_cdn",
@@ -195,6 +212,8 @@ def sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog, cloud: str = "aws"
             return "elasticache_multi_az" if p["multi_zone"] and multi else "elasticache_single"
         case "load_balancer_http":
             return "elb_multi_az" if multi else None
+        case "search_index":
+            return "opensearch_multi_az" if multi and p["copies"] > 1 else None
     return {
         "cdn": "cloudfront",
         "dns_zone": "route53",
@@ -203,6 +222,14 @@ def sla_key(node: Node, ir: ArchitectureIR, catalog: Catalog, cloud: str = "aws"
         "nosql_database": "dynamodb",
         "object_storage": "s3_standard",
         "static_site": "s3_standard",
+        "event_stream": "kinesis",
+        "vpn_connection": "site_to_site_vpn",
+        "shared_files": "efs_standard",
+        "workflow": "step_functions",
+        "event_bus": "eventbridge",
+        "ai_model": "bedrock",
+        "data_warehouse": "redshift_serverless",
+        "user_directory": "cognito",
         "queue": "sqs",
         "pubsub_topic": "sns",
         "secrets": "secrets_manager",

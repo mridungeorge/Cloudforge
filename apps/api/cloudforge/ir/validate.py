@@ -24,6 +24,7 @@ def validate_graph(ir: ArchitectureIR, catalog: Catalog) -> list[Issue]:
     return [
         *_ids(ir),
         *_regions(ir, catalog),
+        *_environments(ir),
         *(issue for n in ir.nodes for issue in _node(n, nodes, catalog)),
         *_edges(ir, nodes, catalog),
     ]
@@ -53,6 +54,15 @@ def _regions(ir: ArchitectureIR, catalog: Catalog) -> list[Issue]:
         Issue(code="unknown_region", message=f"unknown region '{region}'")
         for region in (ir.placement.primary_region, ir.placement.dr_region)
         if region is not None and region not in catalog.regions
+    ]
+
+
+def _environments(ir: ArchitectureIR) -> list[Issue]:
+    names = [ir.project.environment, *(e.id for e in ir.environments)]
+    return [
+        Issue(code="duplicate_environment", message=f"environment '{name}' is repeated")
+        for name, count in Counter(names).items()
+        if count > 1
     ]
 
 

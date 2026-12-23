@@ -96,7 +96,7 @@ def test_a_design_of_only_provider_services_says_it_cannot_be_exported(catalog: 
 def test_the_api_lists_every_service_and_its_supported_part(catalog: Catalog) -> None:
     body = TestClient(app).get("/v1/catalog/services").json()
     assert {c: len(body[c]) for c in CLOUDS} == {
-        c: len(catalog.services[c].services) for c in CLOUDS
+        c: len([s for s in catalog.services[c].services if not s.hidden]) for c in CLOUDS
     }
     s3 = next(s for s in body["aws"] if s["id"] == "amazon-simple-storage-service")
     assert s3["kind"] == "object_storage"
@@ -142,3 +142,54 @@ def test_committed_lists_are_plain_utf8() -> None:
     for cloud in CLOUDS:
         path = ROOT / "packages" / "catalog" / "services" / f"{cloud}.json"
         assert b"\r" not in path.read_bytes()
+
+
+def test_a_hidden_service_is_not_offered_but_still_opens(catalog: Catalog) -> None:
+    body = TestClient(app).get("/v1/catalog/services").json()
+    assert "savings-plans" not in {s["id"] for s in body["aws"]}
+    assert validate_graph(design({"aws": "savings-plans"}), catalog) == []
+
+
+@pytest.mark.parametrize(
+    ("cloud", "typed", "service"),
+    [
+        ("aws", "ECR", "amazon-elastic-container-registry"),
+        ("aws", "AWS Direct Connect", "direct-connect"),
+        ("azure", "Azure AI Search", "foundry-iq"),
+        ("azure", "Microsoft Entra ID", "microsoft-entra-id"),
+        ("gcp", "Vertex AI", "gemini-platform-formerly-gemini-enterprise-agent-platform"),
+        ("gcp", "Dataproc", "managed-service-for-apache-spark-formerly-dataproc"),
+    ],
+)
+def test_the_names_people_type_find_the_service(
+    catalog: Catalog, cloud: str, typed: str, service: str
+) -> None:
+    found = {s.id for s in catalog.services[cloud].services if typed in (s.name, *s.aliases)}
+    assert service in found
+    assert not any("(formerly" in s.name for s in catalog.services[cloud].services)
+
+
+def test_event_grid_and_cloud_tasks_are_not_passed_off_as_other_services(catalog: Catalog) -> None:
+    """The topic part builds Service Bus on Azure and the queue part builds Pub/Sub on Google."""
+    supported = services.load_supported(catalog.root)
+    assert supported["azure"]["event-grid"] == "event_bus"  # its own part, not a topic
+    assert "cloud-tasks" not in supported["gcp"]
+
+
+def test_almost_every_service_says_what_it_does(catalog: Catalog) -> None:
+    for cloud in CLOUDS:
+        shown = [s for s in catalog.services[cloud].services if not s.hidden]
+        missing = [s.name for s in shown if not s.summary]
+        assert len(missing) <= 15, (cloud, missing)
+
+
+def test_every_need_names_real_services_and_is_met_on_two_clouds(catalog: Catalog) -> None:
+    needs = services.load_needs(catalog.root)
+    assert len({n.id for n in needs}) == len(needs) >= 30
+    for need in needs:
+        found = {"aws": need.aws, "azure": need.azure, "gcp": need.gcp}
+        assert sum(bool(ids) for ids in found.values()) >= 2, need.id
+        for cloud, ids in found.items():
+            offered = {s.id for s in catalog.services[cloud].services if not s.hidden}
+            assert set(ids) <= offered, (need.id, cloud, set(ids) - offered)
+    assert len(TestClient(app).get("/v1/catalog/needs").json()) == len(needs)

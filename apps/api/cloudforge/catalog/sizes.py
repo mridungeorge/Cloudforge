@@ -159,3 +159,14 @@ def fargate_size(node: Node, vcpu: float, memory_gb: float) -> tuple[int, int]:
                 if memory >= memory_gb * 1024:
                     return cpu, memory
     raise SizeError(f"{node.id}: no Fargate size has {vcpu} vCPU and {memory_gb} GB")
+
+
+@lru_cache
+def _addon_sizes(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
+    data: dict[str, dict[str, dict[str, Any]]] = yaml.safe_load(path.read_text("utf-8"))
+    return data
+
+
+def addon_size(root: Path, kind: str, size: str) -> dict[str, Any]:
+    """What small, medium or large is for an add-on part; empty for one without sizes."""
+    return dict(_addon_sizes(root / "sizes" / "addons.yaml").get(kind, {}).get(size, {}))

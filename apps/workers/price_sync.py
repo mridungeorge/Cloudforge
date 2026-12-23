@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 from cloudforge.catalog.loader import load_catalog  # noqa: E402
-from cloudforge.pricing import changes, sync_azure  # noqa: E402
-from cloudforge.pricing.check import check, check_azure  # noqa: E402
+from cloudforge.pricing import changes, sync_azure, sync_gcp  # noqa: E402
+from cloudforge.pricing.check import check, check_azure, check_gcp  # noqa: E402
 from cloudforge.pricing.freshness import stale_books  # noqa: E402
 from cloudforge.pricing.fx import fetch_ecb, parse_ecb, write_fx  # noqa: E402
 from cloudforge.pricing.models import book_path  # noqa: E402
@@ -58,7 +58,7 @@ def main() -> int:
     parser.add_argument("--fx", action="store_true", help="fetch the USD to AUD rate")
     parser.add_argument("--fx-file", type=Path, help="read a downloaded rate file instead")
     parser.add_argument("--freshness", action="store_true", help="NFR-09 monitor")
-    parser.add_argument("--cloud", choices=["aws", "azure"], help="default is both")
+    parser.add_argument("--cloud", choices=["aws", "azure", "gcp"], help="default is all")
     args = parser.parse_args()
     if args.propose:
         # One line for the workflow to read.
@@ -66,7 +66,7 @@ def main() -> int:
         return 0
     catalog = load_catalog(ROOT / "packages" / "catalog")
     names = [args.region] if args.region else [n for n, r in catalog.regions.items() if r.priced]
-    clouds = [args.cloud] if args.cloud else ["aws", "azure"]
+    clouds = [args.cloud] if args.cloud else ["aws", "azure", "gcp"]
     if args.from_dir and len(clouds) > 1:
         parser.error("--from-dir needs --cloud, because each cloud's files differ")
     if args.fx or args.fx_file:
@@ -79,18 +79,23 @@ def main() -> int:
         stale = stale_books(catalog.root)
         print("\n".join(f"older than 8 days: {s}" for s in stale) or "every price book is fresh")
         return 2 if stale else 0
+    if not args.cloud and not sync_gcp.has_key():
+        clouds.remove("gcp")
+        print(f"Google Cloud prices skipped: {sync_gcp.KEY_NAME} is not set", file=sys.stderr)
     if args.check:
-        checks = {"aws": check, "azure": check_azure}
+        checks = {"aws": check, "azure": check_azure, "gcp": check_gcp}
         problems = [p for cloud in clouds for p in checks[cloud](catalog, names)]
         print("\n".join(problems) or "prices are current and every recipe matches")
         return 2 if problems else 0
-    syncs = {"aws": sync, "azure": sync_azure.sync}
+    syncs = {"aws": sync, "azure": sync_azure.sync, "gcp": sync_gcp.sync}
     for cloud in clouds:
         for name in names:
             region = getattr(catalog.regions[name], cloud)
             book = syncs[cloud](catalog.root, region, args.from_dir)
             write_book(book, book_path(catalog.root, cloud, region))
             print(f"{cloud} {region}: {len(book.skus)} prices")
+            if cloud == "gcp" and (gone := sync_gcp.missing(catalog.root, book)):
+                print("\n".join(f"  not in Google's list: {name}" for name in gone))
     return 0
 
 

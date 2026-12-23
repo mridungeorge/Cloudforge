@@ -122,6 +122,12 @@ class _AiTurn(_Turn):
     def tool_list(self) -> list[dict[str, Any]]:
         return ai_tool_definitions()
 
+    def facts(self, message: str) -> list[dict[str, Any]]:
+        return []
+
+    def what_if(self, message: str) -> bool:
+        return False  # its tools have no trial of a change
+
     def summarise(self, ir: Any) -> str:
         return ai_design_summary(ir, self.catalog)
 

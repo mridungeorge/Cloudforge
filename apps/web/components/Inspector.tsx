@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CLOUD_NAMES, type Cloud, type FieldSpec, type Kind, type Op, type ProviderServices } from "@/lib/api";
 import { connectOp, INTERNET } from "@/lib/graph";
 import type { CloudForgeIR, Edge, IrNode } from "@/lib/ir";
+import { fieldLabel } from "@/lib/labels";
 import { PROVIDER_SERVICE } from "@/lib/services";
 import type { Evaluation } from "./Summary";
 
@@ -178,7 +179,7 @@ export function Field({
   const id = `field-${name}`;
   const label = (
     <label htmlFor={id} className="text-xs text-slate-600">
-      {name.replaceAll("_", " ")}
+      {fieldLabel(name)}
       {value === undefined && " (default)"}
     </label>
   );
@@ -256,7 +257,7 @@ function ServicePicker({
       {(Object.keys(CLOUD_NAMES) as Cloud[]).map((cloud) => {
         const chosen = String(node.props?.[cloud] ?? "");
         const list = (services?.[cloud] ?? []).filter((s) => !s.kind || s.id === chosen);
-        const url = list.find((s) => s.id === chosen)?.url;
+        const picked = list.find((s) => s.id === chosen);
         return (
           <div key={cloud}>
             <label htmlFor={`service-${cloud}`} className="text-xs text-slate-600">
@@ -281,8 +282,9 @@ function ServicePicker({
                 </optgroup>
               ))}
             </select>
-            {url && (
-              <a className="text-xs underline" href={url} target="_blank" rel="noreferrer">
+            {picked?.summary && <p className="mt-1 text-xs text-slate-600">{picked.summary}</p>}
+            {picked && (
+              <a className="text-xs underline" href={picked.url} target="_blank" rel="noreferrer">
                 {CLOUD_NAMES[cloud]} page
               </a>
             )}

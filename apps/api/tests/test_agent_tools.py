@@ -1,6 +1,7 @@
 """The architect's tools (brief section 5). Covers FR-02 and FR-04."""
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -201,12 +202,9 @@ def test_engine_tools_report_only_engine_numbers(catalog: Catalog) -> None:
     compare, _ = run(space, "engine_compare_clouds", {})
     assert compare["aws"]["available"] and compare["azure"]["available"]
     assert compare["azure"]["monthly"] == azure["totals"]
-    # Google Cloud answers for availability; its cost says why there is none.
     assert compare["gcp"]["available"] and "composite_pct" in compare["gcp"]
-    assert compare["gcp"]["monthly"] is None
-    assert "Cloud Billing API key" in compare["gcp"]["no_prices"]
     cost, _ = run(space, "engine_get_cost", {"cloud": "gcp"})
-    assert not cost["available"] and "Cloud Billing API key" in cost["reason"]
+    assert compare["gcp"]["monthly"] == cost["totals"]
 
 
 def test_catalog_search(catalog: Catalog) -> None:
@@ -353,3 +351,110 @@ def test_an_unexpected_tool_failure_is_a_tool_error_not_a_crash(
     result = space.run("ir_record_decision", given)
     assert result.is_error and "the tool failed" in result.content
     assert "a node the design does not have" not in result.content
+
+
+# -- advice: "what am I doing wrong", "why not this", "what are my options" (Decision 255)
+
+
+def advised(catalog: Catalog) -> Workspace:
+    ir = apply_ops(blank(), pattern_ops(blank(), catalog, "three_tier_web", {}), catalog)
+    return Workspace(ir, catalog)
+
+
+def called(space: Workspace, name: str, **given: object) -> dict[str, Any]:
+    result = space.run(name, given)
+    assert not result.is_error, result.content
+    return dict(json.loads(result.content))
+
+
+def test_asking_for_advice_never_changes_the_design(catalog: Catalog) -> None:
+    space = advised(catalog)
+    before = space.ir
+    found = called(space, "engine_suggest", cloud="aws")
+    assert found["changes"] and all(c["trade_offs"] or c["benefits"] for c in found["changes"])
+    assert found["other_services"] and "no price" in found["other_services_note"]
+    options = called(space, "engine_compare_options", cloud="aws")
+    assert len(options["options"]) == 3 and "ops" not in options["options"][0]
+    group = next(n for n in space.ir.nodes if n.kind == "vm_group")
+    called(space, "engine_try_change", cloud="aws", id=group.id, action="remove", kind="", props=[])
+    assert space.ir == before and space.ops == []
+
+
+def test_why_not_is_answered_with_measured_figures(catalog: Catalog) -> None:
+    space = advised(catalog)
+    group = next(n for n in space.ir.nodes if n.kind == "vm_group")
+    ask = {"cloud": "aws", "id": group.id, "action": "replace_kind", "props": []}
+    tried = called(space, "engine_try_change", kind="container_service", **ask)
+    # The difference is worked out by code, so the model can quote it and need not do the sum.
+    assert re.fullmatch(
+        r"USD \d+\.\d\d a month more, \d+% \(USD \d+\.\d\d to USD \d+\.\d\d\)", tried["cost"]
+    )
+    panel = called(space, "engine_suggest", cloud="aws")["changes"]
+    same = next(c for c in panel if c["node_id"] == group.id and "containers" in c["title"])
+    assert tried["cost"] == same["cost"]  # the chat and the Suggestions panel never disagree
+    gone = ask | {"id": "backups", "action": "remove"}
+    dropped = called(space, "engine_try_change", kind="", **gone)
+    assert any("backup" in p.lower() for p in dropped["problems_it_causes"])
+    refused = space.run("engine_try_change", ask | {"kind": "provider_service"})
+    assert refused.is_error and "cannot be measured" in refused.content
+
+
+def test_a_need_finds_services_on_every_cloud(catalog: Catalog) -> None:
+    found = called(advised(catalog), "catalog_search", query="data warehouse for reports")
+    assert found["needs"][0]["title"] == "Data warehouse"
+    assert found["needs"][0]["gcp"] == ["bigquery"]
+
+
+def test_environments_can_be_set_in_chat(catalog: Catalog) -> None:
+    space = advised(catalog)
+    environments = [{"id": "dev", "size": "small"}]
+    called(space, "ir_set_environments", environments=environments, own_accounts=True)
+    assert space.ir.environments[0].id == "dev" and space.ir.landing_zone
+    again = [{"id": "prod", "size": "same"}]
+    assert space.run("ir_set_environments", {"environments": again, "own_accounts": False}).is_error
+
+
+def test_the_model_is_told_how_current_its_sources_are(catalog: Catalog) -> None:
+    from cloudforge.agent.context import system_blocks
+
+    text = system_blocks(catalog)[0]["text"]
+    dates = text.rsplit("<data_dates>", 1)[1].split("</data_dates>")[0]
+    for source in ("aws service list", "gcp service list", "ap-southeast-2 prices", "azure SLA"):
+        assert source in dates
+
+
+@pytest.mark.parametrize(
+    ("message", "names"),
+    [
+        ("Can you confirm the price of Kinesis?", {"Amazon Kinesis"}),
+        ("Would ECR or Azure Service Bus help?", {"Service Bus"}),
+        ("we run a batch job and quick reports", set()),
+    ],
+)
+def test_services_a_message_names_are_looked_up_by_code(
+    catalog: Catalog, message: str, names: set[str]
+) -> None:
+    from cloudforge.agent.context import named_services
+
+    found = {s["name"] for s in named_services(message, catalog)}
+    assert found >= names and bool(found) == bool(names)
+
+
+def test_the_model_sees_default_sizes_and_what_is_backed_up(catalog: Catalog) -> None:
+    from cloudforge.agent.context import design_summary
+
+    seen = json.loads(design_summary(advised(catalog).ir, catalog))
+    database = next(n["id"] for n in seen["nodes"] if n["kind"] == "sql_database")
+    assert seen["settings_in_full"][database]["memory_gb"] > 0
+    assert database in seen["backed_up"]
+    assert seen["advice"]["measured_changes"]
+
+
+def test_a_firewall_is_described_as_attached_not_as_a_hop(catalog: Catalog) -> None:
+    """Found live: the model called "waf -> cdn" a mistake in the order."""
+    from cloudforge.agent.context import design_summary
+
+    seen = json.loads(design_summary(advised(catalog).ir, catalog))
+    assert "internet -> cdn https/443 public, filtered by waf" in seen["edges"]
+    assert not [e for e in seen["edges"] if e.startswith(("waf ->", "internet -> waf"))]
+    assert "right place" in seen["firewalls"][0]

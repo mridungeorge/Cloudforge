@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppBar } from "@/components/AppBar";
-import { api, type ProjectSummary } from "@/lib/api";
+import { ImportTerraform } from "@/components/ImportTerraform";
+import { Templates } from "@/components/Templates";
+import { api, type Catalog, type ProjectSummary } from "@/lib/api";
 import { aiApi } from "@/lib/ai";
 
 export default function Home() {
@@ -14,9 +16,14 @@ export default function Home() {
   const [domain, setDomain] = useState<"cloud" | "ai">("cloud");
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [template, setTemplate] = useState("");
+  const [region, setRegion] = useState("au_east");
+  const [environment, setEnvironment] = useState("prod");
+  const [regions, setRegions] = useState<Catalog["regions"]>({});
 
   useEffect(() => {
     api.listProjects().then(setProjects, (e: Error) => setError(e.message));
+    api.catalog().then((c) => setRegions(c.regions), (e: Error) => setError(e.message));
   }, []);
 
   return (
@@ -37,7 +44,12 @@ export default function Home() {
                 const made = await aiApi.create(name.trim());
                 router.push(`/ai/${made.id}`);
               } else {
-                const project = await api.createProject(name.trim());
+                const project = await api.createProject({
+                  name: name.trim(),
+                  region,
+                  environment,
+                  ...(template ? { template } : {}),
+                });
                 router.push(`/p/${project.id}`);
               }
             } catch (e) {
@@ -68,10 +80,45 @@ export default function Home() {
               <option value="ai">AI system</option>
             </select>
           </div>
+          {domain === "cloud" && (
+            <>
+              <div className="flex max-w-full min-w-0 flex-col gap-2">
+                <label htmlFor="region">Region</label>
+                <select id="region" className="field w-auto max-w-full" value={region} onChange={(e) => setRegion(e.target.value)}>
+                  {Object.entries(regions).map(([id, r]) => (
+                    <option key={id} value={id}>
+                      {r.title}
+                      {r.priced ? "" : " (no prices yet)"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="environment">Environment</label>
+                <select
+                  id="environment"
+                  className="field w-auto"
+                  value={environment}
+                  onChange={(e) => setEnvironment(e.target.value)}
+                >
+                  <option value="prod">Production</option>
+                  <option value="staging">Staging</option>
+                  <option value="dev">Development</option>
+                </select>
+              </div>
+            </>
+          )}
           <button className="btn-primary" disabled={creating || !name.trim()}>
             New design
           </button>
+          {domain === "cloud" && (
+            <fieldset className="w-full">
+              <legend className="mb-2">Start from</legend>
+              <Templates blank selected={template} onChoose={setTemplate} />
+            </fieldset>
+          )}
         </form>
+        {domain === "cloud" && <ImportTerraform name={name} onCreated={(project) => router.push(`/p/${project.id}`)} />}
         {error && (
           <p role="alert" className="alert mt-6">
             {error}
@@ -86,7 +133,7 @@ export default function Home() {
           <div className="mt-10 border-t border-slate-200 pt-6">
             <p className="font-medium">No designs yet.</p>
             <p className="mt-1 text-slate-600">
-              Name your first one above, then describe it in chat or draw it on the canvas.
+              Name your first one above and pick a starting point. You can change every part of it later.
             </p>
           </div>
         )}

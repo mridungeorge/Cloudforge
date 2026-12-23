@@ -10,6 +10,10 @@
 cloud: gcp
 checked_on: 2026-12-05
 services:
+  classic_vpn: {pct: "99.9", basis: stated, url: https://cloud.google.com/network-connectivity/docs/vpn/sla, applies: Classic VPN}
+  filestore_regional: {pct: "99.99", basis: stated, url: https://cloud.google.com/filestore/sla, applies: Filestore Enterprise or Filestore Regional}
+  workflows: {pct: "99.9", basis: stated, url: https://cloud.google.com/workflows/sla, applies: creating and running workflows}
+  bigquery: {pct: "99.99", basis: stated, url: https://cloud.google.com/bigquery/sla, applies: BigQuery except the Standard edition}
   compute_multi_zone: {pct: "99.99", basis: stated, url: https://cloud.google.com/compute/sla, applies: "Compute Engine instances in multiple zones"}
   compute_single: {pct: "99.9", basis: stated, url: https://cloud.google.com/compute/sla, applies: "a single Compute Engine instance outside the memory-optimized family"}
   load_balancing: {pct: "99.99", basis: stated, url: https://cloud.google.com/compute/sla, applies: "Cloud Load Balancing, Premium tier"}
@@ -26,9 +30,12 @@ services:
   secret_manager: {pct: "99.95", basis: stated, url: https://cloud.google.com/secret-manager/sla, applies: "Secret Manager"}
   cloud_kms: {pct: "99.95", basis: stated, url: https://cloud.google.com/kms/sla, applies: "Cloud KMS operations made directly by an application"}
   cloud_nat: {pct: "99.99", basis: stated, url: https://cloud.google.com/nat/sla, applies: "Cloud NAT"}
+  identity_platform: {pct: "99.95", basis: stated, url: https://cloud.google.com/identity-platform/sla, applies: Identity Platform}
 
 # Configurations the published pages give no figure for.
 without_figure:
+  claude_models: Google's agreement names Gemini models only; none was found for Claude
+  eventarc: no Eventarc figure has been read, and this app does not build one
   cloud_sql_zonal: Cloud SQL's SLA covers instances with high availability only
   redis_basic: Memorystore for Redis has no figure for the Basic tier
   api_gateway: Google publishes no SLA page for API Gateway (https://cloud.google.com/api-gateway/sla returned 404 on 2026-12-05)

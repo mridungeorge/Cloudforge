@@ -1,0 +1,609 @@
+# Pricing recipes for Google Cloud (brief section 10). Each line is one named price and one
+# quantity formula. The names under `sources` stand for one exact SKU description each in the
+# Cloud Billing Catalog API; {place} and {region} are filled per region.
+# Formulas may use the node's props and usage, `zones`, and the derived names listed in
+# apps/api/cloudforge/pricing/derive_gcp.py. Quantities are in the SKU's own unit.
+
+assumptions:
+  - 730 hours per month.
+  - Linux machines. Prices are public list prices in USD.
+  - Free allowances that are part of a price's tiers are applied once per design; in reality a billing account shares them. The monthly credit for one zonal Kubernetes cluster does not cover the regional cluster built here.
+  - Committed-use prices are applied to E2 machines. Shared-core machines (e2-small, e2-medium) have none, and spend-based commitments for Cloud SQL, Cloud Run and Memorystore are not included, so those stay at the on-demand price.
+  - Shared-core machines are billed for half a vCPU (e2-small) or one vCPU (e2-medium). Sustained-use discounts do not apply to E2.
+  - Cloud Run services are billed for the whole life of each instance, because the exported Terraform sets CPU limits without turning on idle CPU (https://cloud.google.com/run/pricing). Requests then have no charge.
+  - Functions are billed for one vCPU, the default limit, while they run (https://docs.cloud.google.com/run/docs/configuring/services/cpu), rounded up to 100 ms.
+  - Visitors are in Australia. Filling the CDN's cache from the origin is not priced.
+  - One load balancer price covers the first five forwarding rules (https://cloud.google.com/load-balancing/pricing).
+  - Cloud NAT is billed for each virtual machine and cluster node up to 32 (https://cloud.google.com/nat/pricing), with one address.
+  - Pub/Sub messages, queue requests and stream events are counted as 1 KB, the least that is billed, once in and once out. Bigger messages cost more in proportion.
+  - Alerting policies have no charge until at least September 2027 (https://cloud.google.com/stackdriver/pricing).
+  - Firestore point-in-time recovery is taken to hold one more copy of the table's data.
+
+places:
+  australia-southeast1: Sydney
+  australia-southeast2: Melbourne
+
+sources:
+  Compute Engine:
+    id: 6F81-5844-456A
+    prices:
+      E2 vCPU:
+        on_demand: E2 Instance Core running in {place}
+        reserved_1y: "Commitment v1: E2 Cpu in {place} for 1 Year"
+        reserved_3y: "Commitment v1: E2 Cpu in {place} for 3 Year"
+      E2 memory:
+        on_demand: E2 Instance Ram running in {place}
+        reserved_1y: "Commitment v1: E2 Ram in {place} for 1 Year"
+        reserved_3y: "Commitment v1: E2 Ram in {place} for 3 Year"
+      Balanced disk: Balanced PD Capacity in {place}
+      Internet transfer: Network Internet Data Transfer Out from {place} to Australia
+    # The same price in every region (https://cloud.google.com/vpc/network-pricing), though the
+    # API lists it under Google's first regions only.
+    worldwide:
+      Zone transfer: Network Inter Zone Data Transfer Out
+  Networking:
+    id: E505-1604-58F8
+    prices:
+      Forwarding rules: Cloud Load Balancer Forwarding Rule Minimum Global
+      Balancer data: Global External Application Load Balancer Outbound Data Processing for {place} ({region})
+      Armor policy: Networking Cloud Armor Policy
+      Armor rule: Networking Cloud Armor Rule
+      Armor requests: Networking Cloud Armor Requests
+      CDN transfer: Networking Cloud CDN Traffic Cache Data Transfer to Oceania
+      CDN lookups: Networking Cloud Cdn Cache Lookups
+      NAT gateway: Networking Cloud Nat Gateway Uptime
+      NAT data: Networking Cloud Nat Data Processing
+      NAT address: Networking Cloud NAT IP Usage
+      VPN tunnel: Networking Cloud VPN Tunnel {vpn_region}
+  Cloud Run:
+    id: 152E-C115-5142
+    prices:
+      CPU: Services CPU (Instance-based billing) in {region}
+      Memory: Services Memory (Instance-based billing) in {region}
+  Cloud Run Functions:
+    id: 29E7-DA93-CA13
+    prices:
+      CPU: Cloud Run functions CPU (Request-based billing) in {region}
+      Memory: Cloud Run functions Memory (Request-based billing) in {region}
+      Invocations: Cloud Run Functions Invocations
+  Kubernetes Engine:
+    id: CCD8-9BF1-090E
+    prices:
+      Regional cluster: Regional Kubernetes Clusters
+  Cloud SQL:
+    id: 9662-B51E-5089
+    prices:
+      PostgreSQL zonal vCPU: "Cloud SQL for PostgreSQL: Zonal - vCPU in {place}"
+      PostgreSQL zonal memory: "Cloud SQL for PostgreSQL: Zonal - RAM in {place}"
+      PostgreSQL zonal storage: "Cloud SQL for PostgreSQL: Zonal - Standard storage in {place}"
+      PostgreSQL regional vCPU: "Cloud SQL for PostgreSQL: Regional - vCPU in {place}"
+      PostgreSQL regional memory: "Cloud SQL for PostgreSQL: Regional - RAM in {place}"
+      PostgreSQL regional storage: "Cloud SQL for PostgreSQL: Regional - Standard storage in {place}"
+      MySQL zonal vCPU: "Cloud SQL for MySQL: Zonal - vCPU in {place}"
+      MySQL zonal memory: "Cloud SQL for MySQL: Zonal - RAM in {place}"
+      MySQL zonal storage: "Cloud SQL for MySQL: Zonal - Standard storage in {place}"
+      MySQL regional vCPU: "Cloud SQL for MySQL: Regional - vCPU in {place}"
+      MySQL regional memory: "Cloud SQL for MySQL: Regional - RAM in {place}"
+      MySQL regional storage: "Cloud SQL for MySQL: Regional - Standard storage in {place}"
+      Backups: "Cloud SQL: Backups in {place}"
+  Cloud Firestore:
+    id: EE2C-7FAC-5E08
+    prices:
+      Reads: Cloud Firestore Read Ops {place}
+      Writes: Cloud Firestore Entity Writes {place}
+      Storage: Cloud Firestore Storage {place}
+      Recovery: Cloud Firestore Point-in-time Recovery Storage {place}
+      Backups: Cloud Firestore Zonal Backup Storage {place}
+  Cloud Memorystore for Redis:
+    id: 5AF5-2C11-D467
+    prices:
+      Basic M1: Redis Capacity Basic M1 {place}
+      Basic M2: Redis Capacity Basic M2 {place}
+      Basic M3: Redis Capacity Basic M3 {place}
+      Basic M4: Redis Capacity Basic M4 {place}
+      Basic M5: Redis Capacity Basic M5 {place}
+      Standard M1: Redis Capacity Standard M1 {place}
+      Standard M2: Redis Capacity Standard M2 {place}
+      Standard M3: Redis Capacity Standard M3 {place}
+      Standard M4: Redis Capacity Standard M4 {place}
+      Standard M5: Redis Capacity Standard M5 {place}
+  Cloud Storage:
+    id: 95FF-2EF5-5EA1
+    prices:
+      Storage: Standard Storage {place}
+      Writes: Regional Standard Class A Operations
+      Reads: Regional Standard Class B Operations
+  Cloud Pub/Sub:
+    id: A1E8-BE35-7EBC
+    prices:
+      Throughput: Message Delivery Basic
+      Retention: Topics message backlog
+  Cloud DNS:
+    id: FA26-5236-B8B5
+    prices:
+      Zone: ManagedZone
+      Queries: DNS Query (port 53)
+  Google Service Control:
+    id: C7DA-6CFA-DF6E
+    prices:
+      Calls: Operations
+  Secret Manager:
+    id: EE82-7A5E-871C
+    prices:
+      Versions: Secret version replica storage
+      Access: Secret access operations
+  Cloud Key Management Service (KMS):
+    id: EE2F-D110-890C
+    prices:
+      Key versions: Active software symmetric key versions
+      Operations: Cryptographic operations with a software symmetric key
+  Cloud Logging:
+    id: 5490-F7B7-8DF6
+    prices:
+      Ingestion: Log Storage cost
+      Retention: Log Retention cost
+      Network logs: Vended Logs Storage
+  Artifact Registry:
+    id: 149C-F9EC-3994
+    prices:
+      Storage: Artifact Registry Storage
+  Workflows:
+    id: E722-8436-A7EB
+    prices:
+      Steps: Internal Steps
+  Cloud Filestore:
+    id: D97E-AB26-5D95
+    prices:
+      Regional capacity: Filestore Capacity Regional and Enterprise {place}
+  Identity Platform:
+    id: DC5D-D207-FD2F
+    prices:
+      Users: Tier 1 Monthly Active Users
+  BigQuery:
+    id: 24E6-581D-38E5
+    prices:
+      Analysis: Analysis ({region})
+      Storage: Active Logical Storage ({region})
+
+# Applied once per design: resources the generator always creates.
+platform:
+  - id: flow_logs
+    label: Network flow logs (5 GB assumed)
+    service: Cloud Logging
+    usage: Network logs
+    when_kinds: [network]
+    quantity: "5"
+
+# Applied once if the design has any of the listed kinds.
+shared:
+  - id: forwarding_rules
+    label: Load balancer forwarding rules (up to five)
+    service: Networking
+    usage: Forwarding rules
+    when_kinds: [load_balancer_http, static_site]
+    quantity: "730"
+
+kinds:
+  network: []
+  subnet_tier: []
+  firewall_rules: []
+  workload_identity: []
+
+  nat_egress:
+    - id: hours
+      label: NAT gateway hours for each machine behind it
+      service: Networking
+      usage: NAT gateway
+      quantity: "nat_machines * hours_per_month"
+    - id: data
+      label: Data processed
+      service: Networking
+      usage: NAT data
+      quantity: "data_processed_gb_month"
+    - id: address
+      label: Public IPv4 address
+      service: Networking
+      usage: NAT address
+      quantity: "hours_per_month"
+
+  load_balancer_http:
+    - id: data
+      label: Data processed
+      service: Networking
+      usage: Balancer data
+      quantity: "data_in_gb"
+
+  api_gateway:
+    - id: requests
+      label: API Gateway calls
+      service: Google Service Control
+      usage: Calls
+      quantity: "requests_million_month * 1000000"
+
+  cdn:
+    - id: transfer
+      label: Data transfer from the cache to visitors
+      service: Networking
+      usage: CDN transfer
+      quantity: "data_gb_month"
+    - id: requests
+      label: Cache lookups
+      service: Networking
+      usage: CDN lookups
+      quantity: "requests_million_month * 1000000"
+
+  waf:
+    - id: policy
+      label: Cloud Armor policy
+      service: Networking
+      usage: Armor policy
+      quantity: "1"
+    - id: rules
+      label: Rules (five attack filters, a rate limit and the default rule)
+      service: Networking
+      usage: Armor rule
+      quantity: "7"
+    - id: requests
+      label: Requests inspected
+      service: Networking
+      usage: Armor requests
+      quantity: "requests_million_month * 1000000"
+
+  dns_zone:
+    - id: zone
+      label: Public DNS zone
+      service: Cloud DNS
+      usage: Zone
+      quantity: "1"
+    - id: queries
+      label: DNS queries
+      service: Cloud DNS
+      usage: Queries
+      quantity: "queries_million_month * 1000000"
+
+  vm_group:
+    - id: cpu
+      label: "Machine vCPU hours ({machine})"
+      service: Compute Engine
+      usage: E2 vCPU
+      commit: reserved
+      when: "not shared_core"
+      quantity: "avg_instances * hours_per_month * machine_vcpu"
+    - id: memory
+      label: "Machine memory hours ({machine})"
+      service: Compute Engine
+      usage: E2 memory
+      commit: reserved
+      when: "not shared_core"
+      quantity: "avg_instances * hours_per_month * machine_memory"
+    - id: shared_cpu
+      label: "Machine vCPU hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 vCPU
+      when: "shared_core"
+      quantity: "avg_instances * hours_per_month * machine_vcpu"
+    - id: shared_memory
+      label: "Machine memory hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 memory
+      when: "shared_core"
+      quantity: "avg_instances * hours_per_month * machine_memory"
+    - id: disk
+      label: Balanced boot disks
+      service: Compute Engine
+      usage: Balanced disk
+      quantity: "avg_instances * disk_gb * hours_per_month / 730"
+
+  vm_single:
+    - id: cpu
+      label: "Machine vCPU hours ({machine})"
+      service: Compute Engine
+      usage: E2 vCPU
+      commit: reserved
+      when: "not shared_core"
+      quantity: "hours_per_month * machine_vcpu"
+    - id: memory
+      label: "Machine memory hours ({machine})"
+      service: Compute Engine
+      usage: E2 memory
+      commit: reserved
+      when: "not shared_core"
+      quantity: "hours_per_month * machine_memory"
+    - id: shared_cpu
+      label: "Machine vCPU hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 vCPU
+      when: "shared_core"
+      quantity: "hours_per_month * machine_vcpu"
+    - id: shared_memory
+      label: "Machine memory hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 memory
+      when: "shared_core"
+      quantity: "hours_per_month * machine_memory"
+    - id: disk
+      label: Balanced boot disk
+      service: Compute Engine
+      usage: Balanced disk
+      quantity: "disk_gb"
+
+  kubernetes:
+    - id: cluster
+      label: Cluster management fee
+      service: Kubernetes Engine
+      usage: Regional cluster
+      quantity: "hours_per_month"
+    - id: cpu
+      label: "Node vCPU hours ({machine})"
+      service: Compute Engine
+      usage: E2 vCPU
+      commit: reserved
+      when: "not shared_core"
+      quantity: "avg_nodes * hours_per_month * machine_vcpu"
+    - id: memory
+      label: "Node memory hours ({machine})"
+      service: Compute Engine
+      usage: E2 memory
+      commit: reserved
+      when: "not shared_core"
+      quantity: "avg_nodes * hours_per_month * machine_memory"
+    - id: shared_cpu
+      label: "Node vCPU hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 vCPU
+      when: "shared_core"
+      quantity: "avg_nodes * hours_per_month * machine_vcpu"
+    - id: shared_memory
+      label: "Node memory hours ({machine}, shared core)"
+      service: Compute Engine
+      usage: E2 memory
+      when: "shared_core"
+      quantity: "avg_nodes * hours_per_month * machine_memory"
+    - id: disk
+      label: Node boot disks (the default 100 GB each)
+      service: Compute Engine
+      usage: Balanced disk
+      quantity: "avg_nodes * 100 * hours_per_month / 730"
+
+  container_service:
+    - id: cpu
+      label: Cloud Run vCPU seconds
+      service: Cloud Run
+      usage: CPU
+      quantity: "avg_instances * hours_per_month * 3600 * run_cpu"
+    - id: memory
+      label: Cloud Run memory GiB seconds
+      service: Cloud Run
+      usage: Memory
+      quantity: "avg_instances * hours_per_month * 3600 * run_memory"
+
+  function:
+    - id: cpu
+      label: vCPU seconds while running
+      service: Cloud Run Functions
+      usage: CPU
+      quantity: "invocations_million_month * 1000000 * ceil(avg_duration_ms / 100) / 10"
+    - id: memory
+      label: Memory GiB seconds while running
+      service: Cloud Run Functions
+      usage: Memory
+      quantity: "invocations_million_month * 1000000 * ceil(avg_duration_ms / 100) / 10 * memory_mb / 1024"
+    - id: requests
+      label: Invocations
+      service: Cloud Run Functions
+      usage: Invocations
+      quantity: "invocations_million_month * 1000000"
+
+  static_site:
+    - id: storage
+      label: Site storage
+      service: Cloud Storage
+      usage: Storage
+      quantity: "storage_gb"
+    - id: transfer
+      label: Data transfer from the cache to visitors
+      service: Networking
+      usage: CDN transfer
+      when: "not has_cdn"
+      quantity: "data_gb_month"
+
+  object_storage:
+    - id: storage
+      label: Standard storage
+      service: Cloud Storage
+      usage: Storage
+      quantity: "storage_gb"
+    - id: writes
+      label: Write operations (half of requests assumed)
+      service: Cloud Storage
+      usage: Writes
+      quantity: "requests_million_month * 500000"
+    - id: reads
+      label: Read operations (half of requests assumed)
+      service: Cloud Storage
+      usage: Reads
+      quantity: "requests_million_month * 500000"
+
+  sql_database:
+    - id: cpu
+      label: "Database vCPU hours ({sql})"
+      service: Cloud SQL
+      usage: "{sql} vCPU"
+      quantity: "sql_cpus * hours_per_month"
+    - id: memory
+      label: "Database memory hours ({sql})"
+      service: Cloud SQL
+      usage: "{sql} memory"
+      quantity: "sql_memory * hours_per_month"
+    - id: storage
+      label: "SSD database storage ({sql})"
+      service: Cloud SQL
+      usage: "{sql} storage"
+      quantity: "storage_gb"
+
+  nosql_database:
+    - id: storage
+      label: Table storage
+      service: Cloud Firestore
+      usage: Storage
+      quantity: "storage_gb"
+    - id: reads
+      label: Document reads
+      service: Cloud Firestore
+      usage: Reads
+      quantity: "reads_million_month * 1000000"
+    - id: writes
+      label: Document writes
+      service: Cloud Firestore
+      usage: Writes
+      quantity: "writes_million_month * 1000000"
+    - id: recovery
+      label: Point-in-time recovery storage
+      service: Cloud Firestore
+      usage: Recovery
+      when: "point_in_time_recovery"
+      quantity: "storage_gb"
+
+  cache:
+    - id: capacity
+      label: "Redis capacity hours ({redis})"
+      service: Cloud Memorystore for Redis
+      usage: "{redis}"
+      quantity: "redis_gb * hours_per_month"
+
+  queue:
+    - id: requests
+      label: Queue messages, 1 KB each
+      service: Cloud Pub/Sub
+      usage: Throughput
+      quantity: "requests_million_month * 1000000 / 1024 / 1024 / 1024"
+
+  pubsub_topic:
+    - id: requests
+      label: Messages published, 1 KB each
+      service: Cloud Pub/Sub
+      usage: Throughput
+      quantity: "messages_million_month * 1000000 / 1024 / 1024 / 1024"
+
+  event_stream:
+    - id: events
+      label: Events written and read once, 1 KB each
+      service: Cloud Pub/Sub
+      usage: Throughput
+      quantity: "events_million_month * 2 * 1000000 / 1024 / 1024 / 1024"
+    - id: retention
+      label: Events kept for replay
+      service: Cloud Pub/Sub
+      usage: Retention
+      quantity: "events_million_month * 1000000 / 1024 / 1024 * retention_hours / 730"
+
+  user_directory:
+    - id: users
+      label: People who sign in each month
+      service: Identity Platform
+      usage: Users
+      quantity: monthly_users
+
+  container_registry:
+    - id: storage
+      label: Image storage
+      service: Artifact Registry
+      usage: Storage
+      quantity: storage_gb
+
+  data_warehouse:
+    - id: analysis
+      label: Data read by queries, in TiB
+      service: BigQuery
+      usage: Analysis
+      quantity: scanned_tb_month
+    - id: storage
+      label: Warehouse storage
+      service: BigQuery
+      usage: Storage
+      quantity: storage_gb
+
+  shared_files:
+    - id: capacity
+      label: File capacity (at least 1 TiB, in steps of 256 GiB)
+      service: Cloud Filestore
+      usage: Regional capacity
+      quantity: "max(1024, ceil(storage_gb / 256) * 256)"
+
+  workflow:
+    - id: steps
+      label: Workflow steps
+      service: Workflows
+      usage: Steps
+      quantity: workflow_steps_month
+
+  vpn_connection:
+    - id: tunnel
+      label: VPN tunnel hours
+      service: Networking
+      usage: VPN tunnel
+      quantity: hours_per_month
+
+  search_index: []
+  event_bus: []
+  ai_model: []
+
+  secrets:
+    - id: versions
+      label: Stored secrets
+      service: Secret Manager
+      usage: Versions
+      quantity: "secrets_count"
+    - id: calls
+      label: Secret reads
+      service: Secret Manager
+      usage: Access
+      quantity: "api_calls_10k_month * 10000"
+
+  kms_key:
+    - id: key
+      label: Key version
+      service: Cloud Key Management Service (KMS)
+      usage: Key versions
+      quantity: "1"
+    - id: requests
+      label: Key operations
+      service: Cloud Key Management Service (KMS)
+      usage: Operations
+      quantity: "requests_10k_month * 10000"
+
+  observability:
+    - id: ingest
+      label: Log ingestion
+      service: Cloud Logging
+      usage: Ingestion
+      quantity: "logs_ingested_gb_month"
+    - id: retention
+      label: Retention beyond the included 30 days
+      service: Cloud Logging
+      usage: Retention
+      quantity: "logs_ingested_gb_month * max(0, log_retention_days - 30) / 30"
+
+  backup_policy:
+    - id: storage
+      label: Backup storage
+      service: "{backup_service}"
+      usage: Backups
+      quantity: "backup_storage_gb"
+
+# Costs a design has that the price book does not carry, shown as unavailable.
+unpriced:
+  ai_model: Claude's prices on Google Cloud are not in the Cloud Billing price list.
+  search_index: No search engine is built on Google Cloud, so it has no price.
+  event_bus: Eventarc is not built on Google Cloud, so it has no price.
+
+edges:
+  internet:
+    label: Data transfer out to the internet
+    service: Compute Engine
+    usage: Internet transfer
+  cross_zone:
+    label: Transfer between zones (charged to the sender only)
+    service: Compute Engine
+    usage: Zone transfer
+    quantity: "gb / 2"

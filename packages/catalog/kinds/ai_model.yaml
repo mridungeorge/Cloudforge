@@ -1,0 +1,29 @@
+kind: ai_model
+title: AI model
+group: other
+allow_root: true
+props:
+  tier:
+    type: string
+    default: balanced
+    enum:
+    - fast
+    - balanced
+    - strongest
+clouds:
+  aws:
+    service: Amazon Bedrock
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  azure:
+    service: Claude in Microsoft Foundry
+    terraform_template: none
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  gcp:
+    service: Claude on Google Cloud
+    terraform_template: gcp/addons
+    provider: google
+    docs_url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/claude
+notes: Which model each tier is comes from the AI catalogue. Design the prompts, retrieval and checks in an AI design; this part gives your cloud workloads access.

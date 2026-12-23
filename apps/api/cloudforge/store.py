@@ -98,6 +98,15 @@ create table if not exists lab_evidence (
   results text not null,
   created_at text not null
 );
+create table if not exists comments (
+  id integer primary key autoincrement,
+  project_id text not null references projects (id) on delete cascade,
+  node_id text,
+  author text references users (id) on delete set null,
+  text text not null,
+  resolved integer not null default 0,
+  created_at text not null
+);
 create table if not exists llm_calls (
   id integer primary key autoincrement,
   project_id text not null references projects (id) on delete cascade,
@@ -706,6 +715,39 @@ class Store:
         with self._db(write=True) as db:
             self._project(db, project_id)
             db.execute("delete from lab_evidence where project_id = ?", (project_id,))
+
+    # -- comments on a design
+
+    def add_comment(self, project_id: str, node_id: str | None, text: str) -> None:
+        with self._db(write=True) as db:
+            self._project(db, project_id)
+            db.execute(
+                "insert into comments (project_id, node_id, author, text, created_at) "
+                "values (?, ?, ?, ?, ?)",
+                (project_id, node_id, actor.get(), text, _now()),
+            )
+
+    def comments(self, project_id: str) -> list[dict[str, Any]]:
+        """Oldest first. The author's email is null once their account is deleted."""
+        with self._db() as db:
+            self._project(db, project_id)
+            rows = db.execute(
+                "select c.id, c.node_id, u.email as author, c.text, c.resolved, c.created_at "
+                "from comments c left join users u on u.id = c.author "
+                "where c.project_id = ? order by c.id",
+                (project_id,),
+            )
+            return [dict(r) | {"id": str(r["id"]), "resolved": bool(r["resolved"])} for r in rows]
+
+    def resolve_comment(self, project_id: str, comment_id: str, resolved: bool) -> None:
+        with self._db(write=True) as db:
+            self._project(db, project_id)
+            done = db.execute(
+                "update comments set resolved = ? where project_id = ? and cast(id as text) = ?",
+                (int(resolved), project_id, comment_id),
+            )
+            if done.rowcount == 0:
+                raise NotFound(comment_id)
 
     def add_llm_call(self, project_id: str, call: dict[str, Any]) -> None:
         if unknown := set(call) - _CALL_COLUMNS:

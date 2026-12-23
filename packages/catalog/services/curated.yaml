@@ -1,0 +1,128 @@
+# A person's corrections to the provider lists beside this file. The lists come from each
+# provider's overview page, which also names things nobody places in a design and leaves some
+# services out. Checked on the date below; every added service names its own official page.
+checked: "2026-12-23"
+
+# Listed by the provider, but a price plan, an operating system, a developer download, a support
+# offer or a page about something else: not a part of a running system.
+hidden:
+  aws:
+    - reserved-instance-ri-reporting
+    - savings-plans
+    - amazon-linux-2023
+    - amazon-corretto
+    - freertos
+    - aws-partner-device-catalog
+    - aws-console-mobile-application
+    - aws-managed-services
+    - aws-re-post-private
+    - aws-deepcomposer
+    - aws-deepracer
+    - amazon-partyrock
+    - kiro
+    - aws-iot-button
+  azure:
+    - visual-studio
+    - visual-studio-code
+    - github-copilot
+    - github-enterprise
+    - windows-server
+    - windows-for-iot
+    - azure-linux
+    - devops-tool-integrations
+    - continuous-improvement-in-microsoft-foundry
+    - phi-open-models
+    - azure-open-datasets
+    - storage-explorer
+    - azure-catalyst
+    - azure-content-delivery-network
+    - azure-app-configuration
+    - defender-external-attack-surface-management
+  gcp:
+    - apigee-and-apigee-edge
+    - computer-use
+    - playbooks
+    - cyber-insurance-hub
+    - spectrum-access-system
+
+added:
+  aws:
+    - {id: amazon-aurora-dsql, name: Amazon Aurora DSQL, category: Databases, url: "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html"}
+    - {id: amazon-bedrock-agentcore, name: Amazon Bedrock AgentCore, category: ML and AI, url: "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html"}
+    - {id: amazon-s3-tables, name: Amazon S3 Tables, category: Storage, url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html"}
+    - {id: amazon-eventbridge-scheduler, name: Amazon EventBridge Scheduler, category: Application integration, url: "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"}
+    - {id: nat-gateway, name: NAT gateway, category: Networking and content delivery, url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"}
+  azure:
+    - {id: microsoft-entra-id, name: Microsoft Entra ID, category: Identity, url: "https://learn.microsoft.com/en-us/entra/fundamentals/what-is-entra"}
+    - {id: microsoft-fabric, name: Microsoft Fabric, category: Analytics, url: "https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview"}
+    - {id: log-analytics, name: Log Analytics, category: Management and governance, url: "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-analytics-overview"}
+  gcp: []
+
+# Short names and earlier names people type. They only help search find the entry.
+aliases:
+  aws:
+    amazon-elastic-container-registry: [ECR]
+    amazon-elastic-container-service: [ECS]
+    amazon-elastic-kubernetes-service: [EKS]
+    amazon-simple-storage-service: [S3]
+    amazon-simple-queue-service: [SQS]
+    amazon-simple-notification-service: [SNS]
+    amazon-simple-workflow-service: [SWF]
+    amazon-relational-database-service: [RDS]
+    amazon-elastic-block-store: [EBS]
+    amazon-elastic-file-system: [EFS]
+    amazon-ec2: [Elastic Compute Cloud]
+    amazon-ec2-auto-scaling: [ASG]
+    amazon-vpc: [Virtual Private Cloud]
+    amazon-ses: [Simple Email Service]
+    amazon-data-firehose: [Kinesis Data Firehose, Kinesis Firehose]
+    amazon-managed-service-for-apache-flink: [Kinesis Data Analytics]
+    amazon-opensearch-service: [Elasticsearch]
+    amazon-sagemaker-ai: [SageMaker]
+    quick: [Amazon Quick, QuickSight]
+    connect-customer: [Amazon Connect]
+    direct-connect: [AWS Direct Connect, DX]
+    site-to-site-vpn: [AWS Site-to-Site VPN]
+    elastic-load-balancing: [ELB, ALB, NLB, Application Load Balancer, Network Load Balancer]
+    aws-key-management-service: [KMS]
+    aws-identity-and-access-management: [IAM]
+    aws-iam-identity-center: [SSO, AWS Single Sign-On]
+    aws-certificate-manager: [ACM]
+    aws-database-migration-service: [DMS]
+    aws-systems-manager: [SSM]
+    aws-transform-mgn: [Application Migration Service, MGN]
+    aws-secrets-manager: [ASM]
+  azure:
+    azure-kubernetes-service-aks: [Kubernetes]
+    app-service: [Azure App Service, Web Apps]
+    service-bus: [Azure Service Bus]
+    event-hubs: [Azure Event Hubs]
+    event-grid: [Azure Event Grid]
+    logic-apps: [Azure Logic Apps]
+    api-management: [Azure API Management, APIM]
+    azure-container-registry: [ACR]
+    azure-managed-redis: [Azure Cache for Redis]
+    foundry-iq: [Azure AI Search, Azure Cognitive Search]
+    microsoft-foundry: [Azure AI Foundry]
+    azure-openai-in-foundry-models: [Azure OpenAI Service]
+    microsoft-entra-id: [Azure Active Directory, Azure AD, AAD]
+    azure-synapse-analytics: [SQL Data Warehouse]
+    azure-machine-learning: [Azure ML]
+    storage-accounts: [Azure Storage]
+    batch: [Azure Batch]
+    automation: [Azure Automation]
+    azure-virtual-network: [VNet]
+    azure-virtual-desktop: [AVD]
+  gcp:
+    gemini-platform-formerly-gemini-enterprise-agent-platform: [Vertex AI]
+    spanner: [Cloud Spanner]
+    bigtable: [Cloud Bigtable]
+    pub-sub: [PubSub, Cloud Pub/Sub]
+    google-kubernetes-engine-gke: [Kubernetes]
+    compute-engine: [GCE]
+    cloud-storage: [GCS]
+    cloud-run-services: [Cloud Run]
+    google-cloud-armor: [Cloud Armor, WAF]
+    virtual-private-cloud: [VPC]
+    managed-service-for-apache-spark-formerly-dataproc: [Dataproc]
+    managed-service-for-apache-airflow-formerly-cloud-composer: [Cloud Composer]

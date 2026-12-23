@@ -8,6 +8,7 @@ each entry point. Layout is left to Archify ("auto"), so no coordinates are inve
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Literal
+from unicodedata import east_asian_width
 
 from cloudforge.availability.engine import request_paths
 from cloudforge.catalog.loader import Catalog
@@ -42,8 +43,44 @@ _SUB_PX = 4.0
 _LABEL_PX = 6.5
 
 
+# How many characters fit in a box, measured against Archify's own checks. A longer name fails the
+# whole export, so it is shortened on the diagram; the component table keeps it in full.
+_FITS: dict[Mode, int] = {"architecture": 44, "sequence": 25, "dataflow": 17}
+_SERVICE_FITS = 36
+_TITLE_FITS = 60
+
+
+def _widths(text: str) -> list[int]:
+    return [2 if east_asian_width(c) in "WF" else 1 for c in text]
+
+
+def _short(text: str, fits: int) -> str:
+    """``text`` cut to ``fits`` columns with an ellipsis; a wide character takes two."""
+    widths = _widths(text)
+    if sum(widths) <= fits:
+        return text
+    kept, used = 0, 1  # the ellipsis
+    while used + widths[kept] <= fits:
+        used += widths[kept]
+        kept += 1
+    return text[:kept].rstrip() + "\u2026"
+
+
+def _labels(nodes: list[Node], mode: Mode) -> dict[str, str]:
+    """The name shown for each node. Two that look the same once shortened are numbered."""
+    names: dict[str, str] = {}
+    taken: set[str] = set()
+    for node in nodes:
+        fits, label, n = _FITS[mode], _short(node.name, _FITS[mode]), 2
+        while label != node.name and label in taken:
+            label, n = f"{_short(node.name, fits - len(str(n)) - 1)} {n}", n + 1
+        taken.add(label)
+        names[node.id] = label
+    return names
+
+
 def _needed(label: str, sublabel: str) -> int:
-    return int(max(_SUB_PX * len(sublabel), _LABEL_PX * len(label))) + 24
+    return int(max(_SUB_PX * sum(_widths(sublabel)), _LABEL_PX * sum(_widths(label)))) + 24
 
 
 _MAX_MESSAGES = 40
@@ -64,13 +101,13 @@ def _type(node: Node, catalog: Catalog) -> str:
 
 
 def _service(node: Node, catalog: Catalog, cloud: str) -> str:
-    return catalog.service_name(node.kind, node.props, cloud)
+    return _short(catalog.service_name(node.kind, node.props, cloud), _SERVICE_FITS)
 
 
 def _meta(ir: ArchitectureIR, title: str, file: str) -> dict[str, Any]:
     return {
-        "title": title,
-        "subtitle": f"{ir.project.name} ({ir.project.environment})",
+        "title": _short(title, _TITLE_FITS),
+        "subtitle": f"{_short(ir.project.name, _TITLE_FITS)} ({ir.project.environment})",
         "output": file.replace(".json", ".html"),
         "feedback_links": False,  # a client-facing document
         "quality_profile": "standard",
@@ -89,6 +126,7 @@ def architecture(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, 
     file = "architecture.json"
     nodes = {n.id: n for n in ir.nodes}
     shown = [n for n in ir.nodes if n.kind not in CONTAINERS]
+    names = _labels(shown, "architecture")
     components: list[dict[str, Any]] = []
     if any(e.from_ == INTERNET for e in ir.edges):
         components.append(_internet())
@@ -97,7 +135,7 @@ def architecture(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, 
             {
                 "id": node.id,
                 "type": _type(node, catalog),
-                "label": node.name,
+                "label": names[node.id],
                 "sublabel": _service(node, catalog, cloud),
                 "explanation": catalog.kinds[node.kind].title,
             }
@@ -114,7 +152,13 @@ def architecture(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, 
     for tier in (n for n in ir.nodes if n.kind == "subnet_tier"):
         inside = [n.id for n in shown if n.parent == tier.id]
         if inside:
-            boundaries.append({"kind": "security-group", "label": tier.name, "wraps": inside})
+            boundaries.append(
+                {
+                    "kind": "security-group",
+                    "label": _short(tier.name, _FITS["architecture"]),
+                    "wraps": inside,
+                }
+            )
     connections = []
     for edge in ir.edges:
         if edge.from_ != INTERNET and nodes[edge.from_].kind in CONTAINERS:
@@ -128,7 +172,7 @@ def architecture(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, 
                 "variant": "emphasis" if edge.exposure == "public" else "default",
             }
         )
-    title = f"{ir.project.name}: architecture on {cloud.upper()}"
+    title = f"{_short(ir.project.name, 36)}: architecture on {cloud.upper()}"
     return {
         "schema_version": 1,
         "diagram_type": "architecture",
@@ -162,11 +206,12 @@ def sequence(
     order: list[str] = []
     for path in paths:
         order += [p for p in path if p not in order]
+    names = _labels([nodes[n] for n in order], "sequence")
     participants = [_internet()] + [
         {
             "id": n,
             "type": _type(nodes[n], catalog),
-            "label": nodes[n].name,
+            "label": names[n],
             "sublabel": _service(nodes[n], catalog, cloud),
         }
         for n in order
@@ -279,10 +324,15 @@ def _rows(order: list[str], stage: dict[str, int], pairs: list[tuple[str, str]])
 
 
 def dataflow(
-    ir: ArchitectureIR, catalog: Catalog, cloud: str, entry: str, paths: list[list[str]]
+    ir: ArchitectureIR,
+    catalog: Catalog,
+    cloud: str,
+    entry: str,
+    paths: list[list[str]],
+    file: str | None = None,
 ) -> dict[str, Any]:
     nodes = {n.id: n for n in ir.nodes}
-    file = f"dataflow-{entry}.json"
+    file = file or f"dataflow-{entry}.json"
     # Archify allows five stages, so columns follow the kind of component, not the hop count.
     on_path: list[str] = []
     for path in paths:
@@ -299,6 +349,7 @@ def dataflow(
         hops = [INTERNET] + [p for p in path if nodes[p].kind != "dns_zone"]
         pairs += [pair for pair in zip(hops, hops[1:], strict=False) if pair not in pairs]
     rows = _rows([INTERNET, *on_path], depth, pairs)
+    names = _labels([nodes[m] for m in on_path], "dataflow")
     flow_nodes = [_internet() | {"stage": 0, "row": rows[INTERNET]}]
     for member in on_path:
         node = nodes[member]
@@ -306,7 +357,7 @@ def dataflow(
             {
                 "id": member,
                 "type": _type(node, catalog),
-                "label": node.name,
+                "label": names[member],
                 "sublabel": _service(node, catalog, cloud),
                 "stage": depth[member],
                 "row": rows[member],
@@ -340,14 +391,39 @@ def dataflow(
     }
 
 
+def _dataflows(
+    ir: ArchitectureIR, catalog: Catalog, cloud: str, entry: str, paths: list[list[str]]
+) -> list[tuple[str, dict[str, Any]]]:
+    """The data flow from one entry point, over several diagrams when it does not fit in one."""
+
+    def parts(group: list[list[str]]) -> list[list[list[str]]]:
+        try:
+            dataflow(ir, catalog, cloud, entry, group)
+        except LayoutError:
+            if len(group) == 1:
+                raise
+            middle = len(group) // 2
+            return parts(group[:middle]) + parts(group[middle:])
+        return [group]
+
+    found = []
+    for number, group in enumerate(parts(paths), 1):
+        name = f"dataflow-{entry}{f'-{number}' if number > 1 else ''}.json"
+        found.append((name, dataflow(ir, catalog, cloud, entry, group, name)))
+    return found
+
+
 def diagrams(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> list[Diagram]:
     """Every blueprint diagram for one cloud, in a stable order."""
     found = [Diagram("architecture", "architecture.json", "Architecture",
                      architecture(ir, catalog, cloud))]  # fmt: skip
     names = {n.id: n.name for n in ir.nodes}
     for entry, paths in _entries(ir).items():
-        for mode, convert in (("sequence", sequence), ("dataflow", dataflow)):
-            document = convert(ir, catalog, cloud, entry, paths)
-            title = f"{'Request sequence' if mode == 'sequence' else 'Data flow'}: {names[entry]}"
-            found.append(Diagram(mode, f"{mode}-{entry}.json", title, document))  # type: ignore[arg-type]
+        document = sequence(ir, catalog, cloud, entry, paths)
+        title = f"Request sequence: {names[entry]}"
+        found.append(Diagram("sequence", f"sequence-{entry}.json", title, document))
+        flows = _dataflows(ir, catalog, cloud, entry, paths)
+        for number, (file, document) in enumerate(flows, 1):
+            part = f" ({number} of {len(flows)})" if len(flows) > 1 else ""
+            found.append(Diagram("dataflow", file, f"Data flow: {names[entry]}{part}", document))
     return found

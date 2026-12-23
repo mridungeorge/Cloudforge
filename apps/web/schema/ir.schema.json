@@ -111,6 +111,31 @@
       "title": "Edge",
       "type": "object"
     },
+    "ExtraEnvironment": {
+      "additionalProperties": false,
+      "description": "Another environment of the same design, beside ``project.environment``.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{1,9}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "size": {
+          "default": "small",
+          "enum": [
+            "same",
+            "small"
+          ],
+          "title": "Size",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ExtraEnvironment",
+      "type": "object"
+    },
     "Node": {
       "additionalProperties": false,
       "properties": {
@@ -532,6 +557,19 @@
       "maxItems": 50,
       "title": "Suppressions",
       "type": "array"
+    },
+    "environments": {
+      "items": {
+        "$ref": "#/$defs/ExtraEnvironment"
+      },
+      "maxItems": 4,
+      "title": "Environments",
+      "type": "array"
+    },
+    "landing_zone": {
+      "default": false,
+      "title": "Landing Zone",
+      "type": "boolean"
     }
   },
   "required": [

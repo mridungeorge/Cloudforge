@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kind, Layout } from "./api";
-import { autoLayout, connectOp, orderByDepth, positionFor, toFlow } from "./graph";
+import { autoLayout, connectOp, freeSpot, orderByDepth, positionFor, toFlow } from "./graph";
 import type { CloudForgeIR, IrNode } from "./ir";
 
 const kind = (name: string, extra: Partial<Kind> = {}): Kind => ({
@@ -89,5 +89,25 @@ describe("graph", () => {
     const layout = await autoLayout(ir, kinds);
     expect(Object.keys(layout).sort()).toEqual(["app", "internet", "net", "web"]);
     expect(layout.net.width!).toBeGreaterThan(layout.app.width!);
+  });
+});
+
+describe("freeSpot", () => {
+  const ir = (nodes: IrNode[]) => ({ nodes, edges: [] }) as unknown as CloudForgeIR;
+  const tier = node("tier", "subnet_tier");
+  const box = { x: 20, y: 48, width: 190, height: 60 };
+
+  it("goes under a sibling, never on it", () => {
+    const [a, b] = [node("a", "vm_group", "tier"), node("b", "vm_group", "tier")];
+    const spot = freeSpot(b, ir([tier, a, b]), { tier: { x: 0, y: 0, width: 250, height: 340 }, a: box }, kinds)!;
+    expect(spot.y).toBeGreaterThanOrEqual(box.y + box.height);
+  });
+
+  it("says when the container has no room, and always finds some outside one", () => {
+    const [a, b] = [node("a", "vm_group", "tier"), node("b", "vm_group", "tier")];
+    const small = { tier: { x: 0, y: 0, width: 230, height: 130 }, a: box };
+    expect(freeSpot(b, ir([tier, a, b]), small, kinds)).toBeNull();
+    const top = node("n", "vm_group");
+    expect(freeSpot(top, ir([tier, top]), small, kinds)).not.toBeNull();
   });
 });

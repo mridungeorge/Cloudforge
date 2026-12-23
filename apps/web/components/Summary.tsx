@@ -169,9 +169,9 @@ export function Summary({
               {cost.currency} <TweenedAmount value={cost.totals.on_demand} from={before?.total ?? null} />{" "}
               a month{cost.complete ? "" : " (incomplete)"}
             </>
-          ) : cloud === "gcp"
-              ? "No prices yet: Google Cloud needs a Cloud Billing API key"
-              : "No prices for this region"}
+          ) : (
+            "No prices for this region"
+          )}
         </button>
         {cost && before?.change && (
           <span

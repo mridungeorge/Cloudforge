@@ -933,6 +933,16 @@ _STAND_INS = {
     "Observability": "Prometheus and Grafana with a request-path dashboard",
 }
 
+# Parts by title that the lab covers another way, so the readme does not list them as left out.
+_NOT_RUNNABLE = {
+    "Network",
+    "Subnet group",
+    "Firewall rules",
+    "Monitoring and logs",
+    "Secret store",
+    "Encryption key",
+}
+
 
 def _readme(lab: _Lab) -> str:
     mysql = [n.name for n in lab.databases if lab.props(n).get("engine") == "mysql"]
@@ -941,7 +951,14 @@ def _readme(lab: _Lab) -> str:
     skipped = sorted(
         {lab.catalog.kinds[n.kind].title for n in lab.ir.nodes}
         - {lab.catalog.kinds[n.kind].title for n in lab.running}
-        - {"Network", "Subnet tier", "Firewall rules", "Observability", "Secrets", "Encryption key"}
+        - {
+            "Network",
+            "Subnet group",
+            "Firewall rules",
+            "Monitoring and logs",
+            "Secret store",
+            "Encryption key",
+        }
     )
     notes = []
     if mysql:

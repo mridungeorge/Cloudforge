@@ -1,8 +1,10 @@
 """Parts of the Terraform generators that do not depend on the cloud."""
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
@@ -123,6 +125,31 @@ class Design:
 def slug(text: str) -> str:
     cleaned = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return cleaned or "app"
+
+
+def _stop(error: OSError) -> None:
+    raise error
+
+
+def template_files(folder: Path) -> list[Path]:
+    """Every file under a template folder. Path.glob skips a folder it cannot read without a word,
+    which would leave files out of an export; this raises instead.
+
+    Sorted by parts, which compare case-sensitively everywhere: sorting Path objects ignores case
+    on Windows only, so the same design would give a different bundle there."""
+    found = [Path(at) / n for at, _, names in os.walk(folder, onerror=_stop) for n in names]
+    return sorted(found, key=lambda p: p.parts)
+
+
+PREFIX = 20  # characters every resource name may start with
+
+
+def resource_prefix(project: str, environment: str) -> str:
+    """What every resource name in one environment starts with.
+
+    The end is cut off a long name. That can remove the environment, so ``bundle`` refuses a
+    project whose environments would share a prefix (and with it names and Terraform state)."""
+    return slug(f"{project}-{environment}")[:PREFIX].rstrip("-")
 
 
 def module_call(name: str, args: dict[str, Any], extra: str = "") -> str:

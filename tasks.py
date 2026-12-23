@@ -530,12 +530,13 @@ def snapshots() -> None:
     from cloudforge.catalog.loader import load_catalog
     from cloudforge.deployment_review import write as write_deployment_review
     from cloudforge.generate.snapshot import update
-    from cloudforge.landing import write
+    from cloudforge.landing import write, write_web_fixture
 
     catalog = load_catalog(ROOT / "packages" / "catalog")
     update(catalog)
     write(catalog)  # the landing page's figures follow the catalogue and its prices
     write_deployment_review(catalog)  # so does the deployment review's self-design
+    write_web_fixture(catalog)  # the Terraform importer is tested against the real catalogue
 
 
 def evals() -> None:

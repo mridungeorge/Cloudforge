@@ -31,7 +31,10 @@ sources:
   AWSELB:
     keep: '(LoadBalancerUsage|LCUUsage)'
     operations: 'LoadBalancing:Application'
-  AmazonVPC: {keep: 'PublicIPv4:InUseAddress'}
+  AmazonVPC: {keep: '(PublicIPv4:InUseAddress|VPN-Usage-Hours:ipsec\.1)'}
+  AmazonEFS: {keep: '(TimedStorage-ByteHrs|ETDataAccess-Bytes)'}
+  AWSEvents: {keep: 'Event-64K-Chunks', operations: 'PutEvents'}
+  AmazonStates: {keep: 'StateTransition'}
   AmazonECS: {keep: '(Fargate-vCPU-Hours:perCPU|Fargate-GB-Hours)'}
   AmazonEKS: {keep: 'AmazonEKS-Hours:perCluster'}
   AWSSecretsManager: {keep: '(AWSSecretsManager-Secrets|AWSSecretsManagerAPIRequest)'}
@@ -44,6 +47,11 @@ sources:
     keep: '(WebACLV2|RuleV2|RequestV2-Tier1)'
     global_prefix: 'Global-'
   awswafRegional: {keep: '(WebACLV2|RuleV2|RequestV2-Tier1)', offer: awswaf}
+  AmazonECR: {keep: 'TimedStorage-ByteHrs'}
+  AmazonKinesis: {keep: '(Storage-ShardHour|Extended-ShardHour|PutRequestPayloadUnits)'}
+  AmazonCognito: {keep: 'CognitoEssentialsMAU'}
+  AmazonES: {keep: '(ESInstance:(t3\.medium|m7g\.large|r7g\.xlarge)|ES:GP3-Storage)'}
+  AmazonRedshift: {keep: 'Redshift:ServerlessUsage|RMS:Serverless'}
   AmazonRoute53: {keep: '(HostedZone|DNS-Queries)', global_prefix: ''}
 
 # Applied once per design: resources the generator always creates.
@@ -328,6 +336,104 @@ kinds:
       usage: Requests-Tier1
       quantity: "messages_million_month * 1000000"
 
+  container_registry:
+    - id: storage
+      label: Image storage
+      service: AmazonECR
+      usage: TimedStorage-ByteHrs
+      quantity: storage_gb
+
+  event_stream:
+    - id: shards
+      label: Shard hours
+      service: AmazonKinesis
+      usage: Storage-ShardHour
+      quantity: "capacity_units * hours_per_month"
+    - id: retention
+      label: Keeping events for more than a day
+      service: AmazonKinesis
+      usage: Extended-ShardHour
+      quantity: "capacity_units * hours_per_month * min(1, retention_hours - 24)"
+    - id: events
+      label: Events written (up to 25 KB each)
+      service: AmazonKinesis
+      usage: PutRequestPayloadUnits
+      quantity: "events_million_month * 1000000"
+
+  ai_model: []
+
+  vpn_connection:
+    - id: hours
+      label: VPN connection hours
+      service: AmazonVPC
+      usage: VPN-Usage-Hours:ipsec.1
+      quantity: hours_per_month
+
+  shared_files:
+    - id: storage
+      label: File storage
+      service: AmazonEFS
+      usage: TimedStorage-ByteHrs
+      quantity: storage_gb
+    - id: reads
+      label: Data read
+      service: AmazonEFS
+      operation: Read
+      usage: ETDataAccess-Bytes
+      quantity: read_gb_month
+    - id: writes
+      label: Data written
+      service: AmazonEFS
+      operation: Write
+      usage: ETDataAccess-Bytes
+      quantity: write_gb_month
+
+  workflow:
+    - id: steps
+      label: Workflow steps
+      service: AmazonStates
+      usage: StateTransition
+      quantity: workflow_steps_month
+
+  event_bus:
+    - id: events
+      label: Events published (up to 64 KB each)
+      service: AWSEvents
+      operation: PutEvents
+      usage: Event-64K-Chunks
+      quantity: "events_million_month * 1000000"
+
+  search_index:
+    - id: nodes
+      label: Search node hours
+      service: AmazonES
+      usage: "ESInstance:{aws_type}"
+      quantity: "copies * hours_per_month"
+    - id: storage
+      label: Search storage on every node
+      service: AmazonES
+      usage: ES:GP3-Storage
+      quantity: "copies * storage_gb"
+
+  data_warehouse:
+    - id: compute
+      label: Redshift processing hours, only while queries run
+      service: AmazonRedshift
+      usage: Redshift:ServerlessUsage
+      quantity: "aws_rpu * query_hours_month"
+    - id: storage
+      label: Warehouse storage
+      service: AmazonRedshift
+      usage: RMS:Serverless
+      quantity: storage_gb
+
+  user_directory:
+    - id: users
+      label: People who sign in each month (the account's free allowance is not applied)
+      service: AmazonCognito
+      usage: CognitoEssentialsMAU
+      quantity: monthly_users
+
   secrets:
     - id: secrets
       label: Stored secrets
@@ -379,6 +485,10 @@ kinds:
       quantity: "backup_storage_gb"
 
 # Data transfer comes from the design's edges. Always shown, even when zero.
+# Costs a design has that the price book does not carry, shown as unavailable.
+unpriced:
+  ai_model: Bedrock's price list does not carry the prices of these models.
+
 edges:
   internet:
     label: Data transfer out to the internet

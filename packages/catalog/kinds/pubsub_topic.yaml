@@ -1,5 +1,5 @@
 kind: pubsub_topic
-title: Pub/sub topic
+title: Topic
 group: messaging
 allow_root: true
 connects_to:
@@ -18,7 +18,7 @@ clouds:
     provider: aws
     docs_url: https://docs.aws.amazon.com/sns/latest/dg/welcome.html
   azure:
-    service: Event Grid or Service Bus topic
+    service: Service Bus topic
     terraform_template: azure/pubsub_topic
     provider: azurerm
     docs_url: https://learn.microsoft.com/en-us/azure/event-grid/overview

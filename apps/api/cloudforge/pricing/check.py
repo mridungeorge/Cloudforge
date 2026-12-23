@@ -4,7 +4,7 @@ import re
 import urllib.request
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.pricing import sync_azure
+from cloudforge.pricing import sync_azure, sync_gcp
 from cloudforge.pricing.models import load_book
 from cloudforge.pricing.sync_aws import (
     load_rules,
@@ -44,6 +44,23 @@ def check_azure(catalog: Catalog, regions: list[str]) -> list[str]:
         }
         if changed:
             problems.append(f"{region}: {len(changed)} Azure prices differ from the stored file")
+    return problems
+
+
+def check_gcp(catalog: Catalog, regions: list[str]) -> list[str]:
+    problems = []
+    for name in regions:
+        region = catalog.regions[name].gcp
+        book = load_book(catalog.root, "gcp", region)
+        if book is None:
+            problems.append(f"{region}: no Google Cloud price file")
+            continue
+        fresh = sync_gcp.sync(catalog.root, region)
+        stored = {(s.sku_id, s.price_type): s.tiers for s in book.skus}
+        latest = {(s.sku_id, s.price_type): s.tiers for s in fresh.skus}
+        if changed := {k for k in stored | latest if stored.get(k) != latest.get(k)}:
+            problems.append(f"{region}: {len(changed)} Google Cloud prices differ from the file")
+        problems += [f"{region}: {gone}" for gone in sync_gcp.missing(catalog.root, fresh)]
     return problems
 
 

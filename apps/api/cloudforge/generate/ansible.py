@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.generate.common import Design, GenerationError, slug
+from cloudforge.generate.common import Design, GenerationError, resource_prefix, template_files
 from cloudforge.ir.models import ArchitectureIR, Node
 
 COLLECTIONS = {
@@ -139,7 +139,7 @@ def _log_shipping(templates: Path, cloud: str, files: dict[str, str]) -> None:
     """Add the chosen cloud's log agent tasks to the baseline role."""
     extra = templates / "logs" / cloud
     role = "config/roles/baseline"
-    for source in sorted(extra.rglob("*"), key=lambda p: p.parts):
+    for source in template_files(extra):
         if source.is_file() and source.name != "handlers.yml":
             files[f"{role}/{source.relative_to(extra).as_posix()}"] = source.read_text("utf-8")
     handlers = extra / "handlers.yml"
@@ -169,14 +169,13 @@ def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]
 
     # Sorted by parts, which compare case-sensitively everywhere: sorting Path objects ignores case
     # on Windows only, so README.md moved and the same design gave a different bundle on Linux.
-    for source in sorted((templates / "roles" / "baseline").rglob("*"), key=lambda p: p.parts):
+    for source in template_files(templates / "roles" / "baseline"):
         if source.is_file():
             relative = source.relative_to(templates).as_posix()
             files[f"config/{relative}"] = source.read_text("utf-8")
     _log_shipping(templates, cloud, files)
 
-    app_files = (p for p in (templates / "app").rglob("*") if p.is_file())
-    app_templates = sorted(app_files, key=lambda p: p.parts)
+    app_templates = template_files(templates / "app")
     for node in machines:
         values = _app_values(d, node)
         for source in app_templates:
@@ -192,7 +191,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> dict[str, str]
     shared = _group_vars(cloud, region, cidr)
     if cloud == "aws":
         # The log group Terraform creates, named after its `name` variable.
-        prefix = slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
+        prefix = resource_prefix(ir.project.name, environment)
         shared["baseline_log_group"] = f"/{prefix}/machines"
     files[f"{base}/group_vars/all.yml"] = _yaml(shared)
     for node in machines:

@@ -2,6 +2,7 @@ import type { Edge as FlowEdge, Node as FlowNode } from "@xyflow/react";
 import ELK, { type ElkNode } from "elkjs/lib/elk.bundled.js";
 import type { Cloud, Kind, Layout, Op, Position, ProviderServices } from "./api";
 import type { CloudForgeIR, IrNode } from "./ir";
+import type { PlanAction } from "./plan";
 import { PROVIDER_SERVICE, serviceName } from "./services";
 
 export const INTERNET = "internet";
@@ -18,6 +19,8 @@ export type NodeData = {
   name: string;
   kind: string;
   trace?: "on" | "failed";
+  planned?: PlanAction; // what an opened Terraform plan would do to it
+  drifted?: boolean; // changed outside Terraform
   zones?: number;
   unsupported?: boolean; // a provider service with no price or Terraform yet
 };
@@ -107,6 +110,43 @@ export function connectOp(source: string, target: IrNode): Op {
     return { ...base, protocol: "tcp", port, exposure: "private" };
   }
   return { ...base, protocol: "https", port: 443, exposure: "private" };
+}
+
+const GAP = 20;
+
+/** An empty place for a new node among its siblings, or null when its container has no room left. */
+export function freeSpot(
+  node: IrNode,
+  ir: CloudForgeIR,
+  layout: Layout,
+  kinds: Map<string, Kind>,
+): Position | null {
+  const sizeOf = (n: IrNode) => {
+    const usual = isContainer(n.kind, kinds) ? (CONTAINER_SIZE[n.kind] ?? CONTAINER_SIZE.subnet_tier) : RESOURCE_SIZE;
+    return { width: layout[n.id]?.width ?? usual.width, height: layout[n.id]?.height ?? usual.height };
+  };
+  const parent = (ir.nodes ?? []).find((n) => n.id === node.parent);
+  const taken = (ir.nodes ?? [])
+    .filter((n) => n.id !== node.id && (n.parent ?? null) === (node.parent ?? null) && layout[n.id])
+    .map((n) => ({ ...layout[n.id], ...sizeOf(n) }));
+  if (!parent) taken.push({ ...(layout[INTERNET] ?? { x: 40, y: 140 }), width: 140, height: 44 });
+  const size = sizeOf(node);
+  const room = parent
+    ? sizeOf(parent)
+    : {
+        width: Math.max(size.width, ...taken.map((t) => t.x + t.width)) + GAP,
+        height: Math.max(0, ...taken.map((t) => t.y + t.height)) + size.height + 2 * GAP,
+      };
+  for (let y = 48; y + size.height <= room.height; y += GAP) {
+    for (let x = GAP; x + size.width <= room.width; x += GAP) {
+      const clear = taken.every(
+        (t) =>
+          x + size.width + GAP <= t.x || t.x + t.width + GAP <= x || y + size.height + GAP <= t.y || t.y + t.height + GAP <= y,
+      );
+      if (clear) return { x, y };
+    }
+  }
+  return null;
 }
 
 /** Layered ELK layout over the whole containment tree. Positions are relative to the parent. */

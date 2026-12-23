@@ -68,7 +68,7 @@ def test_a_turn_saves_one_version_and_the_history(
     calls = store.llm_calls(pid)
     assert [c["task"] for c in calls] == ["intent_router", "architect_turn", "architect_turn"]
     assert calls[0]["prompt_version"] == "intent_router.v3"
-    assert calls[1]["prompt_version"] == "architect_turn.v2"
+    assert calls[1]["prompt_version"] == "architect_turn.v3"
     assert (calls[1]["ir_version_before"], calls[1]["ir_version_after"]) == (1, 2)
     assert len({c["trace_id"] for c in calls}) == 1
     # The user can reject the change.

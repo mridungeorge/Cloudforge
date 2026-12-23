@@ -15,8 +15,9 @@ test("lab results are pasted back and listed", async ({ page }) => {
   const { id } = await created.json();
   await page.goto(`/p/${id}`);
 
-  await page.getByRole("button", { name: "Lab evidence" }).click();
-  const panel = page.getByRole("region", { name: "Lab evidence" });
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "Lab test results" }).click();
+  const panel = page.getByRole("region", { name: "Lab test results" });
   await expect(panel).toContainText("No lab results yet.");
   await panel.getByLabel("Lab results").fill(
     [

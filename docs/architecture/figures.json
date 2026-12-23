@@ -1,5 +1,5 @@
 {
-  "catalog_version": "0.33.0",
+  "catalog_version": "0.34.0",
   "issues": [],
   "availability_pct": null,
   "target_pct": "99.0",
@@ -23,6 +23,12 @@
       "detail": "data is encrypted with the shared platform key"
     },
     {
+      "id": "CS01",
+      "severity": "high",
+      "title": "The estimate is over budget",
+      "detail": "on demand USD 190.41 against a budget of USD 70"
+    },
+    {
       "id": "AV07",
       "severity": "medium",
       "title": "A single virtual machine is on a request path",
@@ -33,6 +39,12 @@
       "severity": "medium",
       "title": "Availability is unknown because a component has no published SLA",
       "detail": "no published SLA on this path"
+    },
+    {
+      "id": "CS04",
+      "severity": "medium",
+      "title": "A one-year commitment would save more than ten percent",
+      "detail": "about USD 25.68 a month if usage stays steady for a year"
     },
     {
       "id": "ID02",
@@ -59,8 +71,12 @@
       "detail": "Cloud SQL daily backups"
     }
   ],
-  "google_cloud_priced": false,
   "compare_usd_month": {
+    "gcp": {
+      "region": "australia-southeast1",
+      "on_demand_usd": "190.41",
+      "complete": true
+    },
     "aws": {
       "region": "ap-southeast-2",
       "on_demand_usd": "248.52",

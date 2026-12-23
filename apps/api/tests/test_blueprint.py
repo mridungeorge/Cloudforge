@@ -51,10 +51,12 @@ def test_figures_come_from_the_engines(catalog: Catalog) -> None:
             assert line.source_url in readme
 
 
-def test_a_cloud_without_prices_says_so(catalog: Catalog) -> None:
-    readme = build("gcp", design("three_tier"), catalog)["blueprint/README.md"]
+def test_a_region_without_prices_says_so(catalog: Catalog) -> None:
+    ir = design("three_tier")
+    ir.placement.primary_region = "sg_central"
+    readme = build("gcp", ir, catalog)["blueprint/README.md"]
     cost = readme.split("## 6.")[1].split("## 7.")[0]
-    assert "Cloud Billing API key" in cost
+    assert "no price book for Google Cloud in this region" in cost
     assert "USD" not in cost
     # Google Cloud has SLA figures, so the availability section has them.
     availability = readme.split("## 7.")[1].split("## 8.")[0]

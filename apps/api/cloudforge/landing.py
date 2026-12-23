@@ -24,8 +24,7 @@ from cloudforge.review.engine import evaluate_design
 DESIGN = ROOT / "apps" / "api" / "tests" / "golden" / "three_tier.json"
 AI_DESIGN = ROOT / "apps" / "api" / "tests" / "fixtures" / "ai" / "rag_chatbot.json"
 FIGURES = ROOT / "apps" / "web" / "lib" / "landing-figures.json"
-# Google Cloud has no price book yet; the page shows it as pending until it does.
-CLOUDS: tuple[Literal["aws", "azure"], ...] = ("aws", "azure")
+CLOUDS: tuple[Literal["aws", "azure", "gcp"], ...] = ("aws", "azure", "gcp")
 
 
 def figures(catalog: Catalog) -> dict[str, Any]:
@@ -110,3 +109,20 @@ def write(catalog: Catalog) -> None:
     FIGURES.write_text(
         json.dumps(figures(catalog), indent=2) + "\n", encoding="utf-8", newline="\n"
     )
+
+
+WEB_FIXTURE = ROOT / "apps" / "web" / "lib" / "fixtures" / "catalog.json"
+
+
+def web_fixture(catalog: Catalog) -> str:
+    """The catalogue as the web app receives it, for its unit tests."""
+    body = {
+        "version": catalog.version,
+        "kinds": [k.model_dump(mode="json") for k in catalog.kinds.values()],
+        "regions": {k: r.model_dump(mode="json") for k, r in catalog.regions.items()},
+    }
+    return json.dumps(body, separators=(",", ":")) + "\n"
+
+
+def write_web_fixture(catalog: Catalog) -> None:
+    WEB_FIXTURE.write_text(web_fixture(catalog), encoding="utf-8", newline="\n")

@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "Need": {
+      "additionalProperties": false,
+      "description": "Something people need, and the services that meet it on each cloud, closest first.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "what": {
+          "title": "What",
+          "type": "string"
+        },
+        "aws": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aws",
+          "type": "array"
+        },
+        "azure": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Azure",
+          "type": "array"
+        },
+        "gcp": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Gcp",
+          "type": "array"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "what",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "title": "Need",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "checked": {
+      "title": "Checked",
+      "type": "string"
+    },
+    "needs": {
+      "items": {
+        "$ref": "#/$defs/Need"
+      },
+      "title": "Needs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "checked",
+    "needs"
+  ],
+  "title": "NeedsFile",
+  "type": "object"
+}

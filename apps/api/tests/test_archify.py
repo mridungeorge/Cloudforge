@@ -90,3 +90,26 @@ def test_dataflow_stages_follow_the_path(catalog: Catalog) -> None:
     assert stage["internet"] == 0
     for item in flow["flows"]:
         assert stage[item["to"]] >= stage[item["from"]] or item.get("variant") == "dashed"
+
+
+def test_long_names_are_shortened_on_diagrams_and_stay_apart(catalog: Catalog) -> None:
+    """A name wider than its box fails the diagram check, and with it the whole export."""
+    raw = json.loads((GOLDEN / "three_tier.json").read_text("utf-8"))
+    for node in raw["nodes"]:
+        node["name"] = f"Customer records and orders database for the clinic, part {node['id']}"
+    ir = ArchitectureIR.model_validate(raw)
+    fits = {"architecture": 44, "sequence": 25, "dataflow": 17}
+    for diagram in archify.diagrams(ir, catalog, "aws"):
+        boxes = next(
+            diagram.document[k]
+            for k in ("components", "participants", "nodes")
+            if k in diagram.document
+        )
+        labels = [b["label"] for b in boxes]
+        assert all(len(label) <= fits[diagram.mode] for label in labels)
+        assert len(labels) == len(set(labels))
+
+
+def test_wide_characters_count_double() -> None:
+    assert archify._short("a" * 17, 17) == "a" * 17
+    assert archify._short("\u9867" * 17, 17) == "\u9867" * 8 + "\u2026"

@@ -1,5 +1,5 @@
 kind: observability
-title: Observability
+title: Monitoring and logs
 group: operations
 allow_root: true
 props:

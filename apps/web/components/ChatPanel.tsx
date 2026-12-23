@@ -16,12 +16,15 @@ export function ChatPanel({
   onChanged,
   onReject,
   domain = "cloud",
+  questions = [],
 }: {
   projectId: string;
   version: number;
   onChanged: () => void;
   onReject: () => void;
   domain?: "cloud" | "ai";
+  /** One-tap questions about the design on screen. */
+  questions?: string[];
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -49,9 +52,8 @@ export function ChatPanel({
     end.current?.scrollIntoView({ block: "nearest" });
   }, [messages, reply]);
 
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    const message = draft.trim();
+  const ask = async (question: string) => {
+    const message = question.trim();
     if (!message || reply !== null) return;
     setDraft("");
     setError("");
@@ -82,6 +84,11 @@ export function ChatPanel({
     if (text) setMessages((m) => [...m, { author: "assistant", text }]);
     setReply(null);
     setActivity("");
+  };
+
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(draft);
   };
 
   return (
@@ -145,6 +152,15 @@ export function ChatPanel({
         </p>
       ) : (
         <form onSubmit={send} className="border-t p-2">
+          {questions.length > 0 && reply === null && (
+            <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Questions to ask">
+              {questions.map((question) => (
+                <button key={question} type="button" className="btn text-xs" onClick={() => void ask(question)}>
+                  {question}
+                </button>
+              ))}
+            </div>
+          )}
           <label htmlFor="chat-input" className="sr-only">
             Message the architect
           </label>

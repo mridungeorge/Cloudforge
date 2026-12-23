@@ -35,9 +35,8 @@ high availability, and this design's database runs in one zone, so the engine gi
 rather than guess one. It names the single points of failure: everything runs in one zone, on one
 VM and one database.
 
-**Cost.** CloudForge has no Google Cloud price book yet (it needs a Cloud Billing API key), so it
-shows no Google total rather than guess one. The same design priced on the other two clouds,
-on demand, as a comparison: AWS ap-southeast-2 US$248.52 a month, Azure australiaeast US$817.65 a
+**Cost.** On demand, Google Cloud australia-southeast1 US$190.41 a month. The same design priced on
+the other two clouds, as a comparison: AWS ap-southeast-2 US$248.52 a month, Azure australiaeast US$817.65 a
 month. The Google bill will be compared with this estimate once a month of billing data exists
 (portfolio task 8).
 
@@ -47,6 +46,8 @@ month. The Google bill will be compared with this estimate once a month of billi
 |---|---|---|---|
 | CO02 | high | Load balancer to VM traffic is plain HTTP | Accepted for the target design: the hop stays inside Google's network. Close it with an HTTPS backend service and a certificate on Caddy. The trial has no such hop: Caddy ends TLS on the VM itself. |
 | CO04 | high | No customer-managed encryption key | Accepted. Data is encrypted at rest with Google-managed keys; that includes the VM disk and its snapshots. Cloud KMS keys add rotation and access work for one operator. Revisit if a customer's contract asks for it. |
+| CS01 | high | The estimate is over budget: US$190.41 a month against US$70 | Open. The budget was set before Google Cloud had prices here. The design's load balancer, Cloud Armor and NAT, which the trial does not run, are about US$36 of it, and its database is a dedicated-core size while the trial runs a smaller shared-core one. The month-end comparison with the real bill decides whether the budget or the design changes. |
+| CS04 | medium | A one-year commitment would save more than ten percent | Not taken: a 90-day trial cannot use a one-year commitment. Look again once the VM has run at a steady size after the trial. |
 | AV07 | medium | A single VM is on the request path | Accepted for the trial: one machine is enough for a few invited testers. Close it with a managed instance group of two behind the load balancer, keeping the research worker as a single instance. |
 | AV11 | medium | Availability is unknown because a component has no published SLA | Accepted for the trial: high availability for Cloud SQL roughly doubles its cost. Close it by making the database regional (`availability_type` in `database.tf`) on a dedicated-core size, which the SLA also needs. |
 | ID02 | medium | The application behind the load balancer must authenticate callers | Already met: every project route needs a signed-in session (`apps/api/cloudforge/auth.py`), cookies are `HttpOnly` and `SameSite=Strict`, and model and export routes are rate-limited (`ratelimit.py`). |

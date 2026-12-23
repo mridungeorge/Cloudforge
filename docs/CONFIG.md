@@ -81,6 +81,7 @@ With neither `CLOUDFORGE_SMTP_HOST` nor `CLOUDFORGE_MAIL=log`, no mail is sent a
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | none | The GitHub App for pushing bundles. It needs Contents and Pull requests: read and write. |
 | `GITHUB_APP_SLUG` | none | The app's slug, for the install link. |
 | `INFRACOST_API_KEY` | none | Turns on the cost cross-check step. |
+| `CLOUD_BILLING_API_KEY` | none | Reads Google Cloud prices in `price_sync.py`. Without it, those prices are left as they are. Restrict the key to the Cloud Billing API. |
 | `CLOUDFORGE_CATALOG_DIR` | `packages/catalog` | Another catalog folder. |
 | `CLOUDFORGE_RESEARCH_DB` | `.data/research.db` | The research review queue. |
 
@@ -117,7 +118,7 @@ With neither `CLOUDFORGE_SMTP_HOST` nor `CLOUDFORGE_MAIL=log`, no mail is sent a
 
 ## GitHub Actions
 
-Secrets: `ANTHROPIC_API_KEY`, `NVIDIA_API_KEY`, `INFRACOST_API_KEY`, `SUPABASE_URL`,
+Secrets: `ANTHROPIC_API_KEY`, `NVIDIA_API_KEY`, `INFRACOST_API_KEY`, `CLOUD_BILLING_API_KEY`, `SUPABASE_URL`,
 `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
 `SUPABASE_PROJECT_REF`, `OPS_ALERT_WEBHOOK_URL`.
 

@@ -1,6 +1,6 @@
 id: three_tier_web
 title: Three-tier web application
-summary: CDN, WAF and load balancer in front of a VM group, with a managed SQL database, cache and object storage.
+summary: CDN, WAF and load balancer in front of an autoscaling VM group, with a managed SQL database, cache and object storage.
 use_when: A server-rendered or monolithic web application that needs VMs or long-running processes.
 avoid_when: The traffic is tiny or very spiky, where serverless is cheaper to run.
 nodes:

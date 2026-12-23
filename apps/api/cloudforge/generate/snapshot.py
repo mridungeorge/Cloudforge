@@ -26,6 +26,12 @@ CASES = [("aws", path) for path in DESIGNS] + [
 # Kinds the golden designs do not use, built for Azure.
 CASES.append(("azure", TESTS / "azure" / "azure_extras.json"))
 CASES.append(("gcp", TESTS / "gcp" / "gcp_extras.json"))
+# The parts that plug in as a module of their own.
+CASES += [(cloud, TESTS / "addons" / "addons.json") for cloud in ("aws", "azure", "gcp")]
+# One design built as three environments: the sandbox checks every one of them.
+CASES += [
+    (cloud, TESTS / "environments" / "environments.json") for cloud in ("aws", "azure", "gcp")
+]
 
 
 def snapshot_name(cloud: str, design: Path) -> str:

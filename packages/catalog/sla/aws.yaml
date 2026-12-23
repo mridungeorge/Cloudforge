@@ -5,6 +5,13 @@
 cloud: aws
 checked_on: 2026-12-03
 services:
+  site_to_site_vpn: {pct: "99.95", basis: stated, url: https://aws.amazon.com/vpn/site-to-site-vpn-sla/, applies: per VPN connection}
+  efs_standard: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/efs/sla/, applies: file systems using Standard storage classes}
+  step_functions: {pct: "99.9", basis: stated, url: https://aws.amazon.com/step-functions/sla/, applies: per region}
+  eventbridge: {pct: "99.99", basis: stated, url: https://aws.amazon.com/eventbridge/sla/, applies: per region}
+  bedrock: {pct: "99.9", basis: credit_table, url: https://aws.amazon.com/bedrock/sla/, applies: per region}
+  opensearch_multi_az: {pct: "99.9", basis: stated, url: https://aws.amazon.com/opensearch-service/sla/, applies: two or more zones without a standby node}
+  redshift_serverless: {pct: "99.9", basis: credit_table, url: https://aws.amazon.com/redshift/sla/, applies: a Redshift Serverless workgroup}
   ec2_multi_az: {pct: "99.99", basis: stated, url: https://aws.amazon.com/compute/sla/, applies: instances across two or more zones}
   ec2_instance: {pct: "99.5", basis: stated, url: https://aws.amazon.com/compute/sla/, applies: a single instance}
   ecs_multi_az: {pct: "99.99", basis: credit_table, url: https://aws.amazon.com/ecs/sla/, applies: tasks across two or more zones}
@@ -27,6 +34,8 @@ services:
   kms: {pct: "99.999", basis: stated, url: https://aws.amazon.com/kms/sla/, applies: per region}
   waf: {pct: "99.95", basis: stated, url: https://aws.amazon.com/waf/sla/, applies: per region}
   nat_gateway: {pct: "99.9", basis: stated, url: https://aws.amazon.com/vpc/sla/, applies: per NAT gateway}
+  kinesis: {pct: "99.9", basis: stated, url: https://aws.amazon.com/kinesis/sla/, applies: Kinesis Data Streams in one region}
+  cognito: {pct: "99.9", basis: credit_table, url: https://aws.amazon.com/cognito/sla/, applies: Essentials and Lite user pools}
 
 recovery:
   # What each mechanism supports, with its source.

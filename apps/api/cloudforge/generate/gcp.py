@@ -21,8 +21,10 @@ from cloudforge.generate.common import (
     module_call,
     output,
     policy_data,
+    resource_prefix,
     root_variables,
     slug,
+    template_files,
     variable,
 )
 from cloudforge.generate.hcl import Expr, attributes, to_hcl
@@ -391,7 +393,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         raise GenerationError(f"not built for Google Cloud yet: {', '.join(missing)}")
 
     environment = ir.project.environment
-    name = slug(f"{ir.project.name}-{environment}")[:20].rstrip("-")
+    name = resource_prefix(ir.project.name, environment)
     region = catalog.regions[ir.placement.primary_region].gcp
     protect = environment == "prod"
 
@@ -710,7 +712,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
     needed: set[str] = {"google"}
     for module in used:
         folder = templates / "modules" / module
-        sources = sorted(folder.glob("*.tf"), key=lambda p: p.parts)
+        sources = template_files(folder)
         for source in sources:
             text = source.read_text("utf-8")
             if "# stateful" in text:
@@ -745,7 +747,7 @@ def generate(ir: ArchitectureIR, catalog: Catalog) -> dict[str, str]:
         f"{env}/tests/plan.tftest.hcl": _tests(maps, mock_vars, "google-beta" in needed),
     }
     files.update(module_files)
-    for source in sorted((templates / "bootstrap").glob("*.tf"), key=lambda p: p.parts):
+    for source in template_files(templates / "bootstrap"):
         files[f"infra/bootstrap/{source.name}"] = source.read_text("utf-8")
     files["infra/bootstrap/tags.tf"] = bootstrap_tags(
         slug(ir.project.name), environment, slug(ir.project.owner), "labels"

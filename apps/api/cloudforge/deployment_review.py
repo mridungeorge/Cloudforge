@@ -18,8 +18,8 @@ from cloudforge.review.engine import evaluate_design
 
 FOLDER = ROOT / "docs" / "architecture"
 DESIGN = FOLDER / "self-design.json"
-CLOUD = "gcp"
-COMPARE: tuple[Literal["aws", "azure"], ...] = ("aws", "azure")
+CLOUD: Literal["gcp"] = "gcp"
+COMPARE: tuple[Literal["aws", "azure", "gcp"], ...] = ("gcp", "aws", "azure")
 DIAGRAM_NOTE = ("Archify sources in `diagrams/`. The export sandbox renders and validates them; "
                 "this generator only writes them.")  # fmt: skip
 PRINTABLE = "A printable copy is in [blueprint.pdf](blueprint.pdf).\n\n"  # no PDF is written here
@@ -30,7 +30,7 @@ def load() -> ArchitectureIR:
 
 
 def figures(ir: ArchitectureIR, catalog: Catalog) -> dict[str, Any]:
-    _, availability, review = evaluate_design(ir, catalog, None, CLOUD)
+    _, availability, review = evaluate_design(ir, catalog, price_book(ir, catalog, CLOUD), CLOUD)
     composite = availability.composite_pct  # none when a component has no published SLA
     compare = {}
     for cloud in COMPARE:
@@ -49,7 +49,6 @@ def figures(ir: ArchitectureIR, catalog: Catalog) -> dict[str, Any]:
             {"id": f.rule_id, "severity": f.severity, "title": f.title, "detail": f.detail}
             for f in review.findings
         ],
-        "google_cloud_priced": False,
         "compare_usd_month": compare,
     }
 

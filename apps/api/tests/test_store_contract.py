@@ -218,3 +218,32 @@ def test_an_empty_sqlite_store_can_be_copied_on_every_release(
     Store(path)
     assert postgres.copy_from(path)["users"] == 0
     assert postgres.copy_from(path) == {}
+
+
+def test_comments_belong_to_a_project_and_outlive_their_author(
+    store: Store, ir: ArchitectureIR
+) -> None:
+    owner, other = store.add_user("a@example.com", "h"), store.add_user("b@example.com", "h")
+    made, elsewhere = store.create("shop", ir, owner), store.create("other", ir, owner)
+    token = actor.set(other)
+    try:
+        store.add_comment(made.id, "web", "Why two?")
+        store.add_comment(made.id, None, "Looks good")
+    finally:
+        actor.reset(token)
+    first, second = store.comments(made.id)
+    assert (first["node_id"], first["author"], first["text"]) == (
+        "web",
+        "b@example.com",
+        "Why two?",
+    )
+    assert second["node_id"] is None and second["resolved"] is False
+    store.resolve_comment(made.id, first["id"], True)
+    assert [c["resolved"] for c in store.comments(made.id)] == [True, False]
+    with pytest.raises(NotFound):  # another project's comment
+        store.resolve_comment(elsewhere.id, first["id"], True)
+    store.delete_user(other)
+    assert [c["author"] for c in store.comments(made.id)] == [None, None]
+    store.delete_project(made.id)
+    with pytest.raises(NotFound):
+        store.comments(made.id)

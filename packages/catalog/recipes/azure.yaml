@@ -23,7 +23,7 @@ assumptions:
 # "productName | skuName | meterName | armSkuName | unitOfMeasure".
 sources:
   - {service: Virtual Machines, location: region, keep: '{compute} \| 1 Hour'}
-  - {service: Storage, location: region, keep: '(Premium SSD Managed Disks \| P(4|6|10|15|20|30|40|50) LRS \| P\d+ LRS Disk \| .*|General Block Blob v2 \| Hot (LRS|ZRS) \| (Hot (LRS|ZRS) (Data Stored|Write Operations|Read Operations)|Hot Read Operations) \| .*)'}
+  - {service: Storage, location: region, keep: '(Premium SSD Managed Disks \| P(4|6|10|15|20|30|40|50) LRS \| P\d+ LRS Disk \| .*|General Block Blob v2 \| Hot (LRS|ZRS) \| (Hot (LRS|ZRS) (Data Stored|Write Operations|Read Operations)|Hot Read Operations) \| .*|Premium Files \| Premium ZRS \| Premium ZRS Provisioned \| .*)'}
   - {service: Azure Database for PostgreSQL, location: region, keep: '(Azure Database for PostgreSQL Flexible Server (General Purpose Ddsv5|Memory Optimized Edsv5) Series Compute \| vCore \| .*|Azure Database for PostgreSQL Flex Server Storage \| Storage \| Storage Data Stored \| .*|Azure Database for PostgreSQL Flexible Server Backup Storage \| Backup Storage LRS \| Backup Storage LRS Data Stored \| .*)'}
   - {service: Azure Database for MySQL, location: region, keep: '(Azure Database for MySQL Flexible Server General Purpose Series Compute \| vCore \| .*|Azure Database for MySQL Flexible Server Memory Optimized Series Compute \| 1 vCore \| .*|Azure Database for MySQL Flexible Server Storage \| Storage \| Storage Data Stored \| .*|Azure Database for MySQL Flexible Server Backup Storage \| Backup Storage LRS \| Backup Storage LRS Data Stored \| .*)'}
   - {service: Redis Cache, location: region, keep: 'Azure Managed Redis - Balanced \| B(1|3|5|10|20|50) \| .*'}
@@ -41,6 +41,13 @@ sources:
   - {service: Azure Monitor, location: Global, keep: 'Azure Monitor \| Alerts \| Alerts Metric Monitored \| .*'}
   - {service: Azure Front Door Service, location: Zone 4, keep: 'Azure Front Door \| Premium \| Premium (Base Fees|Data Transfer Out|Requests) \| .*'}
   - {service: Azure DNS, location: "", keep: 'Azure DNS \| (Public|Private) \| (Public Zone|Public Queries|Private Zone) \| .*'}
+  - {service: Container Registry, location: region, keep: 'Container Registry \| Standard \| (Standard Registry Unit|Data Stored) \| .*'}
+  - {service: Event Hubs, location: region, keep: 'Event Hubs \| Standard \| Standard (Throughput Unit|Ingress Events) \| .*'}
+  - {service: Azure Cognitive Search, location: region, keep: 'Azure AI Search \| (Basic|Standard S1|Standard S2) \| (Basic|Standard S1|Standard S2) Unit \| .*'}
+  - {service: Microsoft Fabric, location: region, keep: '(Fabric Capacity \| Data Warehouse Capacity Usage \| Data Warehouse Capacity Usage CU|OneLake \| OneLake Storage Hot \| OneLake Storage Hot Data Stored) \| .*'}
+  - {service: VPN Gateway, location: region, keep: 'VPN Gateway \| VpnGw1AZ \| (VpnGw1AZ|S2S Connection) \| .*'}
+  - {service: Event Grid, location: region, keep: 'Event Grid \| Standard \| Standard Operations \| .*'}
+  - {service: Logic Apps, location: region, keep: 'Logic Apps \| Consumption \| Consumption Built-in Actions \| .*'}
   - {service: Bandwidth, location: region, keep: 'Rtn Preference: MGN \| Standard \| Standard Data Transfer Out \| .*'}
 
 # Applied once per design: resources the generator always creates.
@@ -358,6 +365,98 @@ kinds:
       source: global
       quantity: "messages_million_month"
 
+  user_directory: []
+  ai_model: []
+
+  vpn_connection:
+    - id: gateway
+      label: VPN gateway hours
+      service: VPN Gateway
+      operation: VPN Gateway
+      usage: VpnGw1AZ
+      quantity: hours_per_month
+    - id: connection
+      label: VPN connection hours
+      service: VPN Gateway
+      operation: VPN Gateway
+      usage: S2S Connection
+      quantity: hours_per_month
+
+  shared_files:
+    - id: storage
+      label: Provisioned file storage
+      service: Storage
+      operation: Premium Files
+      usage: Premium ZRS Provisioned
+      quantity: "max(100, storage_gb)"
+
+  workflow:
+    - id: steps
+      label: Workflow steps (built-in actions)
+      service: Logic Apps
+      operation: Logic Apps
+      usage: Consumption Built-in Actions
+      quantity: workflow_steps_month
+
+  event_bus:
+    - id: operations
+      label: Events published and delivered once
+      service: Event Grid
+      operation: Event Grid
+      usage: Standard Operations
+      quantity: "events_million_month * 10 * 2"
+
+  search_index:
+    - id: units
+      label: Search unit hours
+      service: Azure Cognitive Search
+      operation: Azure AI Search
+      usage: "{azure_unit} Unit"
+      quantity: "copies * hours_per_month"
+
+  data_warehouse:
+    - id: capacity
+      label: Fabric capacity, every hour until you pause it
+      service: Microsoft Fabric
+      operation: Fabric Capacity
+      usage: Data Warehouse Capacity Usage CU
+      quantity: "azure_cu * 730"
+    - id: storage
+      label: Warehouse storage
+      service: Microsoft Fabric
+      operation: OneLake
+      usage: OneLake Storage Hot Data Stored
+      quantity: storage_gb
+
+  # The Standard tier includes 100 GB of images.
+  container_registry:
+    - id: registry
+      label: Registry, per day
+      service: Container Registry
+      operation: Container Registry
+      usage: Standard Registry Unit
+      quantity: "730 / 24"
+    - id: storage
+      label: Image storage over the 100 GB included
+      service: Container Registry
+      operation: Container Registry
+      usage: Data Stored
+      quantity: "max(0, storage_gb - 100)"
+
+  event_stream:
+    - id: units
+      label: Throughput unit hours
+      service: Event Hubs
+      operation: Event Hubs
+      usage: Standard Throughput Unit
+      quantity: "capacity_units * hours_per_month"
+    - id: events
+      label: Events written (up to 64 KB each)
+      service: Event Hubs
+      operation: Event Hubs
+      usage: Standard Ingress Events
+      quantity: events_million_month
+
   secrets:
     - id: calls
       label: Key Vault operations (stored secrets are not charged)
@@ -408,8 +507,10 @@ kinds:
 # Costs a design has that the price book does not carry. They are shown as unavailable, so a
 # total is never presented as complete without them.
 unpriced:
+  ai_model: Claude in Foundry is billed through the marketplace and is not in the price book.
   kubernetes: AKS Standard tier cluster fee and node OS disks are not in the price book.
   static_site: Static Web Apps prices are not in the price book.
+  user_directory: Entra External ID prices are not in the price book.
 
 edges:
   internet:

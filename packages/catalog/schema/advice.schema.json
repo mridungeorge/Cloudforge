@@ -1,0 +1,91 @@
+{
+  "$defs": {
+    "ChangeText": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "benefits": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Benefits",
+          "type": "array"
+        },
+        "trade_offs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Trade Offs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "benefits",
+        "trade_offs"
+      ],
+      "title": "ChangeText",
+      "type": "object"
+    },
+    "IdeaText": {
+      "additionalProperties": false,
+      "properties": {
+        "need": {
+          "title": "Need",
+          "type": "string"
+        },
+        "when": {
+          "title": "When",
+          "type": "string"
+        },
+        "benefit": {
+          "title": "Benefit",
+          "type": "string"
+        },
+        "trade_off": {
+          "title": "Trade Off",
+          "type": "string"
+        }
+      },
+      "required": [
+        "need",
+        "when",
+        "benefit",
+        "trade_off"
+      ],
+      "title": "IdeaText",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "checked": {
+      "title": "Checked",
+      "type": "string"
+    },
+    "changes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ChangeText"
+      },
+      "title": "Changes",
+      "type": "object"
+    },
+    "ideas": {
+      "items": {
+        "$ref": "#/$defs/IdeaText"
+      },
+      "title": "Ideas",
+      "type": "array"
+    }
+  },
+  "required": [
+    "checked",
+    "changes",
+    "ideas"
+  ],
+  "title": "AdviceFile",
+  "type": "object"
+}

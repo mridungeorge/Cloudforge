@@ -1,5 +1,5 @@
 kind: subnet_tier
-title: Subnet tier
+title: Subnet group
 group: network
 allowed_parents:
 - network

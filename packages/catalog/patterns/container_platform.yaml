@@ -1,6 +1,6 @@
 id: container_platform
 title: Container platform
-summary: WAF and load balancer in front of a container service, with managed SQL, pub/sub and observability.
+summary: WAF and load balancer in front of serverless containers, with managed SQL, a topic and monitoring.
 use_when: Containerised services that a small team wants to run without managing VMs or a cluster.
 avoid_when: The team already runs Kubernetes and needs its APIs, or there is no container image.
 nodes:

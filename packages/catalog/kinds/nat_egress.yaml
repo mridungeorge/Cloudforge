@@ -1,5 +1,5 @@
 kind: nat_egress
-title: NAT egress
+title: NAT gateway
 group: network
 allowed_parents:
 - subnet_tier

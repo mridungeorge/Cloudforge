@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "ProviderService": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "url"
+      ],
+      "title": "ProviderService",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A person's corrections to the lists (services/curated.yaml).",
+  "properties": {
+    "checked": {
+      "title": "Checked",
+      "type": "string"
+    },
+    "hidden": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Hidden",
+      "type": "object"
+    },
+    "added": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/ProviderService"
+        },
+        "type": "array"
+      },
+      "title": "Added",
+      "type": "object"
+    },
+    "aliases": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "title": "Aliases",
+      "type": "object"
+    }
+  },
+  "required": [
+    "checked",
+    "hidden",
+    "added",
+    "aliases"
+  ],
+  "title": "Curated",
+  "type": "object"
+}

@@ -32,6 +32,16 @@ NEUTRAL_KINDS = frozenset(
         "workload_identity",
         "observability",
         "backup_policy",
+        "container_registry",
+        "data_warehouse",
+        "ai_model",
+        "event_bus",
+        "shared_files",
+        "vpn_connection",
+        "workflow",
+        "search_index",
+        "event_stream",
+        "user_directory",
         "provider_service",
     ]
 )

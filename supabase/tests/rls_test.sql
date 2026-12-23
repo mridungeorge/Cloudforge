@@ -81,6 +81,10 @@ select public.expect_error($$
 select public.expect_error($$
   insert into public.lab_evidence (project_id, version, results)
   values ('10000000-0000-0000-0000-00000000000a', 1, '[]')$$, '42501');
+-- Comments too: the API sets who wrote one.
+select public.expect_error($$
+  insert into public.comments (project_id, text)
+  values ('10000000-0000-0000-0000-00000000000a', 'forged')$$, '42501');
 select public.expect_error($$
   delete from public.project_members where user_id = '00000000-0000-0000-0000-00000000000a'$$,
   'P0001');

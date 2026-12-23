@@ -1,6 +1,6 @@
 id: hub_and_spoke
 title: Hub network
-summary: The shared hub of a hub-and-spoke layout, with subnet tiers, controlled egress and firewall rules.
+summary: The shared hub of a hub-and-spoke layout, with subnet groups, controlled egress and firewall rules.
 use_when: Starting a network that several workloads will share.
 avoid_when: Separate spoke networks are required now; the v1 catalog has no peering or transit component.
 open_decision: Spoke networks and transit are not among the v1 components, so they must be built outside CloudForge.

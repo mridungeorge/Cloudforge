@@ -22,6 +22,15 @@ services:
 
 # Configurations the document gives no figure for.
 without_figure:
+  vpn_gateway: the VPN Gateway figure has not been read from Microsoft's SLA document yet
+  azure_files: the Azure Files figure has not been read from Microsoft's SLA document yet
+  logic_apps: the Logic Apps figure has not been read from Microsoft's SLA document yet
+  event_grid: the Event Grid figure has not been read from Microsoft's SLA document yet
+  foundry_claude: Microsoft publishes no figure for Claude in Foundry
+  ai_search: the AI Search figure has not been read from Microsoft's SLA document yet
+  fabric: the Fabric figure has not been read from Microsoft's SLA document yet
+  event_hubs: the Event Hubs figure has not been read from Microsoft's SLA document yet
+  external_id: the External ID figure has not been read from Microsoft's SLA document yet
   cosmos_serverless: the SLA lists Cosmos DB availability credits for provisioned throughput only
   redis_single: Managed Redis has no figure without high availability across zones
 

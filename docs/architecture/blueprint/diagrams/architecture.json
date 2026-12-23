@@ -37,21 +37,21 @@
       "type": "cloud",
       "label": "HTTPS load balancer",
       "sublabel": "External Application Load Balancer",
-      "explanation": "HTTP load balancer"
+      "explanation": "Application load balancer"
     },
     {
       "id": "nat",
       "type": "cloud",
       "label": "Cloud NAT (model API, image pulls)",
       "sublabel": "Cloud NAT",
-      "explanation": "NAT egress"
+      "explanation": "NAT gateway"
     },
     {
       "id": "vm",
       "type": "backend",
       "label": "App VM",
       "sublabel": "Compute Engine instance",
-      "explanation": "Single VM"
+      "explanation": "Virtual machine"
     },
     {
       "id": "db",
@@ -65,14 +65,14 @@
       "type": "security",
       "label": "VM service account",
       "sublabel": "Service account",
-      "explanation": "Workload identity"
+      "explanation": "Service identity"
     },
     {
       "id": "app_secret",
       "type": "security",
       "label": "App settings secret",
       "sublabel": "Secret Manager",
-      "explanation": "Secrets"
+      "explanation": "Secret store"
     },
     {
       "id": "tf_state",
@@ -107,7 +107,7 @@
       "type": "cloud",
       "label": "Logging, uptime check, alert, budget",
       "sublabel": "Cloud Monitoring + Logging",
-      "explanation": "Observability"
+      "explanation": "Monitoring and logs"
     }
   ],
   "boundaries": [

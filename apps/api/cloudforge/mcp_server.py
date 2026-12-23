@@ -63,7 +63,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_cost",
         "description": "The engine's monthly cost estimate for a project's current design, with "
-        "every line and its price source. Google Cloud has no prices yet.",
+        "every line and its price source.",
         "inputSchema": _schema(project_id=_PROJECT, cloud=_CLOUD),
     },
     {

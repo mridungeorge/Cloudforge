@@ -1,0 +1,32 @@
+kind: container_registry
+title: Container image registry
+group: operations
+allow_root: true
+props:
+  keep_images:
+    type: integer
+    default: 30
+    min: 1
+    max: 1000
+usage:
+  storage_gb:
+    type: number
+    default: 10
+    min: 0
+clouds:
+  aws:
+    service: Elastic Container Registry
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
+  azure:
+    service: Container Registry
+    terraform_template: azure/addons
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-intro
+  gcp:
+    service: Artifact Registry
+    terraform_template: gcp/addons
+    provider: google
+    docs_url: https://docs.cloud.google.com/artifact-registry/docs/overview
+notes: Azure keeps every image on the Standard tier, so old ones need removing by a task of your own.

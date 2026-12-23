@@ -15,7 +15,8 @@ test("a text file fills the brief box", async ({ page }) => {
   });
   const { id } = await created.json();
   await page.goto(`/p/${id}`);
-  await page.getByRole("button", { name: "Assistant" }).click();
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "AI review and briefs" }).click();
   const tools = page.getByRole("region", { name: "Assistant tools" });
   await tools.getByLabel(/upload a text file/).setInputFiles({
     name: "brief.md",

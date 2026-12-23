@@ -1,0 +1,41 @@
+kind: user_directory
+title: User sign-in
+group: security
+allow_root: true
+props:
+  self_sign_up:
+    type: boolean
+    default: true
+  mfa:
+    type: string
+    default: optional
+    enum:
+    - optional
+    - required
+  min_password_length:
+    type: integer
+    default: 12
+    min: 8
+    max: 64
+usage:
+  monthly_users:
+    type: number
+    default: 1000
+    min: 0
+clouds:
+  aws:
+    service: Cognito
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html
+  azure:
+    service: Entra External ID
+    terraform_template: none
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/entra/external-id/external-identities-overview
+  gcp:
+    service: Identity Platform
+    terraform_template: gcp/addons
+    provider: google
+    docs_url: https://docs.cloud.google.com/identity-platform/docs/concepts
+notes: On Azure the tenant is created by hand; the export says how, and the estimate marks it unpriced.

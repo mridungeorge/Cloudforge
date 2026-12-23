@@ -1,0 +1,250 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "name": "clinic",
+    "environment": "prod",
+    "owner": "team-x"
+  },
+  "requirements": {
+    "workload_type": "web_api"
+  },
+  "placement": {
+    "primary_region": "au_east",
+    "zones": 2
+  },
+  "nodes": [
+    {
+      "id": "net",
+      "kind": "network",
+      "name": "Network"
+    },
+    {
+      "id": "public",
+      "kind": "subnet_tier",
+      "name": "Public",
+      "parent": "net",
+      "props": {
+        "tier": "public"
+      }
+    },
+    {
+      "id": "app",
+      "kind": "subnet_tier",
+      "name": "App",
+      "parent": "net",
+      "props": {
+        "tier": "private"
+      }
+    },
+    {
+      "id": "nat",
+      "kind": "nat_egress",
+      "name": "NAT",
+      "parent": "public"
+    },
+    {
+      "id": "alb",
+      "kind": "load_balancer_http",
+      "name": "Load balancer",
+      "parent": "public"
+    },
+    {
+      "id": "api",
+      "kind": "container_service",
+      "name": "API",
+      "parent": "app"
+    },
+    {
+      "id": "worker",
+      "kind": "container_service",
+      "name": "Worker",
+      "parent": "app"
+    },
+    {
+      "id": "images",
+      "kind": "container_registry",
+      "name": "Images"
+    },
+    {
+      "id": "clicks",
+      "kind": "event_stream",
+      "name": "Clicks",
+      "props": {
+        "capacity_units": 2,
+        "retention_hours": 72
+      }
+    },
+    {
+      "id": "people",
+      "kind": "user_directory",
+      "name": "Patients",
+      "props": {
+        "mfa": "required"
+      }
+    },
+    {
+      "id": "data",
+      "kind": "subnet_tier",
+      "name": "Data",
+      "parent": "net",
+      "props": {
+        "tier": "data"
+      }
+    },
+    {
+      "id": "notes",
+      "kind": "search_index",
+      "name": "Notes search"
+    },
+    {
+      "id": "reports",
+      "kind": "data_warehouse",
+      "name": "Reports"
+    },
+    {
+      "id": "jobs",
+      "kind": "queue",
+      "name": "Jobs"
+    },
+    {
+      "id": "admin",
+      "kind": "vm_single",
+      "name": "Admin server",
+      "parent": "app"
+    },
+    {
+      "id": "office",
+      "kind": "vpn_connection",
+      "name": "Clinic office",
+      "props": {
+        "peer_ip": "8.8.8.8",
+        "remote_cidr": "192.168.10.0/24"
+      }
+    },
+    {
+      "id": "files",
+      "kind": "shared_files",
+      "name": "Scans"
+    },
+    {
+      "id": "intake",
+      "kind": "workflow",
+      "name": "Patient intake"
+    },
+    {
+      "id": "events",
+      "kind": "event_bus",
+      "name": "Clinic events"
+    },
+    {
+      "id": "summary",
+      "kind": "ai_model",
+      "name": "Note summaries"
+    }
+  ],
+  "edges": [
+    {
+      "from": "internet",
+      "to": "alb",
+      "protocol": "https",
+      "port": 443,
+      "exposure": "public"
+    },
+    {
+      "from": "alb",
+      "to": "api",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "images",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "worker",
+      "to": "images",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "clicks",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "clicks",
+      "to": "worker",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "people",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "notes",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "worker",
+      "to": "reports",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "office",
+      "to": "admin",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "office",
+      "to": "api",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "files",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "intake",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "api",
+      "to": "events",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "events",
+      "to": "jobs",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "worker",
+      "to": "jobs",
+      "protocol": "https",
+      "port": 443
+    },
+    {
+      "from": "worker",
+      "to": "summary",
+      "protocol": "https",
+      "port": 443
+    }
+  ]
+}

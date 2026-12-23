@@ -18,14 +18,17 @@ from pydantic import ValidationError
 from cloudforge.agent.patterns import PatternError, load_patterns, pattern_ops
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
-from cloudforge.catalog.services import load_supported
+from cloudforge.catalog.models import PROVIDER_SERVICE
+from cloudforge.catalog.services import load_needs, load_supported
 from cloudforge.engines_api import CLOUDS as PRICED
 from cloudforge.engines_api import NO_PRICES, Cloud, price_book
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.ops import Op, OpError, OpList, apply_ops
+from cloudforge.options import compare as compare_options
 from cloudforge.pricing.engine import Estimate
 from cloudforge.retrieval import search
-from cloudforge.review.engine import Review, evaluate_design
+from cloudforge.review.engine import Finding, Review, evaluate_design
+from cloudforge.suggest import difference, measure, replace_node, suggest
 
 log = logging.getLogger(__name__)
 
@@ -232,6 +235,63 @@ def tool_definitions() -> list[dict[str, Any]]:
             _object(),
         ),
         _tool(
+            "ir_set_environments",
+            "Set the extra environments built beside the design's own one, such as dev or "
+            "staging, and whether each gets its own cloud account. Use it when the user asks for "
+            "environments or a landing zone. It replaces the whole list. Returns what is set.",
+            _object(
+                environments={
+                    "type": "array",
+                    "description": "At most 4. Small means one copy of each part, no standby.",
+                    "items": _object(
+                        id=_text("2 to 10 lowercase letters or digits, such as 'dev'."),
+                        size={"type": "string", "enum": ["same", "small"]},
+                    ),
+                },
+                own_accounts={
+                    "type": "boolean",
+                    "description": "True to add a landing zone with one account for each.",
+                },
+            ),
+        ),
+        _tool(
+            "engine_suggest",
+            "Get measured improvements for this design and other services worth a look. Use it "
+            "when the user asks for suggestions, what is wrong or what to improve. It does not "
+            "change anything. Returns each change with its gains, trade-offs and before and "
+            "after figures.",
+            cloud,
+        ),
+        _tool(
+            "engine_try_change",
+            "Try one change on a copy and measure it. Use it for every 'why not', 'should I' and "
+            "'what if' question about a part, before you answer. It does not change the design. "
+            "Returns the figures before and after, or why the design refuses the change.",
+            _object(
+                cloud={"type": "string", "enum": CLOUDS},
+                id=_text("The node the question is about."),
+                action={"type": "string", "enum": ["replace_kind", "set_props", "remove"]},
+                kind=_text("The new kind for replace_kind, otherwise an empty string."),
+                props=_pairs("Props to try, or an empty list."),
+            ),
+            [
+                {
+                    "cloud": "aws",
+                    "id": "web",
+                    "action": "replace_kind",
+                    "kind": "container_service",
+                    "props": [],
+                }
+            ],
+        ),
+        _tool(
+            "engine_compare_options",
+            "Compare this design with itself taken three ways: lowest cost, staying up through "
+            "failures and simplest to run. Use it when the user wants choices. It does not change "
+            "anything. Returns figures and changes for each.",
+            cloud,
+        ),
+        _tool(
             "catalog_search",
             "Find component kinds and reference patterns. Use it before adding a kind you have "
             "not used in this conversation. It is the only source of what can be designed. "
@@ -404,6 +464,10 @@ class ToolRunner:
         )
 
 
+def _line(finding: Finding) -> str:
+    return f"{finding.severity}: {finding.title}. {finding.detail}"
+
+
 class Workspace(ToolRunner):
     """The design as the agent sees it during one turn, with the operations it has made."""
 
@@ -510,6 +574,90 @@ class Workspace(ToolRunner):
         self._apply(pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
         return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
 
+    def _ir_set_environments(self, given: dict[str, Any]) -> dict[str, Any]:
+        self._apply(
+            OpList.validate_python(
+                [
+                    {"op": "set_environments", "environments": given["environments"]},
+                    {"op": "set_landing_zone", "enabled": given["own_accounts"]},
+                ]
+            )
+        )
+        return {
+            "environments": [e.model_dump() for e in self.ir.environments],
+            "own_accounts": self.ir.landing_zone,
+        }
+
+    # -- advice (read only): every figure is the engines', on a copy of the design
+
+    def _engine_suggest(self, given: dict[str, Any]) -> dict[str, Any]:
+        cloud: Cloud = given["cloud"]
+        found = suggest(self.ir, self.catalog, price_book(self.ir, self.catalog, cloud), cloud)
+        body = found.model_dump(mode="json")
+        return {
+            "now": body["now"],
+            "changes": [
+                s.model_dump(include={"title", "node_id", "benefits", "trade_offs"})
+                | difference(found.now, s.after, found.currency)
+                for s in found.suggestions
+            ],
+            "other_services": [
+                {k: i[k] for k in ("title", "benefit", "trade_off")}
+                | {"services": [s["name"] for s in i["services"]]}
+                | {"built_here": i["supported"]}
+                for i in body["ideas"][:6]
+            ],
+            "other_services_note": (
+                "One with built_here true can be added with Terraform. The others have no price, "
+                "SLA figure or Terraform here yet. Say so."
+            ),
+        }
+
+    def _engine_try_change(self, given: dict[str, Any]) -> dict[str, Any]:
+        node_id, action = given["id"], given["action"]
+        kind = self._kind(node_id)
+        node = next(n for n in self.ir.nodes if n.id == node_id)
+        if action == "replace_kind":
+            entry = self.catalog.kinds.get(given["kind"])
+            if entry is None or entry.kind == PROVIDER_SERVICE:
+                raise ToolError(
+                    f"'{given['kind']}' cannot be measured: it has no price or Terraform here. "
+                    "Use catalog_search for what it does, and compare it in words"
+                )
+            # The size and load it has now, defaults included, or the two would not compare.
+            had_props = self.catalog.resolve_props(kind, node.props)
+            had_usage = self.catalog.resolve_usage(kind, node.usage)
+            props = {k: v for k, v in had_props.items() if k in entry.props}
+            usage = {k: v for k, v in had_usage.items() if k in entry.usage}
+            props |= _typed(given["props"], entry.props)
+            ops = replace_node(self.ir, node, entry.kind, props, usage)
+        elif action == "set_props":
+            props = _typed(given["props"], self._specs(kind, "props"))
+            ops = [{"op": "update_node", "id": node_id, "props": props}]
+        else:
+            ops = [{"op": "remove_node", "id": node_id}]
+        tried = apply_ops(self.ir, OpList.validate_python(ops), self.catalog)
+        cloud: Cloud = given["cloud"]
+        book = price_book(self.ir, self.catalog, cloud)
+        before, currency, old = measure(self.ir, self.catalog, book, cloud)
+        after, _, new = measure(tried, self.catalog, book, cloud)
+        had, has = ({(f.rule_id, f.node_id): f for f in found} for found in (old, new))
+        return difference(before, after, currency) | {
+            "problems_it_solves": [_line(f) for k, f in had.items() if k not in has],
+            "problems_it_causes": [_line(f) for k, f in has.items() if k not in had],
+            "note": "Tried on a copy; the design is unchanged. Say the cost difference as given.",
+        }
+
+    def _engine_compare_options(self, given: dict[str, Any]) -> dict[str, Any]:
+        cloud: Cloud = given["cloud"]
+        book = price_book(self.ir, self.catalog, cloud)
+        found = compare_options(self.ir, self.catalog, book, cloud)
+        body = found.model_dump(mode="json")
+        for option, made in zip(body["options"], found.options, strict=True):
+            del option["ops"], option["figures"]
+            option |= difference(found.now, made.figures, found.currency)
+        return body
+
     # -- engines (read only)
 
     def evaluate(self, cloud: Cloud = "aws") -> tuple[Estimate | None, Availability, Review]:
@@ -539,8 +687,7 @@ class Workspace(ToolRunner):
             return missing
         cost, _, _ = self.evaluate(given["cloud"])
         if cost is None:
-            reason = NO_PRICES.get(given["cloud"], "no prices are synced for this region")
-            return {"available": False, "reason": reason}
+            return {"available": False, "reason": NO_PRICES}
         priced = sorted(
             (line for line in cost.lines if line.on_demand is not None),
             key=lambda line: line.on_demand or 0,
@@ -657,20 +804,31 @@ class Workspace(ToolRunner):
             ],
         }
         others = [
-            (score(s.name), cloud, s)
+            (3 * score(s.name, *s.aliases) + score(s.summary), cloud, s)
             for cloud in CLOUDS
             for s in self.catalog.services[cloud].services
-            if s.id not in load_supported(self.catalog.root)[cloud] and score(s.name)
+            if not s.hidden
+            and s.id not in load_supported(self.catalog.root)[cloud]
+            and score(s.name, *s.aliases, s.summary)
         ]
         others.sort(key=lambda item: (-item[0], item[1], item[2].name))
         if others:
             result["other_services"] = [
-                {"cloud": cloud, "id": s.id, "name": s.name} for _, cloud, s in others[:8]
+                {"cloud": cloud, "id": s.id, "name": s.name, "what": s.summary}
+                for _, cloud, s in others[:8]
             ]
             result["other_services_note"] = (
                 "Add one as kind provider_service with props {cloud: id}. CloudForge has no price, "
                 "SLA figure or Terraform for it, so say that and prefer a kind above when it fits."
             )
+        needs = sorted(
+            ((score(n.title, n.what), n) for n in load_needs(self.catalog.root)),
+            key=lambda item: -item[0],
+        )
+        if met := [n for hits, n in needs if hits][:3]:
+            result["needs"] = [
+                n.model_dump(include={"title", "what", "aws", "azure", "gcp"}) for n in met
+            ]
         passages = search(self.catalog, given["query"], limit=4)
         result["passages"] = [
             {"ref": p.ref, "title": p.title, "text": p.text, "links": list(p.links)}

@@ -15,7 +15,8 @@ test("sign up, create a design, share it and sign out", async ({ page }) => {
   await page.getByLabel("Project name").fill("mine");
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
-  await page.getByRole("link", { name: "Members" }).click();
+  await page.getByRole("link", { name: "Share" }).click();
+  await expect(page).toHaveURL(/\/members\//);
   await expect(page.getByRole("listitem")).toContainText("new@example.com");
   await expect(page.getByRole("listitem")).toContainText("owner");
 

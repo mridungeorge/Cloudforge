@@ -1,5 +1,5 @@
 kind: workload_identity
-title: Workload identity
+title: Service identity
 group: security
 allow_root: true
 connects_to:

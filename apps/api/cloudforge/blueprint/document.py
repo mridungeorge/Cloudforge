@@ -8,12 +8,17 @@ links the Archify diagrams rendered in the sandbox.
 import html
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from cloudforge.availability.engine import Availability, PathResult
 from cloudforge.blueprint.archify import Diagram
 from cloudforge.catalog.loader import Catalog
-from cloudforge.engines_api import CLOUDS, NO_PRICES, price_book
+from cloudforge.engines_api import (
+    CLOUDS,
+    Cloud,
+    environment_figures,
+    price_book,
+)
 from cloudforge.generate.suppress import one_line
 from cloudforge.ir.models import INTERNET, ArchitectureIR
 from cloudforge.lab_evidence import Evidence, describe
@@ -181,12 +186,8 @@ def _review(ir: ArchitectureIR, review: Review, unchecked: str | None, catalog: 
 def _cost(cost: Estimate | None, cloud: str) -> Section:
     section = Section("6. Cost estimate")
     if cost is None:
-        if cloud in NO_PRICES:
-            section.p(f"{NO_PRICES[cloud]} Until one is set, this blueprint carries no cost "
-                      "figures.")  # fmt: skip
-        else:
-            section.p(f"CloudForge has no price book for {CLOUD_NAMES[cloud]} in this region yet, "
-                      "so this blueprint carries no cost figures.")  # fmt: skip
+        section.p(f"CloudForge has no price book for {CLOUD_NAMES[cloud]} in this region yet, "
+                  "so this blueprint carries no cost figures.")  # fmt: skip
         return section
     totals = cost.totals
     section.p(f"{cost.label}. A month in {cost.currency}, region {cost.region}, catalog "
@@ -216,6 +217,23 @@ def _cost(cost: Estimate | None, cloud: str) -> Section:
     if cost.unavailable:
         section.p("Not priced:")
         section.items(cost.unavailable)
+    return section
+
+
+def _environments(ir: ArchitectureIR, catalog: Catalog, cloud: str, section: Section) -> Section:
+    """What every environment costs, after the design's own estimate."""
+    if not ir.environments:
+        return section
+    rows = environment_figures(ir, catalog, cast(Cloud, cloud))
+    section.p("Environments. Each is built from the same modules; a small one has one copy of "
+              "each scaled part and no standby. Usage other than instance hours is priced as "
+              "in the design.")  # fmt: skip
+    section.table(
+        ["Environment", "Size", "On demand a month", "Availability"],
+        [[r.id, r.size, _money(r.monthly) + ("" if r.complete or r.monthly is None
+                                              else " (incomplete)"),
+          _pct(r.availability_pct)] for r in rows],
+    )  # fmt: skip
     return section
 
 
@@ -404,7 +422,7 @@ def build(
         _components(ir, catalog, cloud),
         _decisions(ir),
         _review(ir, review, unchecked, catalog),
-        _cost(cost, cloud),
+        _environments(ir, catalog, cloud, _cost(cost, cloud)),
         _availability(ir, availability, cloud),
         _security(ir, catalog),
         _runbook(ir, catalog),

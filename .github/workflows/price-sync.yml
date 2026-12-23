@@ -32,7 +32,13 @@ jobs:
       - run: pip install -e ".[dev,research]"
       - run: cp -r packages/catalog "$RUNNER_TEMP/before"
       - run: python apps/workers/price_sync.py
+        env:
+          CLOUD_BILLING_API_KEY: ${{ secrets.CLOUD_BILLING_API_KEY }}
       - run: python apps/workers/price_sync.py --fx
+      # New services and descriptions ride along with a price proposal. A provider changing its
+      # page must not stop the prices, so a failure here is only shown.
+      - run: python apps/workers/service_lists.py
+        continue-on-error: true
       - id: compare
         run: >-
           python apps/workers/price_sync.py --propose "$RUNNER_TEMP/before"
@@ -83,3 +89,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: python apps/workers/price_sync.py --check
+        env:
+          CLOUD_BILLING_API_KEY: ${{ secrets.CLOUD_BILLING_API_KEY }}

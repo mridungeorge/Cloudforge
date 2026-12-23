@@ -147,7 +147,7 @@ def simulate(
     if not Decimal("0.01") <= load_factor <= MAX_FACTOR:
         raise ValueError(f"the load factor must be between 0.01 and {MAX_FACTOR}")
     reasons = _failures(ir, catalog, cloud, list(failed_nodes or []), failed_zone)
-    book = price_book(ir, catalog, cloud) if cloud in ("aws", "azure") else None  # type: ignore[arg-type]
+    book = price_book(ir, catalog, cloud)  # type: ignore[arg-type]
     found = assess(ir, catalog, book, cloud)
     paths = []
     for path in found.paths:
@@ -188,7 +188,7 @@ def simulate(
             ).totals.on_demand
         )
     else:
-        notes.append("This cloud has no prices yet, so cost does not move.")
+        notes.append("This region has no prices yet, so cost does not move.")
     return Simulation(
         cloud=cloud,
         failed=sorted(reasons),

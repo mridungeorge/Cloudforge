@@ -1,5 +1,5 @@
 kind: load_balancer_http
-title: HTTP load balancer
+title: Application load balancer
 group: edge
 allowed_parents:
 - subnet_tier

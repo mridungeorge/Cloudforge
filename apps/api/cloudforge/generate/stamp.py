@@ -46,6 +46,9 @@ def _sha(text: str) -> str:
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+_OPTIONAL = ("suppressions", "environments", "landing_zone")
+
+
 def stamp(ir: ArchitectureIR, catalog: Catalog, cloud: str, files: dict[str, str]) -> str:
     body = {
         "format": FORMAT,
@@ -54,9 +57,15 @@ def stamp(ir: ArchitectureIR, catalog: Catalog, cloud: str, files: dict[str, str
         "templates_version": catalog.version,
         "cloud": cloud,
         "project": ir.project.name,
-        # An empty list is left out, so designs saved before suppressions keep their digest.
+        # A setting left alone is left out, so designs saved before it existed keep their digest.
         "design_digest": _sha(
-            ir.model_dump_json(exclude=None if ir.suppressions else {"suppressions"})
+            ir.model_dump_json(
+                exclude={
+                    k
+                    for k in ("suppressions", "environments", "landing_zone")
+                    if not getattr(ir, k)
+                }
+            )
         ),
         "files": {name: _sha(files[name]) for name in sorted(files)},
     }

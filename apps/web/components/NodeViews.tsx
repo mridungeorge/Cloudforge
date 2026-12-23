@@ -2,6 +2,7 @@
 
 import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
 import type { CanvasNode } from "@/lib/graph";
+import { ACTION_WORDS } from "@/lib/plan";
 
 function Handles() {
   return (
@@ -19,6 +20,17 @@ function Label({ data }: { data: CanvasNode["data"] }) {
       <span className="block truncate text-xs text-slate-500">
         {data.unsupported && data.title === data.name ? "Not priced or exported yet" : data.title}
       </span>
+      {(data.planned || data.drifted) && (
+        <span
+          className={`absolute -top-3 right-1 rounded px-1.5 text-[11px] font-medium text-white ${
+            data.planned === "delete" || data.planned === "replace" ? "bg-red-700" : data.planned === "create" ? "bg-emerald-800" : "bg-slate-800"
+          }`}
+          data-testid="plan-tag"
+        >
+          {data.planned ? ACTION_WORDS[data.planned] : "changed by hand"}
+          {data.planned && data.drifted ? ", changed by hand" : ""}
+        </span>
+      )}
     </>
   );
 }
@@ -31,7 +43,7 @@ const TRACE = {
 function Resource({ data, selected }: NodeProps<CanvasNode>) {
   return (
     <div
-      className={`h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${data.unsupported ? "border-dashed" : ""} ${selected ? "border-blue-600" : "border-slate-400"} ${data.trace ? TRACE[data.trace] : ""}`}
+      className={`relative h-full w-full rounded border bg-white px-3 py-2 shadow-sm ${data.unsupported ? "border-dashed" : ""} ${selected ? "border-blue-600" : "border-slate-400"} ${data.trace ? TRACE[data.trace] : ""}`}
       data-trace={data.trace}
     >
       <Label data={data} />

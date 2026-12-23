@@ -40,18 +40,18 @@ test("switching clouds relabels the canvas and changes the figures", async ({ pa
   await expect(summary).toContainText("a month");
   expect(await summary.innerText()).not.toEqual(aws);
 
-  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await page.getByRole("button", { name: "Compare clouds" }).click();
   await expect(page.getByTestId("compare-aws")).toContainText("A month, on demand");
   await expect(page.getByTestId("compare-azure")).toContainText("A month, on demand");
-  await expect(page.getByTestId("compare-gcp")).toContainText("Cloud Billing API key");
-  // Google Cloud has SLA figures, so its column shows availability without prices.
+  await expect(page.getByTestId("compare-gcp")).toContainText("A month, on demand");
   await expect(page.getByTestId("compare-gcp")).toContainText("99.820%");
   await page.screenshot({ path: "test-results/compare.png" });
 
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByText("Google Cloud", { exact: true }).click();
-  await expect(summary).toContainText("Cloud Billing API key");
+  await expect(summary).toContainText("Google Cloud");
+  await expect(summary).toContainText("a month");
   await expect(summary).toContainText("Availability 99.");
-  // Google Cloud has no prices yet, but its Terraform can be exported.
-  await expect(page.getByRole("button", { name: "Export Terraform" })).toBeEnabled();
+  await page.getByRole("button", { name: "Export" }).click();
+  await expect(page.getByRole("button", { name: "Export project" })).toBeEnabled();
 });

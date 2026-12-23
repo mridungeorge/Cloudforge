@@ -1,0 +1,28 @@
+kind: event_bus
+title: Event bus
+group: messaging
+allow_root: true
+connects_to:
+- queue
+usage:
+  events_million_month:
+    type: number
+    default: 10
+    min: 0
+clouds:
+  aws:
+    service: EventBridge
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html
+  azure:
+    service: Event Grid
+    terraform_template: azure/addons
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/azure/event-grid/overview
+  gcp:
+    service: Eventarc
+    terraform_template: none
+    provider: google
+    docs_url: https://docs.cloud.google.com/eventarc/docs
+notes: Connect it to the queues that should receive its events.

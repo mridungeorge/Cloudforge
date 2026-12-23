@@ -1,5 +1,52 @@
 {
   "$defs": {
+    "ExactSource": {
+      "additionalProperties": false,
+      "description": "Google Cloud: a name for each price, and the exact SKU description it stands for.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "prices": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "on_demand",
+                    "reserved_1y",
+                    "reserved_3y"
+                  ]
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "title": "Prices",
+          "type": "object"
+        },
+        "worldwide": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Worldwide",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "prices"
+      ],
+      "title": "ExactSource",
+      "type": "object"
+    },
     "RecipeEdge": {
       "additionalProperties": false,
       "properties": {
@@ -26,6 +73,11 @@
           ],
           "default": null,
           "title": "Operation"
+        },
+        "quantity": {
+          "default": "gb",
+          "title": "Quantity",
+          "type": "string"
         }
       },
       "required": [
@@ -265,9 +317,22 @@
             "$ref": "#/$defs/RecipeSource"
           },
           "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ExactSource"
+          },
+          "type": "object"
         }
       ],
       "title": "Sources"
+    },
+    "places": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Places",
+      "type": "object"
     },
     "platform": {
       "items": {

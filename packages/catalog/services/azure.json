@@ -7,1159 +7,1352 @@
    "id": "ai-anomaly-detector",
    "name": "AI Anomaly Detector",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-anomaly-detector/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-anomaly-detector/",
+   "summary": "Easily add anomaly detection capabilities to your apps."
   },
   {
    "id": "azure-ai-bot-service",
    "name": "Azure AI Bot Service",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-bot-service/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-bot-service/",
+   "summary": "Create bots and connect them across channels."
   },
   {
    "id": "azure-ai-custom-vision",
    "name": "Azure AI Custom Vision",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-custom-vision/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-custom-vision/",
+   "summary": "Easily customize your own state-of-the-art computer vision models for your unique use case."
   },
   {
    "id": "azure-ai-immersive-reader",
    "name": "Azure AI Immersive Reader",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-immersive-reader/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-immersive-reader/",
+   "summary": "Empower users of all ages and abilities to read and comprehend text."
   },
   {
    "id": "azure-ai-video-indexer",
    "name": "Azure AI Video Indexer",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-video-indexer/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-video-indexer/",
+   "summary": "Easily extract meaningful insights from audio and video files using media AI."
   },
   {
    "id": "azure-databricks",
    "name": "Azure Databricks",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/databricks/"
+   "url": "https://azure.microsoft.com/en-us/products/databricks/",
+   "summary": "Design AI with Apache Spark™-based analytics."
   },
   {
    "id": "azure-document-intelligence-and-content-understanding-in-microsoft-foundry",
    "name": "Azure Document Intelligence and Content Understanding in Microsoft Foundry",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/document-intelligence"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/document-intelligence",
+   "summary": "Turn documents, images, audio, and video into accurate, verifiable data that powers automation and AI agents."
   },
   {
    "id": "azure-language-in-foundry-tools",
    "name": "Azure Language in Foundry Tools",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/language"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/language",
+   "summary": "Build apps that understand, analyze, and generate human language with AI."
   },
   {
    "id": "azure-machine-learning",
    "name": "Azure Machine Learning",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/machine-learning/"
+   "url": "https://azure.microsoft.com/en-us/products/machine-learning/",
+   "summary": "Use an enterprise-grade service for the end-to-end machine learning lifecycle."
   },
   {
    "id": "azure-open-datasets",
    "name": "Azure Open Datasets",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/open-datasets/"
+   "url": "https://azure.microsoft.com/en-us/products/open-datasets/",
+   "summary": "Cloud platform to host and share curated open datasets to accelerate development of machine learning models."
   },
   {
    "id": "azure-openai-in-foundry-models",
    "name": "Azure OpenAI in Foundry Models",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/openai-service/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/openai-service/",
+   "summary": "Apply advanced coding and language models to a variety of use cases."
   },
   {
    "id": "azure-speech-in-foundry-tools",
    "name": "Azure Speech in Foundry Tools",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/speech/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/speech/",
+   "summary": "Energize your apps and agents with prebuilt, customizable, multilingual speech AI models."
   },
   {
    "id": "azure-sre-agent",
    "name": "Azure SRE Agent",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/sre-agent"
+   "url": "https://azure.microsoft.com/en-us/products/sre-agent",
+   "summary": "Automate repetitive tasks and improve incident response using an autonomous incident mitigation and resource optimization agent with intelligent precision."
   },
   {
    "id": "azure-translator-in-foundry-tools",
    "name": "Azure Translator in Foundry Tools",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/translator"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/translator",
+   "summary": "Break language barriers with instant, AI-powered translation."
   },
   {
    "id": "azure-vision-in-foundry-tools",
    "name": "Azure Vision in Foundry Tools",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/vision"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/vision",
+   "summary": "Discover vision AI from image and video analysis."
   },
   {
    "id": "continuous-improvement-in-microsoft-foundry",
    "name": "Continuous improvement in Microsoft Foundry",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/observability"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/observability",
+   "summary": "Build agents that learn from real work and get better the longer they run."
   },
   {
    "id": "data-science-virtual-machines",
    "name": "Data Science Virtual Machines",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/data-science-virtual-machines/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/data-science-virtual-machines/",
+   "summary": "Rich pre-configured environment for AI development."
   },
   {
    "id": "foundry-agent-service",
    "name": "Foundry Agent Service",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-agent-service/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-agent-service/",
+   "summary": "Create AI agents that automate complex business processes—completing specific tasks while keeping humans in control."
   },
   {
    "id": "foundry-iq",
    "name": "Foundry IQ",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/foundry/iq"
+   "url": "https://azure.microsoft.com/en-us/products/foundry/iq",
+   "summary": "Unlock ubiquitous knowledge for agents."
   },
   {
    "id": "foundry-models",
    "name": "Foundry Models",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-model-catalog"
+   "url": "https://azure.microsoft.com/en-us/products/ai-model-catalog",
+   "summary": "Empowering you to find the best model for every use case."
   },
   {
    "id": "foundry-safety",
    "name": "Foundry Safety",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-content-safety/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-services/ai-content-safety/",
+   "summary": "Protect AI applications and agents from development through runtime with comprehensive safety controls."
   },
   {
    "id": "foundry-tools",
    "name": "Foundry Tools",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry/tools/",
+   "summary": "Build cutting-edge, market-ready AI applications with customizable tools, APIs, and models."
   },
   {
    "id": "health-bot",
    "name": "Health Bot",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/bot-services/health-bot/"
+   "url": "https://azure.microsoft.com/en-us/products/bot-services/health-bot/",
+   "summary": "A managed service purpose-built for development of virtual healthcare assistants."
   },
   {
    "id": "microsoft-foundry",
    "name": "Microsoft Foundry",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/ai-foundry"
+   "url": "https://azure.microsoft.com/en-us/products/ai-foundry",
+   "summary": "The AI app and agent factory."
   },
   {
    "id": "microsoft-planetary-computer-pro",
    "name": "Microsoft Planetary Computer Pro",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/planetary-computer-pro"
+   "url": "https://azure.microsoft.com/en-us/products/planetary-computer-pro",
+   "summary": "Unify geospatial data with enterprise AI and analytics to enhance business decisions."
   },
   {
    "id": "phi-open-models",
    "name": "Phi open models",
    "category": "AI + machine learning",
-   "url": "https://azure.microsoft.com/en-us/products/phi-3"
+   "url": "https://azure.microsoft.com/en-us/products/phi-3",
+   "summary": "A family of powerful, small language models (SLMs) with groundbreaking performance at low cost and low latency."
   },
   {
    "id": "azure-analysis-services",
    "name": "Azure Analysis Services",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/analysis-services/"
+   "url": "https://azure.microsoft.com/en-us/products/analysis-services/",
+   "summary": "Enterprise-grade analytics engine as a service."
   },
   {
    "id": "azure-chaos-studio",
    "name": "Azure Chaos Studio",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/chaos-studio/"
+   "url": "https://azure.microsoft.com/en-us/products/chaos-studio/",
+   "summary": "Improve application resilience by simulating outages and other disruptions through fault injection."
   },
   {
    "id": "azure-data-explorer",
    "name": "Azure Data Explorer",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/data-explorer/"
+   "url": "https://azure.microsoft.com/en-us/products/data-explorer/",
+   "summary": "Fast and highly scalable data exploration service."
   },
   {
    "id": "azure-data-factory",
    "name": "Azure Data Factory",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/data-factory/"
+   "url": "https://azure.microsoft.com/en-us/products/data-factory/",
+   "summary": "Hybrid data integration at enterprise scale, made easy."
   },
   {
    "id": "azure-data-lake-storage",
    "name": "Azure Data Lake Storage",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/storage/data-lake-storage/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/data-lake-storage/",
+   "summary": "Scalable, secure data lake for high-performance analytics."
   },
   {
    "id": "azure-data-share",
    "name": "Azure Data Share",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/data-share/"
+   "url": "https://azure.microsoft.com/en-us/products/data-share/",
+   "summary": "A simple and safe service for sharing big data with external organizations."
   },
   {
    "id": "azure-stream-analytics",
    "name": "Azure Stream Analytics",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/stream-analytics/"
+   "url": "https://azure.microsoft.com/en-us/products/stream-analytics/",
+   "summary": "Real-time analytics on fast-moving streaming data."
   },
   {
    "id": "azure-synapse-analytics",
    "name": "Azure Synapse Analytics",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/synapse-analytics/"
+   "url": "https://azure.microsoft.com/en-us/products/synapse-analytics/",
+   "summary": "Limitless analytics with unmatched time to insight."
   },
   {
    "id": "data-catalog",
    "name": "Data Catalog",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/data-catalog/"
+   "url": "https://azure.microsoft.com/en-us/products/data-catalog/",
+   "summary": "Get more value from your enterprise data assets."
   },
   {
    "id": "data-lake-analytics",
    "name": "Data Lake Analytics",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/data-lake-analytics/"
+   "url": "https://azure.microsoft.com/en-us/products/data-lake-analytics/",
+   "summary": "Distributed analytics service that makes big data easy."
   },
   {
    "id": "event-hubs",
    "name": "Event Hubs",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/event-hubs/"
+   "url": "https://azure.microsoft.com/en-us/products/event-hubs/",
+   "summary": "Receive telemetry from millions of devices."
   },
   {
    "id": "hdinsight",
    "name": "HDInsight",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/hdinsight/"
+   "url": "https://azure.microsoft.com/en-us/products/hdinsight/",
+   "summary": "Provision cloud Hadoop, Spark, R Server, HBase, and Storm clusters."
   },
   {
    "id": "microsoft-graph-data-connect",
    "name": "Microsoft Graph Data Connect",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/graph-data-connect/"
+   "url": "https://azure.microsoft.com/en-us/products/graph-data-connect/",
+   "summary": "A secure, high-throughput connector designed to copy select Microsoft 365 productivity datasets into your Azure tenant."
   },
   {
    "id": "power-bi",
    "name": "Power BI",
    "category": "Analytics",
-   "url": "https://www.microsoft.com/en-us/power-platform/products/power-bi/"
+   "url": "https://www.microsoft.com/en-us/power-platform/products/power-bi/",
+   "summary": "Transform your data into interactive, shareable insights with AI‑powered dashboards and reports."
   },
   {
    "id": "power-bi-embedded",
    "name": "Power BI Embedded",
    "category": "Analytics",
-   "url": "https://azure.microsoft.com/en-us/products/power-bi-embedded/"
+   "url": "https://azure.microsoft.com/en-us/products/power-bi-embedded/",
+   "summary": "White label Power BI to quickly and easily provide exceptional customer facing dashboards and analytics in your own applications."
   },
   {
    "id": "app-service",
    "name": "App Service",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/app-service/"
+   "url": "https://azure.microsoft.com/en-us/products/app-service/",
+   "summary": "Quickly create powerful cloud apps for web and mobile."
   },
   {
    "id": "azure-compute-fleet",
    "name": "Azure Compute Fleet",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/compute-fleet"
+   "url": "https://azure.microsoft.com/en-us/products/compute-fleet",
+   "summary": "Easily provision and manage Azure compute capacity at scale."
   },
   {
    "id": "azure-container-apps",
    "name": "Azure Container Apps",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/container-apps/"
+   "url": "https://azure.microsoft.com/en-us/products/container-apps/",
+   "summary": "Build and deploy modern apps and microservices using serverless containers."
   },
   {
    "id": "azure-container-instances",
    "name": "Azure Container Instances",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/container-instances/"
+   "url": "https://azure.microsoft.com/en-us/products/container-instances/",
+   "summary": "Launch containers with hypervisor isolation."
   },
   {
    "id": "azure-dedicated-host",
    "name": "Azure Dedicated Host",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/dedicated-host/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/dedicated-host/",
+   "summary": "A dedicated physical server to host your Azure VMs for Windows and Linux."
   },
   {
    "id": "azure-functions",
    "name": "Azure Functions",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/functions/"
+   "url": "https://azure.microsoft.com/en-us/products/functions/",
+   "summary": "Execute event-driven serverless code functions with an end-to-end development experience."
   },
   {
    "id": "azure-kubernetes-service-aks",
    "name": "Azure Kubernetes Service (AKS)",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/kubernetes-service/"
+   "url": "https://azure.microsoft.com/en-us/products/kubernetes-service/",
+   "summary": "Deploy and scale containers on managed Kubernetes."
   },
   {
    "id": "azure-linux",
    "name": "Azure Linux",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/azure-linux/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-linux/",
+   "summary": "Explore a Microsoft-maintained Linux distribution optimized for Azure Virtual Machines and AKS workloads."
   },
   {
    "id": "azure-quantum",
    "name": "Azure Quantum",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/quantum/"
+   "url": "https://azure.microsoft.com/en-us/products/quantum/",
+   "summary": "Jump in and explore a diverse selection of today's quantum hardware, software, and solutions."
   },
   {
    "id": "azure-spot-virtual-machines",
    "name": "Azure Spot Virtual Machines",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/spot/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/spot/",
+   "summary": "Provision unused compute capacity at deep discounts to run interruptible workloads."
   },
   {
    "id": "azure-spring-apps",
    "name": "Azure Spring Apps",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/spring-apps/"
+   "url": "https://azure.microsoft.com/en-us/products/spring-apps/",
+   "summary": "Build and deploy Spring Boot applications with a fully managed service from Microsoft and VMware."
   },
   {
    "id": "azure-virtual-desktop",
    "name": "Azure Virtual Desktop",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-desktop/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-desktop/",
+   "summary": "Enable a secure, remote desktop experience from anywhere."
   },
   {
    "id": "azure-vm-image-builder",
    "name": "Azure VM Image Builder",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/image-builder/"
+   "url": "https://azure.microsoft.com/en-us/products/image-builder/",
+   "summary": "Simplify your image building process with easy to use tool."
   },
   {
    "id": "azure-vmware-solution",
    "name": "Azure VMware Solution",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/azure-vmware/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-vmware/",
+   "summary": "Run your VMware workloads natively on Azure."
   },
   {
    "id": "batch",
    "name": "Batch",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/batch/"
+   "url": "https://azure.microsoft.com/en-us/products/batch/",
+   "summary": "Cloud-scale job scheduling and compute management."
   },
   {
    "id": "cloud-services",
    "name": "Cloud Services",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/cloud-services/"
+   "url": "https://azure.microsoft.com/en-us/products/cloud-services/",
+   "summary": "Create highly-available, infinitely-scalable cloud applications and APIs."
   },
   {
    "id": "linux-virtual-machines",
    "name": "Linux Virtual Machines",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/linux/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/linux/",
+   "summary": "Provision virtual machines for Ubuntu, Red Hat, and more."
   },
   {
    "id": "nutanix-cloud-clusters",
    "name": "Nutanix Cloud Clusters",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/nutanix"
+   "url": "https://azure.microsoft.com/en-us/products/nutanix",
+   "summary": "Optimize costs and simplify scale, flexibility, app migration, and disaster recovery for your Nutanix workloads."
   },
   {
    "id": "sql-server-on-azure-virtual-machines",
    "name": "SQL Server on Azure Virtual Machines",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/sql-server/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines/sql-server/",
+   "summary": "Migrate SQL Server workloads to the cloud at lower total cost of ownership (TCO)."
   },
   {
    "id": "static-web-apps",
    "name": "Static Web Apps",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/app-service/static/"
+   "url": "https://azure.microsoft.com/en-us/products/app-service/static/",
+   "summary": "Streamlined full-stack development from source code to global high availability."
   },
   {
    "id": "virtual-machine-scale-sets",
    "name": "Virtual Machine Scale Sets",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machine-scale-sets/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machine-scale-sets/",
+   "summary": "Manage and scale up to thousands of Linux and Windows VMs."
   },
   {
    "id": "virtual-machines",
    "name": "Virtual Machines",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-machines"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-machines",
+   "summary": "Provision Windows and Linux VMs in seconds."
   },
   {
    "id": "windows-server",
    "name": "Windows Server",
    "category": "Compute",
-   "url": "https://azure.microsoft.com/en-us/products/windows-server/"
+   "url": "https://azure.microsoft.com/en-us/products/windows-server/",
+   "summary": "Trusted cloud platform for your Windows Server workloads"
   },
   {
    "id": "app-configuration",
    "name": "App Configuration",
    "category": "Containers",
-   "url": "https://azure.microsoft.com/en-us/products/app-configuration/"
+   "url": "https://azure.microsoft.com/en-us/products/app-configuration/",
+   "summary": "Fast, scalable parameter storage for app configuration."
   },
   {
    "id": "azure-container-registry",
    "name": "Azure Container Registry",
    "category": "Containers",
-   "url": "https://azure.microsoft.com/en-us/products/container-registry/"
+   "url": "https://azure.microsoft.com/en-us/products/container-registry/",
+   "summary": "Build, store, secure, and replicate container images and artifacts."
   },
   {
    "id": "azure-container-storage",
    "name": "Azure Container Storage",
    "category": "Containers",
-   "url": "https://azure.microsoft.com/en-us/products/container-storage/"
+   "url": "https://azure.microsoft.com/en-us/products/container-storage/",
+   "summary": "Manage persistent volumes for stateful container applications."
   },
   {
    "id": "azure-kubernetes-fleet-manager",
    "name": "Azure Kubernetes Fleet Manager",
    "category": "Containers",
-   "url": "https://azure.microsoft.com/en-us/products/kubernetes-fleet-manager/"
+   "url": "https://azure.microsoft.com/en-us/products/kubernetes-fleet-manager/",
+   "summary": "Seamlessly manage Kubernetes clusters at scale."
   },
   {
    "id": "azure-red-hat-openshift",
    "name": "Azure Red Hat OpenShift",
    "category": "Containers",
-   "url": "https://azure.microsoft.com/en-us/products/openshift/"
+   "url": "https://azure.microsoft.com/en-us/products/openshift/",
+   "summary": "Deploy and scale containers on managed Red Hat OpenShift."
   },
   {
    "id": "azure-confidential-ledger",
    "name": "Azure confidential ledger",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/azure-confidential-ledger/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-confidential-ledger/",
+   "summary": "Protect data with a tamperproof, unstructured data store hosted in trusted execution environments (TEEs) and backed by cryptographically verifiable evidence."
   },
   {
    "id": "azure-cosmos-db",
    "name": "Azure Cosmos DB",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/cosmos-db/"
+   "url": "https://azure.microsoft.com/en-us/products/cosmos-db/",
+   "summary": "Build or modernize scalable, high-performance apps."
   },
   {
    "id": "azure-database-for-mysql",
    "name": "Azure Database for MySQL",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/mysql/"
+   "url": "https://azure.microsoft.com/en-us/products/mysql/",
+   "summary": "Modernize with a fully managed, scalable MySQL database."
   },
   {
    "id": "azure-database-for-postgresql",
    "name": "Azure Database for PostgreSQL",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/postgresql/"
+   "url": "https://azure.microsoft.com/en-us/products/postgresql/",
+   "summary": "Innovate with a fully managed, intelligent, and scalable PostgreSQL database."
   },
   {
    "id": "azure-database-migration-service",
    "name": "Azure Database Migration Service",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/database-migration/"
+   "url": "https://azure.microsoft.com/en-us/products/database-migration/",
+   "summary": "Simplify your data migration to Azure."
   },
   {
    "id": "azure-documentdb",
    "name": "Azure DocumentDB",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/documentdb"
+   "url": "https://azure.microsoft.com/en-us/products/documentdb",
+   "summary": "Build AI-driven apps and standardize on an open-source, MongoDB-compatible engine."
   },
   {
    "id": "azure-horizondb",
    "name": "Azure HorizonDB",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/horizondb"
+   "url": "https://azure.microsoft.com/en-us/products/horizondb",
+   "summary": "Build and scale mission-critical applications on a new PostgreSQL cloud database service engineered for performance."
   },
   {
    "id": "azure-managed-instance-for-apache-cassandra",
    "name": "Azure Managed Instance for Apache Cassandra",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/managed-instance-apache-cassandra/"
+   "url": "https://azure.microsoft.com/en-us/products/managed-instance-apache-cassandra/",
+   "summary": "Modernize Cassandra data clusters with a managed instance in the cloud."
   },
   {
    "id": "azure-managed-redis",
    "name": "Azure Managed Redis",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/managed-redis"
+   "url": "https://azure.microsoft.com/en-us/products/managed-redis",
+   "summary": "Take advantage of a fully managed, in-memory database with the latest Redis innovations."
   },
   {
    "id": "azure-sql",
    "name": "Azure SQL",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/azure-sql/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/",
+   "summary": "Migrate, modernize, and innovate on the modern SQL family of cloud databases."
   },
   {
    "id": "azure-sql-database",
    "name": "Azure SQL Database",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/azure-sql/database/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/database/",
+   "summary": "Build apps that scale with a managed and intelligent SQL database in the cloud."
   },
   {
    "id": "azure-sql-managed-instance",
    "name": "Azure SQL Managed Instance",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/azure-sql/managed-instance/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-sql/managed-instance/",
+   "summary": "Modernize SQL Server applications with a managed, always-up-to-date SQL instance in the cloud."
   },
   {
    "id": "table-storage",
    "name": "Table Storage",
    "category": "Databases",
-   "url": "https://azure.microsoft.com/en-us/products/storage/tables/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/tables/",
+   "summary": "Get a NoSQL key-value store using semi-structured datasets."
   },
   {
    "id": "artifact-signing",
    "name": "Artifact Signing",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/artifact-signing"
+   "url": "https://azure.microsoft.com/en-us/products/artifact-signing",
+   "summary": "Secure your applications with a fully managed end-to-end signing service for code, documents, applications, and more."
   },
   {
    "id": "azure-app-testing",
    "name": "Azure App Testing",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/app-testing/"
+   "url": "https://azure.microsoft.com/en-us/products/app-testing/",
+   "summary": "Optimize app performance with high-scale load testing."
   },
   {
    "id": "azure-deployment-environments",
    "name": "Azure Deployment Environments",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/deployment-environments/"
+   "url": "https://azure.microsoft.com/en-us/products/deployment-environments/",
+   "summary": "Quickly spin up app infrastructure environments with project-based templates."
   },
   {
    "id": "azure-devops",
    "name": "Azure DevOps",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/devops/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/",
+   "summary": "Services for teams to share code, track work, and ship software."
   },
   {
    "id": "azure-devtest-labs",
    "name": "Azure DevTest Labs",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/devtest-lab/"
+   "url": "https://azure.microsoft.com/en-us/products/devtest-lab/",
+   "summary": "Quickly create environments using reusable templates and artifacts."
   },
   {
    "id": "azure-pipelines",
    "name": "Azure Pipelines",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/devops/pipelines/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/pipelines/",
+   "summary": "Continuously build, test, and deploy to any platform and cloud."
   },
   {
    "id": "microsoft-dev-box",
    "name": "Microsoft Dev Box",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/dev-box/"
+   "url": "https://azure.microsoft.com/en-us/products/dev-box/",
+   "summary": "Streamline development with secure, ready-to-code workstations in the cloud."
   },
   {
    "id": "microsoft-playwright-testing",
    "name": "Microsoft Playwright Testing",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/playwright-testing/"
+   "url": "https://azure.microsoft.com/en-us/products/playwright-testing/",
+   "summary": "Scalable end-to-end modern web app testing service."
   },
   {
    "id": "visual-studio",
    "name": "Visual Studio",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/visual-studio/"
+   "url": "https://azure.microsoft.com/en-us/products/visual-studio/",
+   "summary": "Powerful and flexible environment to develop apps in the cloud."
   },
   {
    "id": "visual-studio-code",
    "name": "Visual Studio Code",
    "category": "Developer tools",
-   "url": "https://azure.microsoft.com/en-us/products/visual-studio-code/"
+   "url": "https://azure.microsoft.com/en-us/products/visual-studio-code/",
+   "summary": "A powerful, lightweight code editor for cloud development."
   },
   {
    "id": "azure-artifacts",
    "name": "Azure Artifacts",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/artifacts/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/artifacts/",
+   "summary": "Create, host, and share packages with your team."
   },
   {
    "id": "azure-boards",
    "name": "Azure Boards",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/boards/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/boards/",
+   "summary": "Plan, track, and discuss work across your teams."
   },
   {
    "id": "azure-managed-grafana",
    "name": "Azure Managed Grafana",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/managed-grafana/"
+   "url": "https://azure.microsoft.com/en-us/products/managed-grafana/",
+   "summary": "Deploy Grafana dashboards as a fully managed Azure service."
   },
   {
    "id": "azure-monitor",
    "name": "Azure Monitor",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/monitor/"
+   "url": "https://azure.microsoft.com/en-us/products/monitor/",
+   "summary": "Full observability into your applications, infrastructure, and network."
   },
   {
    "id": "azure-repos",
    "name": "Azure Repos",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/repos/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/repos/",
+   "summary": "Get unlimited, cloud-hosted private Git repos for your project."
   },
   {
    "id": "azure-test-plans",
    "name": "Azure Test Plans",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/test-plans/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/test-plans/",
+   "summary": "Test and ship confidently with an exploratory test toolkit."
   },
   {
    "id": "devops-tool-integrations",
    "name": "DevOps tool integrations",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/"
+   "url": "https://azure.microsoft.com/en-us/products/devops/",
+   "summary": "Use your favorite DevOps tools with Azure."
   },
   {
    "id": "github-advanced-security",
    "name": "GitHub Advanced Security",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/github/Advanced-Security"
+   "url": "https://azure.microsoft.com/en-us/products/github/Advanced-Security",
+   "summary": "Empower your developers to work better together, fix security issues faster, and reduce overall security risk."
   },
   {
    "id": "github-advanced-security-for-azure-devops",
    "name": "GitHub Advanced Security for Azure DevOps",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/devops/github-advanced-security"
+   "url": "https://azure.microsoft.com/en-us/products/devops/github-advanced-security",
+   "summary": "Develop securely from inception to ship."
   },
   {
    "id": "github-copilot",
    "name": "GitHub Copilot",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/github/Copilot"
+   "url": "https://azure.microsoft.com/en-us/products/github/Copilot",
+   "summary": "Increase software development velocity and inspire continuous innovation with GitHub Copilot, the world’s most widely adopted AI developer tool."
   },
   {
    "id": "github-enterprise",
    "name": "Github Enterprise",
    "category": "DevOps",
-   "url": "https://azure.microsoft.com/en-us/products/github"
+   "url": "https://azure.microsoft.com/en-us/products/github",
+   "summary": "Unlock innovation at scale with GitHub Enterprise and Microsoft Azure."
   },
   {
    "id": "azure-arc",
    "name": "Azure Arc",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/azure-arc/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-arc/",
+   "summary": "Secure, develop, and operate infrastructure, apps, and Azure services anywhere."
   },
   {
    "id": "azure-expressroute",
    "name": "Azure ExpressRoute",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/expressroute/"
+   "url": "https://azure.microsoft.com/en-us/products/expressroute/",
+   "summary": "Experience a fast, reliable, and private connection to Azure."
   },
   {
    "id": "azure-iot-edge",
    "name": "Azure IoT Edge",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/iot-edge/"
+   "url": "https://azure.microsoft.com/en-us/products/iot-edge/",
+   "summary": "Extend cloud intelligence and analytics to edge devices."
   },
   {
    "id": "azure-local",
    "name": "Azure Local",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/local/"
+   "url": "https://azure.microsoft.com/en-us/products/local/",
+   "summary": "Run your production workloads anywhere on a cloud connected distributed infrastructure."
   },
   {
    "id": "azure-operator-nexus",
    "name": "Azure Operator Nexus",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/operator-nexus/"
+   "url": "https://azure.microsoft.com/en-us/products/operator-nexus/",
+   "summary": "Discover a hybrid platform built for mission-critical mobile network applications and can support deployment of both containerized and virtualized network functions."
   },
   {
    "id": "azure-operator-service-manager",
    "name": "Azure Operator Service Manager",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/operator-service-manager/"
+   "url": "https://azure.microsoft.com/en-us/products/operator-service-manager/",
+   "summary": "Simplify the deployment, upgrade, and management of complex operator services."
   },
   {
    "id": "azure-stack-edge",
    "name": "Azure Stack Edge",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/azure-stack/edge/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-stack/edge/",
+   "summary": "An Azure managed device that brings the compute, storage, and intelligence of Azure to the edge."
   },
   {
    "id": "azure-stack-hub",
    "name": "Azure Stack Hub",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/azure-stack/hub/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-stack/hub/",
+   "summary": "Azure Stack Hub is sold as an integrated hardware system, with software pre-installed on validated hardware."
   },
   {
    "id": "azure-storage-mover",
    "name": "Azure Storage Mover",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/storage-mover"
+   "url": "https://azure.microsoft.com/en-us/products/storage-mover",
+   "summary": "Explore Azure Storage Mover to migrate data to Azure from on-premises or another cloud."
   },
   {
    "id": "microsoft-defender-for-cloud",
    "name": "Microsoft Defender for Cloud",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/defender-for-cloud/"
+   "url": "https://azure.microsoft.com/en-us/products/defender-for-cloud/",
+   "summary": "Extend threat protection to any infrastructure."
   },
   {
    "id": "microsoft-sentinel",
    "name": "Microsoft Sentinel",
    "category": "Hybrid + multicloud",
-   "url": "https://azure.microsoft.com/en-us/products/microsoft-sentinel/"
+   "url": "https://azure.microsoft.com/en-us/products/microsoft-sentinel/",
+   "summary": "Cloud-native SIEM and intelligent security analytics."
   },
   {
    "id": "microsoft-entra-domain-services",
    "name": "Microsoft Entra Domain Services",
    "category": "Identity",
-   "url": "https://azure.microsoft.com/en-us/products/microsoft-entra-ds"
+   "url": "https://azure.microsoft.com/en-us/products/microsoft-entra-ds",
+   "summary": "Manage your domain controllers in the cloud."
   },
   {
    "id": "api-management",
    "name": "API Management",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/api-management/"
+   "url": "https://azure.microsoft.com/en-us/products/api-management/",
+   "summary": "Publish APIs to developers, partners, and employees securely and at scale."
   },
   {
    "id": "azure-health-data-services",
    "name": "Azure Health Data Services",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/health-data-services/"
+   "url": "https://azure.microsoft.com/en-us/products/health-data-services/",
+   "summary": "Unify and manage health data and protected health information (PHI) in the cloud."
   },
   {
    "id": "azure-web-pubsub",
    "name": "Azure Web PubSub",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/web-pubsub/"
+   "url": "https://azure.microsoft.com/en-us/products/web-pubsub/",
+   "summary": "Easily build real-time messaging web applications using WebSockets and the publish-subscribe pattern."
   },
   {
    "id": "event-grid",
    "name": "Event Grid",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/event-grid/"
+   "url": "https://azure.microsoft.com/en-us/products/event-grid/",
+   "summary": "Reliable event delivery at massive scale."
   },
   {
    "id": "logic-apps",
    "name": "Logic Apps",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/logic-apps/"
+   "url": "https://azure.microsoft.com/en-us/products/logic-apps/",
+   "summary": "Automate the access and use of data across clouds."
   },
   {
    "id": "microsoft-energy-data-services",
    "name": "Microsoft Energy Data Services",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/data-manager-for-energy"
+   "url": "https://azure.microsoft.com/en-us/products/data-manager-for-energy",
+   "summary": "Accelerate your journey to energy data modernization and digital transformation."
   },
   {
    "id": "service-bus",
    "name": "Service Bus",
    "category": "Integration",
-   "url": "https://azure.microsoft.com/en-us/products/service-bus/"
+   "url": "https://azure.microsoft.com/en-us/products/service-bus/",
+   "summary": "Connect across private and public cloud environments."
   },
   {
    "id": "azure-digital-twins",
    "name": "Azure Digital Twins",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/digital-twins/"
+   "url": "https://azure.microsoft.com/en-us/products/digital-twins/",
+   "summary": "Use IoT spatial intelligence to create models of physical environments."
   },
   {
    "id": "azure-iot-central",
    "name": "Azure IoT Central",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/iot-central/"
+   "url": "https://azure.microsoft.com/en-us/products/iot-central/",
+   "summary": "Go from proof of concept to proof of value."
   },
   {
    "id": "azure-iot-hub",
    "name": "Azure IoT Hub",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/iot-hub/"
+   "url": "https://azure.microsoft.com/en-us/products/iot-hub/",
+   "summary": "Connect, monitor, and manage billions of IoT assets."
   },
   {
    "id": "azure-iot-operations",
    "name": "Azure IoT Operations",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/iot-operations"
+   "url": "https://azure.microsoft.com/en-us/products/iot-operations",
+   "summary": "Unlock insights for intelligent local actions and global visibility."
   },
   {
    "id": "azure-maps",
    "name": "Azure Maps",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/azure-maps/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-maps/",
+   "summary": "Add location data and mapping visuals to business applications and solutions."
   },
   {
    "id": "azure-sphere",
    "name": "Azure Sphere",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/azure-sphere/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-sphere/",
+   "summary": "Create, connect, and maintain secured intelligent IoT devices from the edge to the cloud."
   },
   {
    "id": "notification-hubs",
    "name": "Notification Hubs",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/notification-hubs/"
+   "url": "https://azure.microsoft.com/en-us/products/notification-hubs/",
+   "summary": "Send push notifications to any platform from any back end."
   },
   {
    "id": "windows-for-iot",
    "name": "Windows for IoT",
    "category": "Internet of Things",
-   "url": "https://azure.microsoft.com/en-us/products/windows-iot/"
+   "url": "https://azure.microsoft.com/en-us/products/windows-iot/",
+   "summary": "Build intelligent edge solutions with world-class developer tools, long-term support, and enterprise-grade security."
   },
   {
    "id": "automation",
    "name": "Automation",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/automation/"
+   "url": "https://azure.microsoft.com/en-us/products/automation/",
+   "summary": "Simplify cloud management with process automation."
   },
   {
    "id": "azure-advisor",
    "name": "Azure Advisor",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/advisor/"
+   "url": "https://azure.microsoft.com/en-us/products/advisor/",
+   "summary": "Your personalized Azure best practices recommendation engine."
   },
   {
    "id": "azure-automanage",
    "name": "Azure Automanage",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/azure-automanage/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-automanage/",
+   "summary": "Effortless automation of cloud and on-premises infrastructure."
   },
   {
    "id": "azure-backup",
    "name": "Azure Backup",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/backup/"
+   "url": "https://azure.microsoft.com/en-us/products/backup/",
+   "summary": "Simplify data protection with built-in backup management at scale."
   },
   {
    "id": "azure-blueprints",
    "name": "Azure Blueprints",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/blueprints/"
+   "url": "https://azure.microsoft.com/en-us/products/blueprints/",
+   "summary": "Enabling quick, repeatable creation of governed environments."
   },
   {
    "id": "azure-catalyst",
    "name": "Azure Catalyst",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/catalyst"
+   "url": "https://azure.microsoft.com/en-us/products/catalyst",
+   "summary": "Simplify modernization and unlock AI transformation with a unified platform."
   },
   {
    "id": "azure-copilot",
    "name": "Azure Copilot",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/copilot"
+   "url": "https://azure.microsoft.com/en-us/products/copilot",
+   "summary": "Harness the collective intelligence of Azure agents with an AI companion."
   },
   {
    "id": "azure-infrastructure-resiliency-manager",
    "name": "Azure Infrastructure Resiliency Manager",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/infrastructure-resiliency-manager"
+   "url": "https://azure.microsoft.com/en-us/products/infrastructure-resiliency-manager",
+   "summary": "Define, validate, and achieve infrastructure resiliency goals."
   },
   {
    "id": "azure-lighthouse",
    "name": "Azure Lighthouse",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/azure-lighthouse/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-lighthouse/",
+   "summary": "Empowering service providers to manage customers at scale and with precision."
   },
   {
    "id": "azure-managed-applications",
    "name": "Azure Managed Applications",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/managed-applications/"
+   "url": "https://azure.microsoft.com/en-us/products/managed-applications/",
+   "summary": "Simplify management of cloud offerings."
   },
   {
    "id": "azure-network-watcher",
    "name": "Azure Network Watcher",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/network-watcher/"
+   "url": "https://azure.microsoft.com/en-us/products/network-watcher/",
+   "summary": "Network performance monitoring and diagnostics solution."
   },
   {
    "id": "azure-policy",
    "name": "Azure Policy",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/azure-policy/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-policy/",
+   "summary": "Implement corporate governance and standards at scale."
   },
   {
    "id": "azure-resource-manager-templates",
    "name": "Azure Resource Manager templates",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/arm-templates/"
+   "url": "https://azure.microsoft.com/en-us/products/arm-templates/",
+   "summary": "Deliver infrastructure as code for all your Azure resources using Resource Manager."
   },
   {
    "id": "azure-resource-mover",
    "name": "Azure Resource Mover",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/resource-mover/"
+   "url": "https://azure.microsoft.com/en-us/products/resource-mover/",
+   "summary": "Simplify how you move multiple resources between Azure regions."
   },
   {
    "id": "azure-site-recovery",
    "name": "Azure Site Recovery",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/site-recovery/"
+   "url": "https://azure.microsoft.com/en-us/products/site-recovery/",
+   "summary": "Keep your business running with built-in disaster recovery service."
   },
   {
    "id": "azure-traffic-manager",
    "name": "Azure Traffic Manager",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/traffic-manager/"
+   "url": "https://azure.microsoft.com/en-us/products/traffic-manager/",
+   "summary": "Route incoming traffic for high performance and availability."
   },
   {
    "id": "defender-external-attack-surface-management",
    "name": "Defender External Attack Surface Management",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/"
+   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/",
+   "summary": "Safeguard the digital experience by discovering all internet-exposed resources with Microsoft Defender External Attack Surface Management (EASM)."
   },
   {
    "id": "microsoft-cost-management",
    "name": "Microsoft Cost Management",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/cost-management/"
+   "url": "https://azure.microsoft.com/en-us/products/cost-management/",
+   "summary": "Monitor, allocate, and optimize cloud costs with transparency, accuracy, and efficiency."
   },
   {
    "id": "update-management-center",
    "name": "Update management center",
    "category": "Management and governance",
-   "url": "https://azure.microsoft.com/en-us/products/azure-update-management-center/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-update-management-center/",
+   "summary": "Centrally manage updates and compliance at scale."
   },
   {
    "id": "content-delivery-network",
    "name": "Content Delivery Network",
    "category": "Media",
-   "url": "https://azure.microsoft.com/en-us/products/cdn/"
+   "url": "https://azure.microsoft.com/en-us/products/cdn/",
+   "summary": "Fast, reliable content delivery network with global reach."
   },
   {
    "id": "azure-data-box",
    "name": "Azure Data Box",
    "category": "Migration",
-   "url": "https://azure.microsoft.com/en-us/products/databox/"
+   "url": "https://azure.microsoft.com/en-us/products/databox/",
+   "summary": "Accelerate offline data migration to Azure with Azure Data Box."
   },
   {
    "id": "azure-communication-services",
    "name": "Azure Communication Services",
    "category": "Mobile",
-   "url": "https://azure.microsoft.com/en-us/products/communication-services/"
+   "url": "https://azure.microsoft.com/en-us/products/communication-services/",
+   "summary": "Build multichannel communication experiences."
   },
   {
    "id": "azure-adaptive-virtual-patching",
    "name": "Azure Adaptive Virtual Patching",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/adaptive-virtual-patching"
+   "url": "https://azure.microsoft.com/en-us/products/adaptive-virtual-patching",
+   "summary": "Help protect your Azure resources before a software patch is deployed."
   },
   {
    "id": "azure-application-gateway",
    "name": "Azure Application Gateway",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/application-gateway"
+   "url": "https://azure.microsoft.com/en-us/products/application-gateway",
+   "summary": "Build secure, scalable, highly available web front ends in Azure."
   },
   {
    "id": "azure-bastion",
    "name": "Azure Bastion",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/azure-bastion/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-bastion/",
+   "summary": "Fully managed service that helps secure remote access to your virtual machines."
   },
   {
    "id": "azure-content-delivery-network",
    "name": "Azure Content Delivery Network",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/cdn/"
+   "url": "https://azure.microsoft.com/en-us/products/cdn/",
+   "summary": "Fast, reliable content delivery network with global reach."
   },
   {
    "id": "azure-ddos-protection",
    "name": "Azure DDoS Protection",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/ddos-protection/"
+   "url": "https://azure.microsoft.com/en-us/products/ddos-protection/",
+   "summary": "Protect your Azure resources from distributed denial-of-service (DDoS) attacks."
   },
   {
    "id": "azure-dns",
    "name": "Azure DNS",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/dns/"
+   "url": "https://azure.microsoft.com/en-us/products/dns/",
+   "summary": "Host your Domain Name System (DNS) domain in Azure."
   },
   {
    "id": "azure-enclave",
    "name": "Azure Enclave",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/enclave"
+   "url": "https://azure.microsoft.com/en-us/products/enclave",
+   "summary": "Secure cloud environments for sensitive workloads with demanding compliance requirements."
   },
   {
    "id": "azure-firewall",
    "name": "Azure Firewall",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/azure-firewall/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-firewall/",
+   "summary": "Protect your Azure Virtual Network resources with cloud-native network security."
   },
   {
    "id": "azure-firewall-manager",
    "name": "Azure Firewall Manager",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/firewall-manager/"
+   "url": "https://azure.microsoft.com/en-us/products/firewall-manager/",
+   "summary": "Central network security policy and route management for globally distributed, software-defined perimeters."
   },
   {
    "id": "azure-front-door",
    "name": "Azure Front Door",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/frontdoor/"
+   "url": "https://azure.microsoft.com/en-us/products/frontdoor/",
+   "summary": "Modern cloud CDN that delivers optimized experiences to your users anywhere."
   },
   {
    "id": "azure-load-balancer",
    "name": "Azure Load Balancer",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/load-balancer/"
+   "url": "https://azure.microsoft.com/en-us/products/load-balancer/",
+   "summary": "Deliver high availability and network performance to your apps."
   },
   {
    "id": "azure-multicloud-interconnect",
    "name": "Azure Multicloud Interconnect",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/multicloud-interconnect"
+   "url": "https://azure.microsoft.com/en-us/products/multicloud-interconnect",
+   "summary": "Connect your Azure environment with other cloud service providers."
   },
   {
    "id": "azure-nat-gateway",
    "name": "Azure NAT Gateway",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/azure-nat-gateway"
+   "url": "https://azure.microsoft.com/en-us/products/azure-nat-gateway",
+   "summary": "Provide highly reliable, secure, and scalable outbound connectivity to the internet."
   },
   {
    "id": "azure-network-function-manager",
    "name": "Azure Network Function Manager",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/azure-network-function-manager/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-network-function-manager/",
+   "summary": "Extend Azure management for deploying 5G and SD-WAN network functions on edge devices."
   },
   {
    "id": "azure-private-link",
    "name": "Azure Private Link",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/private-link/"
+   "url": "https://azure.microsoft.com/en-us/products/private-link/",
+   "summary": "Private access to services hosted on the Azure platform, keeping your data on the Microsoft network."
   },
   {
    "id": "azure-route-server",
    "name": "Azure Route Server",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/route-server/"
+   "url": "https://azure.microsoft.com/en-us/products/route-server/",
+   "summary": "Enable network appliances to exchange routes dynamically with virtual networks in Azure."
   },
   {
    "id": "azure-virtual-network",
    "name": "Azure Virtual Network",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-network/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-network/",
+   "summary": "Create your own private network infrastructure in the cloud."
   },
   {
    "id": "azure-virtual-network-manager",
    "name": "Azure Virtual Network Manager",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-network-manager"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-network-manager",
+   "summary": "Centrally manage virtual networks in Azure from a single pane of glass."
   },
   {
    "id": "azure-virtual-wan",
    "name": "Azure Virtual WAN",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/virtual-wan/"
+   "url": "https://azure.microsoft.com/en-us/products/virtual-wan/",
+   "summary": "Optimize and automate branch to branch connectivity through Azure."
   },
   {
    "id": "azure-vpn-gateway",
    "name": "Azure VPN Gateway",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/vpn-gateway/"
+   "url": "https://azure.microsoft.com/en-us/products/vpn-gateway/",
+   "summary": "Establish secure, cross-premises connectivity."
   },
   {
    "id": "azure-web-application-firewall",
    "name": "Azure Web Application Firewall",
    "category": "Networking",
-   "url": "https://azure.microsoft.com/en-us/products/web-application-firewall/"
+   "url": "https://azure.microsoft.com/en-us/products/web-application-firewall/",
+   "summary": "A cloud-native web application firewall (WAF) service that provides powerful protection for web apps."
   },
   {
    "id": "azure-app-configuration",
    "name": "Azure App Configuration",
    "category": "Security",
-   "url": "https://azure.microsoft.com/en-us/products/app-configuration/"
+   "url": "https://azure.microsoft.com/en-us/products/app-configuration/",
+   "summary": "Fast, scalable parameter storage for app configuration."
   },
   {
    "id": "azure-cloud-hsm",
    "name": "Azure Cloud HSM",
    "category": "Security",
-   "url": "https://azure.microsoft.com/en-us/products/cloud-hsm"
+   "url": "https://azure.microsoft.com/en-us/products/cloud-hsm",
+   "summary": "Fully managed, customer-owned, single-tenant hardware security module that provides secure key storage and cryptographic operations within your private virtual network."
   },
   {
    "id": "azure-key-vault",
    "name": "Azure Key Vault",
    "category": "Security",
-   "url": "https://azure.microsoft.com/en-us/products/key-vault/"
+   "url": "https://azure.microsoft.com/en-us/products/key-vault/",
+   "summary": "Safeguard and maintain control of keys and other secrets."
   },
   {
    "id": "microsoft-azure-attestation",
    "name": "Microsoft Azure Attestation",
    "category": "Security",
-   "url": "https://azure.microsoft.com/en-us/products/azure-attestation/"
+   "url": "https://azure.microsoft.com/en-us/products/azure-attestation/",
+   "summary": "A unified solution for remotely verifying the trustworthiness of a platform and integrity of the binaries running inside it."
   },
   {
    "id": "microsoft-defender-external-attack-surface-management",
    "name": "Microsoft Defender External Attack Surface Management",
    "category": "Security",
-   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/"
+   "url": "https://azure.microsoft.com/en-us/products/defender-external-attack-surface-management/",
+   "summary": "Safeguard the digital experience by discovering all internet-exposed resources with Microsoft Defender External Attack Surface Management (EASM)."
   },
   {
    "id": "archive-storage",
    "name": "Archive Storage",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage"
+   "url": "https://azure.microsoft.com/en-us/products/storage",
+   "summary": "Industry leading price point for storing rarely accessed data."
   },
   {
    "id": "azure-blob-storage",
    "name": "Azure Blob Storage",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/blobs/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/blobs/",
+   "summary": "Massively scalable and secure object storage."
   },
   {
    "id": "azure-disk-storage",
    "name": "Azure Disk Storage",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/disks/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/disks/",
+   "summary": "High-performance, highly durable block storage."
   },
   {
    "id": "azure-elastic-san",
    "name": "Azure Elastic SAN",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/elastic-san/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/elastic-san/",
+   "summary": "Elastic SAN is a cloud-native Storage Area Network (SAN) service built on Azure."
   },
   {
    "id": "azure-files",
    "name": "Azure Files",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/files/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/files/",
+   "summary": "Simple, secure and serverless enterprise-grade cloud file shares."
   },
   {
    "id": "azure-managed-lustre",
    "name": "Azure Managed Lustre",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/managed-lustre/"
+   "url": "https://azure.microsoft.com/en-us/products/managed-lustre/",
+   "summary": "Azure Managed Lustre is a fully managed, cloud based parallel file system that enables customers to run their high performance computing (HPC) workloads in the cloud."
   },
   {
    "id": "azure-netapp-files",
    "name": "Azure NetApp Files",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/netapp/"
+   "url": "https://azure.microsoft.com/en-us/products/netapp/",
+   "summary": "Enterprise-grade Azure file shares, powered by NetApp."
   },
   {
    "id": "azure-storage-actions",
    "name": "Azure Storage Actions",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage-actions"
+   "url": "https://azure.microsoft.com/en-us/products/storage-actions",
+   "summary": "Simplify storage data management at massive scale."
   },
   {
    "id": "azure-storage-discovery",
    "name": "Azure Storage Discovery",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage-discovery"
+   "url": "https://azure.microsoft.com/en-us/products/storage-discovery",
+   "summary": "Unlock storage insights with Azure Storage Discovery."
   },
   {
    "id": "queue-storage",
    "name": "Queue Storage",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/queues/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/queues/",
+   "summary": "Effectively scale apps according to traffic."
   },
   {
    "id": "storage-accounts",
    "name": "Storage Accounts",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/category/storage/"
+   "url": "https://azure.microsoft.com/en-us/products/category/storage/",
+   "summary": "Durable, highly available, and massively scalable cloud storage."
   },
   {
    "id": "storage-explorer",
    "name": "Storage Explorer",
    "category": "Storage",
-   "url": "https://azure.microsoft.com/en-us/products/storage/storage-explorer/"
+   "url": "https://azure.microsoft.com/en-us/products/storage/storage-explorer/",
+   "summary": "View and interact with Azure Storage resources."
   },
   {
    "id": "azure-lab-services",
    "name": "Azure Lab Services",
    "category": "Virtual desktop infrastructure",
-   "url": "https://azure.microsoft.com/en-us/products/lab-services/"
+   "url": "https://azure.microsoft.com/en-us/products/lab-services/",
+   "summary": "Set up virtual labs for classes, training, hackathons, and other related scenarios."
   },
   {
    "id": "azure-fluid-relay",
    "name": "Azure Fluid Relay",
    "category": "Web",
-   "url": "https://azure.microsoft.com/en-us/products/fluid-relay/"
+   "url": "https://azure.microsoft.com/en-us/products/fluid-relay/",
+   "summary": "Easily add real-time collaborative experiences to your apps with Fluid Framework."
   },
   {
    "id": "azure-signalr-service",
    "name": "Azure SignalR Service",
    "category": "Web",
-   "url": "https://azure.microsoft.com/en-us/products/signalr-service/"
+   "url": "https://azure.microsoft.com/en-us/products/signalr-service/",
+   "summary": "Add real-time web functionalities easily."
   }
  ]
 }

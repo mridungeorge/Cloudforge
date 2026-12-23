@@ -29,8 +29,8 @@ point objective; both are recorded as having no figure.
 
 ## Not settled
 
-- **Google Cloud prices:** the [Billing Catalog API](https://docs.cloud.google.com/billing/v1/how-tos/catalog-api)
-  needs an API key.
+- **Google Cloud alert charges:** Google plans to charge for alerting policies no sooner than
+  1 September 2027. Add a line to `packages/catalog/recipes/gcp.yaml` when it does.
 - **Azure Static Web Apps in Australia:** search results suggest it is not offered there, but they
   conflict, and the [FAQ](https://learn.microsoft.com/en-us/azure/static-web-apps/faq) lists no
   regions. Check with the Azure products-by-region page.

@@ -21,7 +21,7 @@ test("a chat turn changes the canvas and can be rejected", async ({ page }) => {
     /sent to .* AI service.*Do not enter personal or confidential information/,
   );
   await page.getByLabel("Message the architect").fill("a docs site");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
 
   await expect(page.getByText("I added a static site behind a CDN.")).toBeVisible();
   await expect(page.getByTestId("version")).toHaveText("v2");

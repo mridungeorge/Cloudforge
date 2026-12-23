@@ -14,15 +14,17 @@ test("a suppression is saved in the design with its reason", async ({ page }) =>
   const created = await page.request.post("/api/v1/projects", { data: { name: "skips", ir } });
   const { id } = await created.json();
   await page.goto(`/p/${id}`);
-  await page.getByRole("button", { name: "Suppressions" }).click();
-  const panel = page.getByRole("region", { name: "Suppressed checks" });
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "Accepted risks" }).click();
+  const panel = page.getByRole("region", { name: "Accepted risks" });
   await panel.getByLabel("Check id").fill("CKV_AWS_18");
   await panel.getByLabel(/Reason/).fill("Access logs are collected at the CDN instead.");
-  await panel.getByRole("button", { name: "Suppress", exact: true }).click();
+  await panel.getByRole("button", { name: "Accept this risk" }).click();
   await expect(panel).toContainText("Access logs are collected at the CDN instead.");
 
   await page.reload();
-  await page.getByRole("button", { name: "Suppressions" }).click();
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "Accepted risks" }).click();
   await panel.getByRole("button", { name: "Remove CKV_AWS_18" }).click();
   await expect(panel).toContainText("None.");
 });

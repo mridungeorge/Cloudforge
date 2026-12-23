@@ -44,3 +44,9 @@ def test_the_ai_figures_come_from_the_ai_catalog_and_engines(catalog: Catalog) -
     counts = sample["findings"]
     assert sum(counts[s] for s in ("high", "medium", "low")) >= len(counts["top"]) > 0
     assert all(isinstance(sample[k], str) for k in ("priced_monthly_usd", "budget_usd"))
+
+
+def test_the_web_catalogue_fixture_is_current(catalog: Catalog) -> None:
+    from cloudforge.landing import WEB_FIXTURE, web_fixture
+
+    assert WEB_FIXTURE.read_text("utf-8") == web_fixture(catalog), "run: python tasks.py snapshots"

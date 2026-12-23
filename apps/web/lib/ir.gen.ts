@@ -115,6 +115,18 @@ export type Reason = string;
  * @maxItems 50
  */
 export type Suppressions = Suppression[];
+/**
+ * @maxItems 4
+ */
+export type Environments =
+  | []
+  | [ExtraEnvironment]
+  | [ExtraEnvironment, ExtraEnvironment]
+  | [ExtraEnvironment, ExtraEnvironment, ExtraEnvironment]
+  | [ExtraEnvironment, ExtraEnvironment, ExtraEnvironment, ExtraEnvironment];
+export type Id2 = string;
+export type Size = "same" | "small";
+export type LandingZone = boolean;
 
 export interface ArchitectureIR {
   schema_version: SchemaVersion;
@@ -125,6 +137,8 @@ export interface ArchitectureIR {
   edges?: Edges;
   decisions?: Decisions;
   suppressions?: Suppressions;
+  environments?: Environments;
+  landing_zone?: LandingZone;
 }
 export interface Project {
   name: Name;
@@ -202,4 +216,11 @@ export interface Decision {
 export interface Suppression {
   check: Check;
   reason: Reason;
+}
+/**
+ * Another environment of the same design, beside ``project.environment``.
+ */
+export interface ExtraEnvironment {
+  id: Id2;
+  size?: Size;
 }

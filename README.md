@@ -3,7 +3,7 @@
 Guided architecture interview to reviewed design, estimate and Terraform / Ansible bundle.
 The brief is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md).
 
-**Status:** all fourteen phases are built, and CI on GitHub passes every job ([Actions](https://github.com/mridungeorge/Cloudforge/actions)): lint and types, unit and API tests, the web app's type check, unit and browser tests, every golden design generated and validated in the sandbox on all three clouds, sign-up to a validated export, the Ansible roles converging twice with no change on the second run, the lab on kind, database migrations with row-level security, and the local Supabase tests. Three CI jobs pass without measuring anything until their secrets exist: `evals` replays offline without `NVIDIA_API_KEY` or `ANTHROPIC_API_KEY`, `infracost` skips without `INFRACOST_API_KEY`, and the weekly deploy proof is off until `DEPLOY_PROOF_ENABLED` and cloud accounts are set. Google Cloud has Terraform, SLA figures and availability checks, but no prices until a Cloud Billing API key is set. Not yet passed: Phase 3's Infracost cross-check, Phase 4's live interviews and Phase 11's live AI targets, Phase 12's two weeks of real deployments and Phase 13's sign-offs (`docs/signoff.yaml`). No generated Terraform has been applied to a real account, and nothing is deployed. Every setting is listed in [`docs/CONFIG.md`](docs/CONFIG.md); open items are in `DECISIONS.md` and `docs/OPEN_ITEMS.md`.
+**Status:** all fourteen phases are built, and CI on GitHub passes every job ([Actions](https://github.com/mridungeorge/Cloudforge/actions)): lint and types, unit and API tests, the web app's type check, unit and browser tests, every golden design generated and validated in the sandbox on all three clouds, sign-up to a validated export, the Ansible roles converging twice with no change on the second run, the lab on kind, database migrations with row-level security, and the local Supabase tests. Three CI jobs pass without measuring anything until their secrets exist: `evals` replays offline without `NVIDIA_API_KEY` or `ANTHROPIC_API_KEY`, `infracost` skips without `INFRACOST_API_KEY`, and the weekly deploy proof is off until `DEPLOY_PROOF_ENABLED` and cloud accounts are set. Not yet passed: Phase 3's Infracost cross-check, Phase 4's live interviews and Phase 11's live AI targets, Phase 12's two weeks of real deployments and Phase 13's sign-offs (`docs/signoff.yaml`). No generated Terraform has been applied to a real account, and nothing is deployed. Every setting is listed in [`docs/CONFIG.md`](docs/CONFIG.md); open items are in `DECISIONS.md` and `docs/OPEN_ITEMS.md`.
 
 ## Setup
 
@@ -299,7 +299,8 @@ On GitHub, `.github/workflows/price-sync.yml` does this every day. When prices c
 committed ones are over 4 days old, it runs the tests and golden checks and opens one pull request
 that lists what moved and what the reference designs cost before and after. Nothing is merged
 automatically. Turn on "Allow GitHub Actions to create and approve pull requests" in the
-repository settings. Google Cloud prices are not included.
+repository settings. Google Cloud prices are refreshed only when the repository secret
+`CLOUD_BILLING_API_KEY` is set.
 
 ## Layout
 

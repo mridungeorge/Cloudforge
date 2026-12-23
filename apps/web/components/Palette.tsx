@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type PointerEvent } from "react";
-import { CLOUD_NAMES, type Catalog, type Cloud, type ProviderService } from "@/lib/api";
+import { CLOUD_NAMES, type Catalog, type Cloud, type Need, type ProviderService } from "@/lib/api";
 import { PROVIDER_SERVICE, partFor, searchServices, type Part } from "@/lib/services";
 
 export const DRAG_TYPE = "application/cloudforge-kind";
@@ -10,6 +10,7 @@ export type DragPhase = "start" | "move" | "end" | "cancel";
 interface Props {
   catalog: Catalog;
   services: ProviderService[];
+  needs: Need[];
   cloud: Cloud;
   onAdd: (part: Part) => void;
   /** A mouse drag starts with the part and ends with null. */
@@ -18,7 +19,7 @@ interface Props {
   onCarry: (phase: DragPhase, part: Part, event: PointerEvent) => void;
 }
 
-function PartButton({ part, note, serviceId, onAdd, onDrag, onCarry }: { part: Part; note?: string; serviceId?: string } & Pick<Props, "onAdd" | "onDrag" | "onCarry">) {
+function PartButton({ part, note, about, serviceId, onAdd, onDrag, onCarry }: { part: Part; note?: string; about?: string; serviceId?: string } & Pick<Props, "onAdd" | "onDrag" | "onCarry">) {
   return (
     <div className="mb-1 flex max-md:mb-0">
       <button
@@ -38,8 +39,10 @@ function PartButton({ part, note, serviceId, onAdd, onDrag, onCarry }: { part: P
           if (e.detail === 0 || matchMedia("(pointer: coarse)").matches) onAdd(part);
         }}
         onDoubleClick={() => onAdd(part)}
+        title={about || undefined}
       >
         {part.title}
+        {about && <span className="mt-0.5 line-clamp-2 text-xs text-slate-500">{about}</span>}
         {note && <span className="block text-xs text-slate-500">{note}</span>}
       </button>
       {/* Touch drag: a dedicated handle, so the rest of the sheet still scrolls. Tapping the part is the
@@ -73,17 +76,18 @@ const HEADING = "mb-1 text-xs font-semibold text-slate-600 first-letter:uppercas
 
 /** The parts a design is built from: the ones the engines fully support, then every other service
  * the selected cloud lists. */
-export function Palette({ catalog, services, cloud, ...actions }: Props) {
+export function Palette({ catalog, services, needs, cloud, ...actions }: Props) {
   const [query, setQuery] = useState("");
   const kinds = useMemo(() => catalog.kinds.filter((k) => k.kind !== PROVIDER_SERVICE), [catalog]);
-  const found = useMemo(() => searchServices(kinds, services, cloud, query), [kinds, services, cloud, query]);
+  const found = useMemo(() => searchServices(kinds, services, cloud, query, needs), [kinds, services, cloud, query, needs]);
   const categories = [...new Set(services.map((s) => s.category))];
   const groups = [...new Set(kinds.map((k) => k.group))];
   const titles = useMemo(() => new Map(kinds.map((k) => [k.kind, k.title])), [kinds]);
   const listed = (s: ProviderService) => (
     <PartButton
       key={s.id}
-      part={partFor(s, cloud)}
+      part={partFor(s, cloud, needs)}
+      about={s.summary}
       serviceId={s.id}
       note={s.kind ? `Adds ${titles.get(s.kind)}, priced` : undefined}
       {...actions}
@@ -100,7 +104,7 @@ export function Palette({ catalog, services, cloud, ...actions }: Props) {
         type="search"
         className="field mb-3"
         aria-label={`Search ${CLOUD_NAMES[cloud]} services`}
-        placeholder="Search services"
+        placeholder="Name or need, e.g. data warehouse"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -133,9 +137,23 @@ export function Palette({ catalog, services, cloud, ...actions }: Props) {
           {services.length > 0 && (
             <section aria-labelledby="all-services" className="border-t pt-3">
               <h2 id="all-services" className="text-sm font-semibold">
-                All {CLOUD_NAMES[cloud]} services ({services.length})
+                More {CLOUD_NAMES[cloud]} services ({services.length})
               </h2>
-              <p className="mb-2 text-xs text-slate-500">Most of these are not priced or exported yet.</p>
+              <p className="mb-2 text-xs text-slate-500">Place and connect any of these. They have no price or Terraform yet unless marked.</p>
+              <details className="mb-1" open>
+                <summary className="cursor-pointer py-1 text-xs font-semibold text-slate-600 max-md:min-h-11 max-md:py-3">
+                  Find by what you need
+                </summary>
+                <div className="flex flex-wrap gap-1 pb-2">
+                  {needs
+                    .filter((n) => n[cloud].length > 0)
+                    .map((n) => (
+                      <button key={n.id} type="button" className="btn text-xs" title={n.what} onClick={() => setQuery(n.title)}>
+                        {n.title}
+                      </button>
+                    ))}
+                </div>
+              </details>
               {categories.map((category) => {
                 const inside = services.filter((s) => s.category === category);
                 return (

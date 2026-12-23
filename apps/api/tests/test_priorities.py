@@ -229,8 +229,10 @@ def test_preview_shows_the_effect_without_saving(client: TestClient) -> None:
     assert client.post(f"/v1/projects/{pid}/priorities/apply", json=accept).status_code == 409
 
 
-def test_preview_works_for_a_cloud_without_prices(client: TestClient) -> None:
-    pid = project(client, design("three_tier"))
+def test_preview_works_for_a_region_without_prices(client: TestClient) -> None:
+    abroad = design("three_tier")
+    abroad.placement.primary_region = "sg_central"
+    pid = project(client, abroad)
     body = {"priorities": ["cost_first"], "cloud": "gcp"}
     preview = client.post(f"/v1/projects/{pid}/priorities/preview", json=body).json()
     assert preview["before"]["monthly_usd"] is None

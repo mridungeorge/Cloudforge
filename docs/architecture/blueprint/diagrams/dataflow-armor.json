@@ -37,7 +37,7 @@
     {
       "id": "armor",
       "type": "cloud",
-      "label": "Cloud Armor policy",
+      "label": "Cloud Armor poli\u2026",
       "sublabel": "Cloud Armor",
       "stage": 1,
       "row": 0
@@ -45,7 +45,7 @@
     {
       "id": "lb",
       "type": "cloud",
-      "label": "HTTPS load balancer",
+      "label": "HTTPS load balan\u2026",
       "sublabel": "External Application Load Balancer",
       "stage": 1,
       "row": 1
@@ -61,7 +61,7 @@
     {
       "id": "db",
       "type": "database",
-      "label": "Accounts and designs",
+      "label": "Accounts and des\u2026",
       "sublabel": "Cloud SQL",
       "stage": 4,
       "row": 1
@@ -69,7 +69,7 @@
     {
       "id": "app_secret",
       "type": "security",
-      "label": "App settings secret",
+      "label": "App settings sec\u2026",
       "sublabel": "Secret Manager",
       "stage": 3,
       "row": 0

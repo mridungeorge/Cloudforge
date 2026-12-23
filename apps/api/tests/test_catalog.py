@@ -15,6 +15,7 @@ from cloudforge.catalog.models import (
     regions_json_schema,
 )
 from cloudforge.catalog_schemas import FILE_SCHEMAS
+from cloudforge.generate.addons import KINDS as ADDON_KINDS
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
@@ -25,7 +26,7 @@ CATALOG_DIR = ROOT / "packages" / "catalog"
 
 def test_all_26_kinds_and_the_provider_service(catalog: Catalog) -> None:
     assert set(catalog.kinds) == NEUTRAL_KINDS
-    assert len(NEUTRAL_KINDS - {PROVIDER_SERVICE}) == 26
+    assert len(NEUTRAL_KINDS - {PROVIDER_SERVICE}) == 26 + len(ADDON_KINDS)
     assert catalog.version
 
 

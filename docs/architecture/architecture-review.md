@@ -48,7 +48,7 @@ Status: **Met**, **Partly met** (with the gap named), or **Gap** (with what woul
 | Budget and alerts | Met | Billing budget emails at 50, 90 and 100%, counted before trial credits so the real run rate shows |
 | Right-sizing | Partly met | e2-standard-2 chosen by hand. Gap: no measured utilisation yet; check the Ops Agent metrics after a month |
 | Storage lifecycle | Met | Registry keeps the newest 10 images and deletes the rest after 30 days; snapshots expire after 30 days |
-| Estimate versus bill | Gap | Google Cloud has no price book in CloudForge yet. Close with a Cloud Billing API key and the month-end comparison (portfolio task 8) |
+| Estimate versus bill | Gap | The Google Cloud estimate exists; a month of billing data does not yet. Close with the month-end comparison (portfolio task 8) |
 
 ## Performance optimization
 

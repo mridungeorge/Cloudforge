@@ -24,6 +24,16 @@ aws:
   aws-identity-and-access-management: workload_identity
   amazon-cloudwatch: observability
   aws-backup: backup_policy
+  amazon-elastic-container-registry: container_registry
+  amazon-kinesis-data-streams: event_stream
+  amazon-cognito: user_directory
+  site-to-site-vpn: vpn_connection
+  amazon-elastic-file-system: shared_files
+  aws-step-functions: workflow
+  amazon-eventbridge: event_bus
+  amazon-bedrock: ai_model
+  amazon-opensearch-service: search_index
+  amazon-redshift-serverless: data_warehouse
 azure:
   azure-virtual-network: network
   azure-nat-gateway: nat_egress
@@ -45,10 +55,17 @@ azure:
   azure-cosmos-db: nosql_database
   azure-managed-redis: cache
   service-bus: queue
-  event-grid: pubsub_topic
   azure-key-vault: secrets
   azure-monitor: observability
   azure-backup: backup_policy
+  azure-container-registry: container_registry
+  event-hubs: event_stream
+  azure-vpn-gateway: vpn_connection
+  azure-files: shared_files
+  logic-apps: workflow
+  event-grid: event_bus
+  foundry-iq: search_index
+  microsoft-fabric: data_warehouse
 gcp:
   virtual-private-cloud: network
   cloud-nat-network-address-translation: nat_egress
@@ -65,7 +82,6 @@ gcp:
   cloud-sql: sql_database
   firestore: nosql_database
   memorystore: cache
-  cloud-tasks: queue
   pub-sub: pubsub_topic
   secret-manager: secrets
   cloud-key-management-service-cloud-kms: kms_key
@@ -73,3 +89,9 @@ gcp:
   cloud-monitoring: observability
   cloud-logging: observability
   backup-and-dr-service: backup_policy
+  artifact-registry: container_registry
+  identity-platform: user_directory
+  cloud-vpn: vpn_connection
+  filestore: shared_files
+  workflows: workflow
+  bigquery: data_warehouse

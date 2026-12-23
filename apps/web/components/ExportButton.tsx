@@ -88,15 +88,18 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
 
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <button className="btn" disabled={running} onClick={start}>
-        {running ? "Validating…" : "Export Terraform"}
+      <span className="w-full text-xs text-slate-600">
+        Terraform, server setup, a local test lab and the design document for {CLOUD_NAMES[cloud]}.
+      </span>
+      <button className="btn-primary" disabled={running} onClick={start}>
+        {running ? "Checking the project…" : "Export project"}
       </button>
       <label className="flex items-center gap-1 text-xs" title="One model call per section">
         <input type="checkbox" checked={narrate} onChange={(e) => setNarrate(e.target.checked)} />
-        Written blueprint intros
+        Add AI-written section introductions
       </label>
       <label className="btn cursor-pointer text-xs">
-        Compare with an earlier bundle
+        Compare with an earlier export
         <input
           type="file"
           accept=".json,application/json"
@@ -116,7 +119,7 @@ export function ExportButton({ projectId, cloud }: { projectId: string; cloud: C
           className="w-14 rounded border px-1"
         />
         <button className="btn text-xs" disabled={comparing} onClick={showDelta}>
-          {comparing ? "Comparing…" : "Compare versions"}
+          {comparing ? "Comparing…" : "Show changes"}
         </button>
       </span>
       <span role="status" className="text-sm">

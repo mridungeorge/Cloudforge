@@ -6,9 +6,11 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cloudforge import ratelimit
+from cloudforge.agent.patterns import PatternError, pattern_ops
 from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser, Role, normal_email
+from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
-from cloudforge.ir.models import ArchitectureIR, Placement, Project, Text
+from cloudforge.ir.models import ArchitectureIR, Id, Placement, Project, Text
 from cloudforge.ir.ops import Op, OpError, apply_ops
 from cloudforge.ir.validate import validate_graph
 from cloudforge.projects_store import StoreDep, get_store
@@ -21,6 +23,9 @@ class NewProject(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Text
     ir: ArchitectureIR | None = None
+    template: str | None = None
+    region: Id = "au_east"
+    environment: Id = "prod"
 
 
 class Edit(BaseModel):
@@ -40,12 +45,20 @@ class Position(BaseModel):
 Layout = Annotated[dict[str, Position], Field(max_length=1001)]
 
 
-def _blank(name: str) -> ArchitectureIR:
+def _blank(name: str, region: str = "au_east", environment: str = "prod") -> ArchitectureIR:
     return ArchitectureIR(
         schema_version="1.0",
-        project=Project(name=name, environment="prod", owner="unassigned"),
-        placement=Placement(primary_region="au_east"),
+        project=Project(name=name, environment=environment, owner="unassigned"),
+        placement=Placement(primary_region=region),
     )
+
+
+def _with_template(ir: ArchitectureIR, template: str, catalog: Catalog) -> ArchitectureIR:
+    """The design with a reference pattern's parts added."""
+    try:
+        return apply_ops(ir, pattern_ops(ir, catalog, template, {}), catalog)
+    except (PatternError, OpError) as error:
+        raise HTTPException(422, {"issues": [i.model_dump() for i in error.issues]}) from error
 
 
 def _found(error: NotFound) -> HTTPException:
@@ -57,9 +70,12 @@ def create_project(
     body: NewProject, store: StoreDep, catalog: CatalogDep, user: CurrentUser
 ) -> ProjectState:
     # The engines trust a stored design, so a new one is checked like an edit is.
-    if body.ir and (issues := validate_graph(body.ir, catalog)):
+    ir = body.ir or _blank(body.name, body.region, body.environment)
+    if body.ir is None and body.template:
+        ir = _with_template(ir, body.template, catalog)
+    if issues := validate_graph(ir, catalog):
         raise HTTPException(422, {"issues": [i.model_dump() for i in issues]})
-    return store.create(body.name, body.ir or _blank(body.name), user.id)
+    return store.create(body.name, ir, user.id)
 
 
 @router.get("")
@@ -111,6 +127,28 @@ def edit_project(project_id: str, body: Edit, store: StoreDep, catalog: CatalogD
         raise HTTPException(409, str(error)) from error
     except OpError as error:
         raise HTTPException(422, {"issues": [i.model_dump() for i in error.issues]}) from error
+
+
+class ApplyTemplate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    base_version: int
+    template: str
+
+
+@router.post("/{project_id}/template", dependencies=EDITOR)
+def apply_template(
+    project_id: str, body: ApplyTemplate, store: StoreDep, catalog: CatalogDep
+) -> ProjectState:
+    try:
+        current = store.get(project_id)
+        if current.version != body.base_version:
+            raise Conflict(f"the design moved on to version {current.version}")
+        changed = _with_template(current.ir, body.template, catalog)
+        return store.append(project_id, body.base_version, changed)
+    except NotFound as error:
+        raise _found(error) from error
+    except Conflict as error:
+        raise HTTPException(409, str(error)) from error
 
 
 @router.post("/{project_id}/undo", dependencies=EDITOR)

@@ -15,7 +15,8 @@ test("trace, fail and load the three-tier design", async ({ page }) => {
   const { id } = await created.json();
   await page.goto(`/p/${id}`);
 
-  await page.getByRole("button", { name: "Simulate" }).click();
+  await page.getByRole("button", { name: "Improve", exact: true }).click();
+  await page.getByRole("button", { name: "Simulate traffic and failures" }).click();
   const panel = page.getByRole("region", { name: "Simulate" });
   await expect(panel.getByTestId("sim-hops")).toContainText("path survives");
   await expect(page.locator('[data-trace="on"]').first()).toBeVisible();

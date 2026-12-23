@@ -2,7 +2,8 @@
 settings say (brief section 20; NFR-16).
 
 Customer data is the project, its design versions, layouts, chat history, model call logs, lab
-evidence, members and audit log. Reference data (catalog, prices, SLA table) is not part of it.
+evidence, comments, members and audit log. Reference data (catalog, prices, SLA table) is not
+part of it.
 Only an owner can export or delete a project. The audit log is append-only and keeps its rows
 after a delete (DECISIONS.md), so the deletion itself stays on record.
 """
@@ -67,6 +68,7 @@ def export_project_data(project_id: str, user: CurrentUser, store: StoreDep) -> 
         "chat": store.messages(project_id),
         "model_calls": store.llm_calls(project_id),
         "lab_evidence": store.lab_results(project_id),
+        "comments": store.comments(project_id),
         "audit_log": store.audit_log(project_id),
         "retention_days": retention_days(),
     }

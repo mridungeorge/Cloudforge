@@ -4,9 +4,10 @@ from decimal import Decimal
 from typing import Any
 
 from cloudforge.catalog.loader import Catalog
-from cloudforge.catalog.sizes import fargate_size, instance_size, rds_usage_size
+from cloudforge.catalog.sizes import addon_size, fargate_size, instance_size, rds_usage_size
 from cloudforge.ir.models import INTERNET, ArchitectureIR, Node
 from cloudforge.pricing.derive_azure import add_azure_names
+from cloudforge.pricing.derive_gcp import add_gcp_names
 
 BACKUP_TARGETS: dict[str, tuple[str, str]] = {
     "sql_database": ("AmazonRDS", "RDS:ChargedBackupUsage"),
@@ -21,6 +22,11 @@ SCALED = {
     "requests_million_month",
     "queries_million_month",
     "messages_million_month",
+    "events_million_month",
+    "workflow_steps_month",
+    "scanned_tb_month",
+    "read_gb_month",
+    "write_gb_month",
     "invocations_million_month",
     "reads_million_month",
     "writes_million_month",
@@ -61,8 +67,12 @@ def context(
         (Decimal(str(e.data_gb_month or 0)) for e in ir.edges if e.to == node.id), Decimal(0)
     )
 
+    names |= addon_size(catalog.root, node.kind, str(props.get("size", "")))
     if cloud == "azure":
         add_azure_names(names, node, ir, catalog, props)
+        return names
+    if cloud == "gcp":
+        add_gcp_names(names, node, ir, catalog, props)
         return names
 
     aws_region = catalog.regions[ir.placement.primary_region].aws

@@ -1,0 +1,45 @@
+kind: data_warehouse
+title: Data warehouse
+group: data
+allow_root: true
+props:
+  size:
+    type: string
+    default: small
+    enum:
+    - small
+    - medium
+    - large
+usage:
+  query_hours_month:
+    type: number
+    default: 100
+    min: 0
+    max: 744
+    description: Hours a month with queries running. AWS charges only for these; Azure for every hour.
+  scanned_tb_month:
+    type: number
+    default: 1
+    min: 0
+    description: Data read by queries in a month, in TB. Only Google Cloud charges by this.
+  storage_gb:
+    type: number
+    default: 100
+    min: 0
+clouds:
+  aws:
+    service: Redshift Serverless
+    terraform_template: aws/addons
+    provider: aws
+    docs_url: https://docs.aws.amazon.com/redshift/latest/mgmt/working-with-serverless.html
+  azure:
+    service: Microsoft Fabric capacity
+    terraform_template: azure/addons
+    provider: azurerm
+    docs_url: https://learn.microsoft.com/en-us/fabric/enterprise/licenses
+  gcp:
+    service: BigQuery
+    terraform_template: gcp/addons
+    provider: google
+    docs_url: https://docs.cloud.google.com/bigquery/docs/introduction
+notes: BigQuery charges for each query, so size changes nothing on Google Cloud.

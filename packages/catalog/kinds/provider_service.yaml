@@ -1,5 +1,5 @@
 kind: provider_service
-title: Cloud service
+title: Other service
 group: other
 allow_root: true
 allowed_parents:

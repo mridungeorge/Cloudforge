@@ -38,7 +38,7 @@ export function LabEvidence({ projectId, onClose }: { projectId: string; onClose
     setError("");
     try {
       await api.clearLabEvidence(projectId);
-      setNote("Lab evidence removed.");
+      setNote("Lab test results removed.");
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -47,11 +47,11 @@ export function LabEvidence({ projectId, onClose }: { projectId: string; onClose
 
   return (
     <section
-      aria-label="Lab evidence"
+      aria-label="Lab test results"
       className="max-h-[60vh] overflow-y-auto border-b bg-white px-3 py-2 text-sm"
     >
       <div className="flex justify-between">
-        <h2 className="font-semibold">Lab evidence</h2>
+        <h2 className="font-semibold">Lab test results</h2>
         <button className="btn" onClick={onClose}>
           Close
         </button>

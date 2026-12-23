@@ -12,6 +12,7 @@ from cloudforge.ir.models import (
     CheckId,
     Decision,
     Edge,
+    ExtraEnvironment,
     Id,
     Node,
     Placement,
@@ -107,6 +108,20 @@ class UnsuppressCheck(_Op):
     check: CheckId
 
 
+class SetEnvironments(_Op):
+    """Replace the environments built beside the design's own one."""
+
+    op: Literal["set_environments"]
+    environments: list[ExtraEnvironment] = Field(max_length=4)
+
+
+class SetLandingZone(_Op):
+    """Whether each environment gets its own account, subscription or project, with guardrails."""
+
+    op: Literal["set_landing_zone"]
+    enabled: bool
+
+
 Op = Annotated[
     AddNode
     | UpdateNode
@@ -117,7 +132,9 @@ Op = Annotated[
     | SetPlacement
     | RecordDecision
     | SuppressCheck
-    | UnsuppressCheck,
+    | UnsuppressCheck
+    | SetEnvironments
+    | SetLandingZone,
     Field(discriminator="op"),
 ]
 OpList: TypeAdapter[list[Op]] = TypeAdapter(list[Op])
@@ -186,6 +203,10 @@ def _apply(ir: ArchitectureIR, op: Op) -> None:
             if len(rest) == len(ir.suppressions):
                 raise _fail("unknown_suppression", f"{op.check} is not suppressed")
             ir.suppressions = rest
+        case SetEnvironments():
+            ir.environments = op.environments
+        case SetLandingZone():
+            ir.landing_zone = op.enabled
 
 
 def apply_ops(ir: ArchitectureIR, ops: Sequence[Op], catalog: Catalog) -> ArchitectureIR:

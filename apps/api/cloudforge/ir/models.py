@@ -165,6 +165,14 @@ class Suppression(_Model):
     reason: Reason
 
 
+class ExtraEnvironment(_Model):
+    """Another environment of the same design, beside ``project.environment``."""
+
+    id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9]{1,9}$")]
+    size: Literal["same", "small"] = "small"
+    """small: one copy of each scaled part and no standby in a second zone."""
+
+
 class ArchitectureIR(_Model):
     schema_version: Literal["1.0"]
     project: Project
@@ -174,6 +182,8 @@ class ArchitectureIR(_Model):
     edges: list[Edge] = Field(default_factory=list, max_length=5000)
     decisions: list[Decision] = Field(default_factory=list, max_length=500)
     suppressions: list[Suppression] = Field(default_factory=list, max_length=50)
+    environments: list[ExtraEnvironment] = Field(default_factory=list, max_length=4)
+    landing_zone: bool = False
 
     @model_validator(mode="after")
     def _not_too_large(self) -> Self:

@@ -11,11 +11,15 @@ from cloudforge.auth import CurrentUser
 from cloudforge.availability.engine import Availability
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
+from cloudforge.environments import environment_design
 from cloudforge.ir.models import ArchitectureIR
 from cloudforge.ir.validate import validate_graph
+from cloudforge.options import Options
+from cloudforge.options import compare as compare_options
 from cloudforge.pricing.engine import Estimate
 from cloudforge.pricing.models import PriceBook, load_book
 from cloudforge.review.engine import Finding, Review, evaluate_design
+from cloudforge.suggest import Suggestions, suggest
 
 router = APIRouter(prefix="/v1/engines", tags=["engines"])
 
@@ -26,11 +30,10 @@ class Evaluation(BaseModel):
     review: Review
 
 
-# The clouds the engines answer for. Every one has SLA figures; NO_PRICES says which have no
-# price book yet and why, so no view or answer leaves a silent gap.
+# The clouds the engines answer for. Prices are kept for some regions only.
 Cloud = Literal["aws", "azure", "gcp"]
 CLOUDS: tuple[Cloud, ...] = get_args(Cloud)
-NO_PRICES: dict[str, str] = {"gcp": "Google Cloud prices need a Cloud Billing API key."}
+NO_PRICES = "There is no price book for this region."
 
 
 class Comparison(BaseModel):
@@ -72,12 +75,11 @@ def outlook(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Outlook:
     """A review for any cloud with Terraform, including one without figures yet."""
     if cloud in CLOUDS:
         found = _evaluate(ir, catalog, cloud)
-        reason = NO_PRICES.get(cloud, "There is no price book for this region.")
         return Outlook(
             monthly_usd=found.cost.totals.on_demand if found.cost else None,
             availability_pct=found.availability.composite_pct,
             findings=found.review.findings,
-            unchecked=None if found.cost else f"Cost is not checked: {reason}",
+            unchecked=None if found.cost else f"Cost is not checked: {NO_PRICES}",
         )
     review = evaluate_design(ir, catalog, None, "aws")[2]  # design rules only
     return Outlook(
@@ -97,12 +99,73 @@ def evaluate(
     return _evaluate(ir, catalog, cloud)
 
 
+class EnvironmentFigures(BaseModel):
+    id: str
+    size: str
+    currency: str | None
+    monthly: Decimal | None
+    complete: bool
+    availability_pct: Decimal | None
+
+
+def environment_figures(
+    ir: ArchitectureIR, catalog: Catalog, cloud: Cloud
+) -> list[EnvironmentFigures]:
+    """What each environment costs a month and promises, the design's own first."""
+    designs = [(ir.project.environment, "design", ir)]
+    designs += [(e.id, e.size, environment_design(ir, e, catalog)) for e in ir.environments]
+    rows = []
+    for name, size, design in designs:
+        found = _evaluate(design, catalog, cloud)
+        rows.append(
+            EnvironmentFigures(
+                id=name,
+                size=size,
+                currency=found.cost.currency if found.cost else None,
+                monthly=found.cost.totals.on_demand if found.cost else None,
+                complete=bool(found.cost and found.cost.complete),
+                availability_pct=found.availability.composite_pct,
+            )
+        )
+    return rows
+
+
+@router.post("/suggestions", response_model=Suggestions)
+def suggestions(
+    ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
+) -> Suggestions:
+    """What to change or add, each measured on a copy of the design."""
+    ratelimit.check("engines", user.id)
+    _check(ir, catalog)
+    return suggest(ir, catalog, price_book(ir, catalog, cloud), cloud)
+
+
+@router.post("/options", response_model=Options)
+def options(
+    ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
+) -> Options:
+    """The design taken in different directions, each measured."""
+    ratelimit.check("engines", user.id)
+    _check(ir, catalog)
+    return compare_options(ir, catalog, price_book(ir, catalog, cloud), cloud)
+
+
+@router.post("/environments", response_model=list[EnvironmentFigures])
+def environments(
+    ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
+) -> list[EnvironmentFigures]:
+    ratelimit.check("engines", user.id)
+    _check(ir, catalog)
+    return environment_figures(ir, catalog, cloud)
+
+
 @router.post("/compare", response_model=Comparison)
 def compare(ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser) -> Comparison:
     """The same design on every cloud that has data, for the side-by-side view (FR-07)."""
     ratelimit.check("engines", user.id)
     _check(ir, catalog)
+    clouds = {cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS}
     return Comparison(
-        clouds={cloud: _evaluate(ir, catalog, cloud) for cloud in CLOUDS},
-        unavailable=dict(NO_PRICES),
+        clouds={**clouds},
+        unavailable={cloud: NO_PRICES for cloud, found in clouds.items() if found.cost is None},
     )
