@@ -56,24 +56,48 @@ DOCKER_GID=$(getent group docker | cut -d: -f3)
 export DOCKER_GID
 previous=$(cat "$LIVE/current-tag" 2>/dev/null || true)
 
+# Downloads every image of a release while the running one keeps serving, so the site is only
+# interrupted for the restart itself, not for several GB of downloads.
+fetch() {
+  export TAG=$1
+  docker pull --quiet "$REGISTRY/sandbox:$TAG" >/dev/null || return 1
+  docker compose -f "$LIVE/compose.yaml" pull --quiet
+}
+
 start() {
   export TAG=$1
   # Called inside an if, where set -e does not apply, so each step checks itself.
-  docker pull --quiet "$REGISTRY/sandbox:$TAG" >/dev/null || return 1
+  fetch "$TAG" || return 1  # already there after the first call; needed when going back
   docker tag "$REGISTRY/sandbox:$TAG" cloudforge-sandbox:dev || return 1  # the name the API runs
-  docker compose -f "$LIVE/compose.yaml" pull --quiet || return 1
   docker compose -f "$LIVE/compose.yaml" up -d --remove-orphans
 }
 
+# Each release adds several GB of images, and the disk once filled after 14 releases in two days.
+# Removes this registry's images other than the given tags, then any image nothing points at. The
+# export sandbox has no container, so pruning every unused image would delete it; it is kept here
+# through its release tag.
+keep_only() {
+  local keep=() tag
+  for tag in "$@"; do [[ -n $tag ]] && keep+=(-e ":$tag\$"); done
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$REGISTRY/" \
+    | { if ((${#keep[@]})); then grep -v "${keep[@]}"; else cat; fi; } \
+    | xargs -r docker rmi >/dev/null || true
+  docker image prune -f >/dev/null || true
+}
+
 # Creates the tables. The first time, it also copies the SQLite file into the empty database, with
-# the API stopped so that nothing is saved to the file after the copy. The file is kept.
+# the API stopped so that nothing is saved to the file after the copy. The file is kept. Once the
+# copy is done the API writes only to the database, so later releases keep it running here.
+COPIED=/var/lib/cloudforge/sqlite-copied
 prepare_database() {
   [[ -s /etc/cloudforge/db.env ]] || return 0
   export TAG=$1
-  docker compose -f "$LIVE/compose.yaml" pull --quiet api || return 1
-  docker compose -f "$LIVE/compose.yaml" stop api || return 1
+  if [[ ! -f $COPIED ]]; then
+    docker compose -f "$LIVE/compose.yaml" stop api || return 1
+  fi
   docker compose -f "$LIVE/compose.yaml" run --rm --no-deps -T api \
-    python -m cloudforge.postgres /db/cloudforge.db
+    python -m cloudforge.postgres /db/cloudforge.db || return 1
+  touch "$COPIED"
 }
 
 healthy() {
@@ -84,13 +108,21 @@ healthy() {
   return 1
 }
 
-if prepare_database "$TAG" && start "$TAG" && healthy; then
+# Room for the download: everything but the live release goes. After a healthy release the one
+# before it stays too, so going back needs no download.
+keep_only "$previous"
+df -h / | tail -n 1
+
+if fetch "$TAG" && prepare_database "$TAG" && start "$TAG" && healthy; then
   echo "$TAG" > "$LIVE/current-tag"
   echo "release $TAG is live on https://$DOMAIN"
+  keep_only "$TAG" "$previous"
   exit 0
 fi
 
-docker compose -f "$LIVE/compose.yaml" logs --tail 80 api web >&2 || true
+# Container states only: this log is public, and the containers' own logs (with people's
+# requests in them) are in Cloud Logging.
+docker compose -f "$LIVE/compose.yaml" ps --all --format '{{.Service}} {{.State}} {{.Status}}' >&2 || true
 if [[ -n $previous ]]; then # even when it is the same tag: the API may have been stopped above
   echo "release $TAG failed; going back to $previous" >&2
   { start "$previous" && healthy; } || echo "the previous release $previous is not healthy either" >&2

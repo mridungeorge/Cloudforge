@@ -1,5 +1,7 @@
 # Three identities: the VM, GitHub's release job and GitHub's Terraform job. GitHub signs in with
-# short-lived OpenID Connect tokens, accepted only from this repository's main branch.
+# short-lived OpenID Connect tokens, accepted only from this repository's main branch and only
+# from the two workflows that need Google Cloud. Each account trusts one workflow file: a job in
+# any other workflow, including one whose third-party action was tampered with, gets no token.
 
 resource "google_service_account" "vm" {
   account_id   = "cloudforge-vm"
@@ -99,16 +101,27 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "google.subject"          = "assertion.sub"
     "attribute.repository_id" = "assertion.repository_id"
     "attribute.ref"           = "assertion.ref"
+    # The workflow file the job runs in, such as gcp-deploy.yml, without the repository name,
+    # so a rename does not lock GitHub out.
+    "attribute.workflow" = "assertion.job_workflow_ref.extract('.github/workflows/{workflow}@')"
   }
-  attribute_condition = "assertion.repository_id == '${var.github_repository_id}' && assertion.ref == 'refs/heads/main'"
+  attribute_condition = join(" && ", [
+    "assertion.repository_id == '${var.github_repository_id}'",
+    "assertion.ref == 'refs/heads/main'",
+    "assertion.job_workflow_ref.matches('/[.]github/workflows/gcp-(deploy|terraform)[.]yml@refs/heads/main$')",
+  ])
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
   }
 }
 
+# Releases may only act as the deployer, and Terraform runs only as the Terraform account.
 resource "google_service_account_iam_member" "github_signs_in" {
-  for_each           = { deployer = google_service_account.deployer.name, terraform = google_service_account.terraform.name }
-  service_account_id = each.value
+  for_each = {
+    deployer  = { account = google_service_account.deployer.name, workflow = "gcp-deploy.yml" }
+    terraform = { account = google_service_account.terraform.name, workflow = "gcp-terraform.yml" }
+  }
+  service_account_id = each.value.account
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.github_repository_id}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.workflow/${each.value.workflow}"
 }

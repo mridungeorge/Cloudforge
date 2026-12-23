@@ -19,8 +19,13 @@ if ! command -v docker >/dev/null; then
 fi
 
 # Security updates install themselves; Docker's repository is included so the daemon stays patched.
+# A kernel update only takes effect after a restart, so the VM restarts by itself when one needs
+# it, at 16:30 UTC (03:30 in Sydney in summer, 02:30 in winter), when the site is quietest. Every
+# container comes back on its own (restart: unless-stopped).
 cat > /etc/apt/apt.conf.d/52cloudforge-upgrades <<'CONF'
 Unattended-Upgrade::Origins-Pattern { "origin=Debian,codename=${distro_codename}-security"; "origin=Docker"; };
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "16:30";
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 CONF

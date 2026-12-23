@@ -22,7 +22,7 @@ from typing import Any
 from psycopg import Connection, Cursor, sql
 from psycopg_pool import ConnectionPool
 
-from cloudforge.store import Store
+from cloudforge.store import _ADDED, Store
 
 # Times are ISO text compared as bytes, as SQLite compares them, hence collate "C".
 SCHEMA = """
@@ -221,6 +221,13 @@ class PostgresStore(Store):
         )
         with self._db(write=True) as db:
             db.connection.execute(SCHEMA)
+            # Columns added after a table was first made, as the SQLite store adds them. Without
+            # this a column added to _ADDED would never reach Cloud SQL.
+            for table, columns in _ADDED.items():
+                for name, kind in columns.items():
+                    db.connection.execute(
+                        f"alter table {table} add column if not exists {name} {kind}"
+                    )
 
     @contextmanager
     def _db(self, write: bool = False) -> Iterator[Any]:

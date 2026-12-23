@@ -42,6 +42,7 @@ services:
       # One 4 GB export sandbox at a time: the VM has 8 GB, and the web, API and research
       # containers hold about 3 GB of it.
       CLOUDFORGE_MAX_SANDBOXES: "1"
+      CLOUDFORGE_API_DOCS: "0" # no public route map
       CLOUDFORGE_WEB_URL: https://${DOMAIN}
       # NVIDIA's trial terms allow internal testing only, so only people listed in app.env's
       # CLOUDFORGE_INVITED can make an account.

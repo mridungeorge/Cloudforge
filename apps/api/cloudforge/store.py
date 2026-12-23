@@ -255,6 +255,11 @@ class Store:
                     if name not in have:
                         db.execute(f"alter table {table} add column {name} {kind}")
 
+    def ping(self) -> None:
+        """Raises if the database cannot answer; the health check calls it."""
+        with self._db() as db:
+            db.execute("select 1").fetchone()
+
     @contextmanager
     def _db(self, write: bool = False) -> Iterator[sqlite3.Connection]:
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)

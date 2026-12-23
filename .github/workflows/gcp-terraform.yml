@@ -129,10 +129,16 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
       # A tag named `main` also matches the "main" filters, so check the commit is really on main.
-      - name: Check the commit is on main
+      # Approval can come hours after the plan, so check again that it is still main's newest
+      # commit: otherwise an older commit could apply after a newer one.
+      - name: Check the commit is still the newest on main
         run: |
           git fetch --no-tags origin main
           git merge-base --is-ancestor HEAD origin/main || { echo "commit is not on main"; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || {
+            echo "a newer commit is on main; its run applies instead"
+            exit 1
+          }
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_APP_WORKLOAD_PROVIDER }}
@@ -141,5 +147,8 @@ jobs:
         with:
           terraform_version: "1.17.3"
       - run: terraform init -backend-config="bucket=$STATE_BUCKET"
+      # The plan is made again here because a saved plan can hold secret values and the
+      # repository's artifacts are public. Its summary is printed for comparison with the plan
+      # job's, which the approver read.
       - run: terraform plan -out=tfplan
       - run: terraform apply tfplan

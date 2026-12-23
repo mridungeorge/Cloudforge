@@ -1,9 +1,10 @@
 """HTTP API."""
 
 import logging
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -55,7 +56,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="CloudForge API", version="0.1.0", lifespan=lifespan)
+# The interactive docs and the full route list are for development. A public deployment sets
+# CLOUDFORGE_API_DOCS=0, so strangers do not get a map of every route.
+_docs = os.environ.get("CLOUDFORGE_API_DOCS", "1") != "0"
+app = FastAPI(
+    title="CloudForge API",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 
 
 @app.middleware("http")
@@ -125,8 +136,17 @@ class ListedService(BaseModel):
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health(store: Annotated[Any, Depends(get_store)]) -> Response:
+    """Answers only when the database does too, so the release gate and the uptime check see a
+    release that cannot reach Cloud SQL as down."""
+    ping = getattr(store, "ping", None)
+    try:
+        if ping is not None:
+            ping()
+    except Exception:
+        log.exception("health check: the database did not answer")
+        return JSONResponse({"status": "database unavailable"}, status_code=503)
+    return JSONResponse({"status": "ok"})
 
 
 @app.get("/v1/ir/schema")
