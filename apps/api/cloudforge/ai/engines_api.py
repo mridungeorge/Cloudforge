@@ -53,7 +53,7 @@ def suggestions(
     ir: AiIR, catalog: AiCatalogDep, user: CurrentUser, lens: Lens = "direct"
 ) -> AiSuggestions:
     """What to change, each measured on a copy of the design, and practices worth a look."""
-    ratelimit.check("engines", user.id)
+    ratelimit.check("engines", user.id, ratelimit.HEAVY)
     checked(ir, catalog)
     return suggest(ir, catalog, lens)
 
@@ -61,6 +61,6 @@ def suggestions(
 @router.post("/options")
 def options(ir: AiIR, catalog: AiCatalogDep, user: CurrentUser, lens: Lens = "direct") -> AiOptions:
     """The design taken in different directions, each measured."""
-    ratelimit.check("engines", user.id)
+    ratelimit.check("engines", user.id, ratelimit.HEAVY)
     checked(ir, catalog)
     return compare_options(ir, catalog, lens)

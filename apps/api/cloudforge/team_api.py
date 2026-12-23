@@ -18,6 +18,10 @@ from cloudforge.supabase import SupabaseStore
 router = APIRouter(prefix="/v1/projects/{project_id}", tags=["team"])
 
 MAX_COMMENTS = 1000
+"""Open comments a design holds. Resolving one frees its place, so viewers filling the list
+cannot shut comments off for good; editors clear it by resolving."""
+MAX_ALL_COMMENTS = 10_000
+"""Every comment, resolved or not, so storage stays bounded."""
 _MADE = {"project.created", "ir_version.created"}
 AnyStore = Store | SupabaseStore
 
@@ -98,8 +102,13 @@ def add_comment(
     try:
         if body.node_id and body.node_id not in _head(store, project_id)[1]:
             raise HTTPException(422, f"there is no part '{body.node_id}' in this design")
-        if len(store.comments(project_id)) >= MAX_COMMENTS:
-            raise HTTPException(409, f"a design keeps at most {MAX_COMMENTS} comments")
+        held = store.comments(project_id)
+        if sum(not c["resolved"] for c in held) >= MAX_COMMENTS:
+            raise HTTPException(
+                409, f"this design has {MAX_COMMENTS} open comments; resolve some to add more"
+            )
+        if len(held) >= MAX_ALL_COMMENTS:
+            raise HTTPException(409, f"a design keeps at most {MAX_ALL_COMMENTS} comments")
         store.add_comment(project_id, body.node_id, body.text)
     except NotFound as error:
         raise _found(error) from error

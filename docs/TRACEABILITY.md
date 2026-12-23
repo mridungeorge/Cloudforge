@@ -32,7 +32,7 @@ names, and `docs/signoff.yaml`. Do not edit by hand.
 | NFR-02 | Recovery | `tasks.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-03 | API latency, non-AI endpoints | `apps/api/tests/test_nfr.py` | tested |
 | NFR-04 | Engine recompute after an IR edit | `apps/api/tests/test_nfr.py` | tested |
-| NFR-05 | Generation and validation job | `apps/api/tests/test_bill.py`, `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_deployment_review.py`, `apps/api/tests/test_eval_report.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_sandbox_runner.py`, `apps/api/tests/test_store_contract.py`, `tasks.py` | tested |
+| NFR-05 | Generation and validation job | `apps/api/tests/test_bill.py`, `apps/api/tests/test_deploy_config.py`, `apps/api/tests/test_deployment_review.py`, `apps/api/tests/test_eval_report.py`, `apps/api/tests/test_export.py`, `apps/api/tests/test_export_slots.py`, `apps/api/tests/test_sandbox_runner.py`, `apps/api/tests/test_store_contract.py`, `tasks.py` | tested |
 | NFR-06 | Canvas | `apps/web/e2e/canvas_scale.spec.ts` | tested |
 | NFR-07 | Cost accuracy | `apps/api/tests/test_crosscheck.py`, `apps/api/tests/test_pricing_azure.py`, `apps/api/tests/test_pricing_gcp.py`, `apps/api/tests/test_size_map.py`, `docs/signoff.yaml` | tested; record awaiting sign-off |
 | NFR-08 | Deployability | `docs/signoff.yaml` | record awaiting sign-off |

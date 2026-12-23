@@ -10,6 +10,7 @@ after a delete (DECISIONS.md), so the deletion itself stays on record.
 
 import json
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from cloudforge import ratelimit
 from cloudforge.auth import OWNER, CurrentUser
 from cloudforge.projects import StoreDep
-from cloudforge.store import NotFound
+from cloudforge.store import AiProjectState, NotFound, ProjectState
 
 router = APIRouter(prefix="/v1/projects")
 
@@ -45,15 +46,26 @@ def cutoffs(now: datetime | None = None) -> tuple[str, str]:
     return chat, calls
 
 
+Found = tuple[ProjectState | AiProjectState, Callable[[str, int], Any]]
+
+
+def _either(store: Any, project_id: str) -> Found:
+    """A cloud or an AI design, and how to read one of its versions: both live under
+    /v1/projects for export and deletion (Decision 259)."""
+    try:
+        return store.get(project_id), store.version_ir
+    except NotFound:
+        return store.ai_get(project_id), store.ai_version_ir
+
+
 @router.get("/{project_id}/data", dependencies=OWNER)
 def export_project_data(project_id: str, user: CurrentUser, store: StoreDep) -> Response:
     """Every piece of customer data the project holds, as one JSON file."""
     ratelimit.check("export", user.id)
     try:
-        state = store.get(project_id)
+        state, version_ir = _either(store, project_id)
         versions = [
-            v.model_dump()
-            | {"design": store.version_ir(project_id, v.version).model_dump(mode="json")}
+            v.model_dump() | {"design": version_ir(project_id, v.version).model_dump(mode="json")}
             for v in store.versions(project_id)
         ]
     except NotFound as error:
@@ -92,7 +104,7 @@ def delete_project(
     """Delete the project and everything that cascades from it."""
     ratelimit.check("auth", f"delete-project:{user.id}")
     try:
-        state = store.get(project_id)
+        state, _ = _either(store, project_id)
     except NotFound as error:
         raise HTTPException(404, f"not found: {error}") from error
     if body.confirm_name.strip() != state.name.strip():

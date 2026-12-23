@@ -5,11 +5,12 @@ own token through. With the SQLite store the same routes use local tables: a res
 random token whose hash is stored for an hour, and TOTP follows RFC 6238 with replay protection.
 """
 
+import logging
 import os
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cloudforge import mail, ratelimit, totp
@@ -28,6 +29,7 @@ from cloudforge.projects_store import StoreDep
 from cloudforge.store import Store
 from cloudforge.supabase import SupabaseStore
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/auth")
 RESET_HOURS = 1
 
@@ -55,9 +57,19 @@ class Reset(BaseModel):
     code: str | None = Field(default=None, max_length=10)
 
 
+def _send_quietly(to: str, subject: str, body: str) -> None:
+    try:
+        mail.send(to, subject, body)
+    except Exception:  # a mail server failure is logged, never shown to the person asking
+        log.exception("the password reset mail could not be sent")
+
+
 @router.post("/recover", status_code=202)
-def recover(body: Recover, request: Request, store: StoreDep) -> Response:
-    """Mail a reset link. The answer is the same whether or not the account exists."""
+def recover(
+    body: Recover, request: Request, store: StoreDep, background: BackgroundTasks
+) -> Response:
+    """Mail a reset link. The answer is the same whether or not the account exists: the mail
+    is sent after the answer, so neither its time nor a mail server failure shows."""
     email = body.email
     ratelimit.check("auth", f"recover:{ratelimit.address(request)}:{email}")
     ratelimit.check("auth", f"recover-to:{email}")  # one inbox, whatever the address
@@ -68,7 +80,8 @@ def recover(body: Recover, request: Request, store: StoreDep) -> Response:
         token = secrets.token_urlsafe(32)
         expires = datetime.now(UTC) + timedelta(hours=RESET_HOURS)
         store.add_reset(_token_hash(token), found["id"], expires.isoformat())
-        mail.send(
+        background.add_task(
+            _send_quietly,
             email,
             "Reset your CloudForge password",
             f"Someone asked to reset the password for this account. If it was you, open\n\n"

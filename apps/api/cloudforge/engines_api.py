@@ -135,7 +135,7 @@ def suggestions(
     ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
 ) -> Suggestions:
     """What to change or add, each measured on a copy of the design."""
-    ratelimit.check("engines", user.id)
+    ratelimit.check("engines", user.id, ratelimit.HEAVY)
     _check(ir, catalog)
     return suggest(ir, catalog, price_book(ir, catalog, cloud), cloud)
 
@@ -145,7 +145,7 @@ def options(
     ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
 ) -> Options:
     """The design taken in different directions, each measured."""
-    ratelimit.check("engines", user.id)
+    ratelimit.check("engines", user.id, ratelimit.HEAVY)
     _check(ir, catalog)
     return compare_options(ir, catalog, price_book(ir, catalog, cloud), cloud)
 
@@ -154,7 +154,7 @@ def options(
 def environments(
     ir: ArchitectureIR, catalog: CatalogDep, user: CurrentUser, cloud: Cloud = "aws"
 ) -> list[EnvironmentFigures]:
-    ratelimit.check("engines", user.id)
+    ratelimit.check("engines", user.id, ratelimit.HEAVY)
     _check(ir, catalog)
     return environment_figures(ir, catalog, cloud)
 

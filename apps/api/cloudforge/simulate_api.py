@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from cloudforge.auth import charge
 from cloudforge.deps import CatalogDep
 from cloudforge.engines_api import _check
 from cloudforge.ir.models import ArchitectureIR
@@ -22,7 +23,7 @@ class SimulateRequest(BaseModel):
     load_factor: Decimal = Field(default=Decimal(1), ge=Decimal("0.01"), le=Decimal(1000))
 
 
-@router.post("/simulate", response_model=Simulation)
+@router.post("/simulate", response_model=Simulation, dependencies=[charge("engines")])
 def simulate_design(
     body: SimulateRequest, catalog: CatalogDep, cloud: Literal["aws", "azure", "gcp"] = "aws"
 ) -> Simulation:

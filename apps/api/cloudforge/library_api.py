@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from cloudforge import priorities
-from cloudforge.auth import EDITOR, VIEWER, current_user
+from cloudforge.auth import EDITOR, VIEWER, charge, current_user
 from cloudforge.catalog.loader import Catalog
 from cloudforge.deps import CatalogDep
 from cloudforge.engines_api import outlook
@@ -40,7 +40,10 @@ def library(catalog: CatalogDep) -> list[Entry]:
     return list(load_library(catalog).values())
 
 
-@router.post("/v1/projects/{project_id}/library/{entry_id}/preview", dependencies=VIEWER)
+@router.post(
+    "/v1/projects/{project_id}/library/{entry_id}/preview",
+    dependencies=[*VIEWER, charge("engines", 2)],
+)
 def preview(
     project_id: str, entry_id: str, body: PreviewRequest, store: StoreDep, catalog: CatalogDep
 ) -> Preview:
@@ -64,7 +67,10 @@ def preview(
     )
 
 
-@router.post("/v1/projects/{project_id}/library/{entry_id}/apply", dependencies=EDITOR)
+@router.post(
+    "/v1/projects/{project_id}/library/{entry_id}/apply",
+    dependencies=[*EDITOR, charge("edits")],
+)
 def apply(
     project_id: str, entry_id: str, body: ApplyRequest, store: StoreDep, catalog: CatalogDep
 ) -> ProjectState:

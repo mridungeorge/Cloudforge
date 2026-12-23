@@ -5,12 +5,14 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from cloudforge.auth import charge
 from cloudforge.deps import CatalogDep
 from cloudforge.generate import ansible
 from cloudforge.generate.addons import TERRAFORM
 from cloudforge.generate.common import GenerationError
 from cloudforge.generate.preview import snippets
 from cloudforge.ir.models import ArchitectureIR
+from cloudforge.ratelimit import HEAVY
 
 router = APIRouter(prefix="/v1/engines", tags=["engines"])
 
@@ -27,7 +29,7 @@ class Preview(BaseModel):
     snippets: list[Snippet]
 
 
-@router.post("/preview")
+@router.post("/preview", dependencies=[charge("engines", HEAVY)])
 def preview(
     ir: ArchitectureIR,
     catalog: CatalogDep,

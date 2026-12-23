@@ -156,13 +156,13 @@ def test_export_store_never_evicts_a_running_job(monkeypatch: pytest.MonkeyPatch
     jobs: OrderedDict[str, ai_export._Job] = OrderedDict()
     monkeypatch.setattr(ai_export, "_jobs", jobs)
     for i in range(ai_export.KEPT + 1):
-        state = "running" if i < ai_export.MAX_RUNNING else "passed"
+        state = "running" if i < 2 else "passed"
         status = ai_export.AiExportStatus(id=f"j{i}", version=1, lens="direct", status=state)
         jobs[status.id] = ai_export._Job(status, "p", {})
     ai_export._trim()
     assert len(jobs) == ai_export.KEPT
     assert [j for j in jobs if jobs[j].status.status == "running"] == ["j0", "j1"]
-    assert f"j{ai_export.MAX_RUNNING}" not in jobs  # the oldest finished job went instead
+    assert "j2" not in jobs  # the oldest finished job went instead
 
 
 def test_rate_limiter_keys_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -241,9 +241,9 @@ def test_cloud_export_store_never_evicts_a_running_job(monkeypatch: pytest.Monke
     jobs: OrderedDict[str, Any] = OrderedDict()
     monkeypatch.setattr(cloud_export, "_jobs", jobs)
     for i in range(cloud_export.KEPT + 1):
-        state = "running" if i < cloud_export.MAX_RUNNING else "passed"
-        jobs[f"j{i}"] = SimpleNamespace(status=SimpleNamespace(status=state))
+        state = "running" if i < 2 else "passed"
+        jobs[f"j{i}"] = SimpleNamespace(status=SimpleNamespace(status=state), project_id="p")
     cloud_export._trim()
     assert len(jobs) == cloud_export.KEPT
     assert [j for j in jobs if jobs[j].status.status == "running"] == ["j0", "j1"]
-    assert f"j{cloud_export.MAX_RUNNING}" not in jobs
+    assert "j2" not in jobs
