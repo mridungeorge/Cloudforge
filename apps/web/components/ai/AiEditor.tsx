@@ -8,15 +8,17 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
   type Connection,
   type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, type Op } from "@/lib/api";
 import {
   aiApi,
+  aiTemplates,
   COLUMNS,
   connectAiOp,
   LENS_NAMES,
@@ -29,12 +31,17 @@ import {
   type Evaluation,
   type Lens,
 } from "@/lib/ai";
+import { isPhone, PANES, subscribePhone, type Pane } from "@/lib/phone";
 import { ChatPanel } from "../ChatPanel";
+import { Options } from "../Options";
+import { Review as TeamReview } from "../Review";
+import { Templates } from "../Templates";
 import { AiCompare } from "./AiCompare";
 import { Budgets, Cost, Review } from "./AiFigures";
 import { AiGuide } from "./AiGuide";
 import { AiInspector } from "./AiInspector";
 import { AiShip } from "./AiShip";
+import { AiSuggestions } from "./AiSuggestions";
 import { Tabs } from "./Tabs";
 
 function AiNodeView({ data, selected }: NodeProps<AiCanvasNode>) {
@@ -58,13 +65,15 @@ const nodeTypes = { ai: AiNodeView };
 
 const TABS = [
   { id: "inspect", title: "Component" },
-  { id: "review", title: "Review" },
+  { id: "review", title: "Findings" },
   { id: "cost", title: "Cost" },
   { id: "budgets", title: "Budgets" },
   { id: "compare", title: "Compare" },
   { id: "guide", title: "Guide" },
   { id: "ship", title: "Export" },
 ];
+
+const QUESTIONS = ["What am I doing wrong?", "What should I improve first?", "What am I missing?"];
 
 function Canvas({ projectId }: { projectId: string }) {
   const [kinds, setKinds] = useState<Map<string, AiKind>>(new Map());
@@ -76,6 +85,13 @@ function Canvas({ projectId }: { projectId: string }) {
   const [lens, setLens] = useState<Lens>("direct");
   const [tab, setTab] = useState("inspect");
   const [chat, setChat] = useState(false);
+  const [panel, setPanel] = useState<"suggestions" | "options" | "review" | null>(null);
+  // Phones show one pane at a time, as the cloud editor does; wider screens show them side by side.
+  const [pane, setPane] = useState<Pane>("diagram");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const flow = useReactFlow();
+  const fit = useCallback(() => requestAnimationFrame(() => flow.fitView()), [flow]);
   const [error, setError] = useState("");
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef<AiState | null>(null);
@@ -105,6 +121,13 @@ function Canvas({ projectId }: { projectId: string }) {
     (ops: Op[]) => run(() => aiApi.edit(projectId, latest.current!.version, ops)),
     [projectId, run],
   );
+
+  const design = state?.ir;
+  const loadOptions = useCallback(() => aiApi.options(design!, lens), [design, lens]);
+  const toggle = (name: typeof panel) => {
+    setPanel((open) => (open === name ? null : name));
+    setToolsOpen(false); // the panel needs the room on a phone
+  };
 
   useEffect(() => {
     aiApi.catalog().then((c) => setKinds(new Map(c.kinds.map((k) => [k.kind, k]))), () => {});
@@ -162,14 +185,14 @@ function Canvas({ projectId }: { projectId: string }) {
   }));
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
         <Link className="text-sm underline" href="/projects">
           Designs
         </Link>
-        <h1 className="font-semibold">{state.name}</h1>
+        <h1 className="min-w-0 truncate font-semibold max-md:max-w-[50vw]">{state.name}</h1>
         <span className="text-xs text-slate-500">AI design, version {state.version}</span>
-        <label className="ml-auto flex items-center gap-1 text-sm">
+        <label className="flex items-center gap-1 text-sm md:ml-auto">
           Hosting
           <select className="field w-auto" value={lens} onChange={(e) => setLens(e.target.value as Lens)}>
             {LENSES.map((l) => (
@@ -185,32 +208,87 @@ function Canvas({ projectId }: { projectId: string }) {
             {evaluation.review.high} high
           </span>
         )}
-        <button type="button" className="btn" disabled={!state.can_undo} onClick={() => run(() => aiApi.undo(projectId))}>
-          Undo
+        <button
+          type="button"
+          className="btn ml-auto md:hidden"
+          aria-expanded={toolsOpen}
+          aria-controls="ai-tools"
+          onClick={() => setToolsOpen(!toolsOpen)}
+        >
+          Tools <span aria-hidden="true">▾</span>
         </button>
-        <button type="button" className="btn" disabled={!state.can_redo} onClick={() => run(() => aiApi.redo(projectId))}>
-          Redo
-        </button>
-        <button type="button" className="btn" aria-pressed={chat} onClick={() => setChat((c) => !c)}>
-          Architect chat
-        </button>
+        <div
+          id="ai-tools"
+          className={`flex flex-wrap items-center gap-2 max-md:w-full ${toolsOpen ? "" : "max-md:hidden"}`}
+        >
+          <button type="button" className="btn" disabled={!state.can_undo} onClick={() => run(() => aiApi.undo(projectId))}>
+            Undo
+          </button>
+          <button type="button" className="btn" disabled={!state.can_redo} onClick={() => run(() => aiApi.redo(projectId))}>
+            Redo
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={panel === "suggestions"}
+            onClick={() => toggle("suggestions")}
+          >
+            Suggestions
+          </button>
+          <button type="button" className="btn" aria-pressed={panel === "options"} onClick={() => toggle("options")}>
+            Options
+          </button>
+          <button type="button" className="btn" aria-pressed={panel === "review"} onClick={() => toggle("review")}>
+            Review
+          </button>
+          <Link className="btn" href={`/members/${projectId}`}>
+            Share
+          </Link>
+          <button type="button" className="btn max-md:hidden" aria-pressed={chat} onClick={() => setChat((c) => !c)}>
+            Architect chat
+          </button>
+        </div>
       </header>
       {error && (
         <p role="alert" className="border-b bg-red-50 px-3 py-1 text-sm text-red-700">
           {error}
         </p>
       )}
+      {panel === "suggestions" && (
+        <AiSuggestions ir={state.ir} lens={lens} onOps={edit} onClose={() => setPanel(null)} />
+      )}
+      {panel === "options" && (
+        <Options
+          title={`Design options on ${LENS_NAMES[lens]}`}
+          load={loadOptions}
+          onOps={edit}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === "review" && (
+        <TeamReview
+          projectId={projectId}
+          version={state.version}
+          nodes={state.ir.nodes}
+          selected={selected}
+          onSelect={setSelected}
+          onClose={() => setPanel(null)}
+        />
+      )}
       <div className="flex min-h-0 flex-1">
-        {chat && (
+        {(phone ? pane === "chat" : chat) && (
           <ChatPanel
             projectId={projectId}
             version={state.version}
             domain="ai"
             onChanged={() => run(() => aiApi.get(projectId))}
             onReject={() => run(() => aiApi.undo(projectId))}
+            questions={state.ir.nodes.length > 0 ? QUESTIONS : []}
           />
         )}
-        <nav aria-label="Components" className="w-52 shrink-0 overflow-y-auto border-r bg-white p-2 text-sm">
+        <nav aria-label="Components" className={`w-52 shrink-0 overflow-y-auto border-r bg-white p-2 text-sm max-md:w-full max-md:border-r-0 ${
+            pane === "parts" ? "" : "max-md:hidden"
+          }`}>
           {grouped.map((g) => (
             <div key={g.title} className="mb-3">
               <h2 className="mb-1 text-xs font-semibold text-slate-600">{g.title}</h2>
@@ -220,10 +298,13 @@ function Canvas({ projectId }: { projectId: string }) {
                     <button
                       type="button"
                       title={k.summary}
-                      className="w-full rounded px-2 py-1 text-left hover:bg-slate-100"
-                      onClick={() => edit([{ op: "add_node", kind: k.kind, name: k.title }])}
+                      className="w-full rounded px-2 py-1 text-left hover:bg-slate-100 max-md:min-h-11"
+                      onClick={() => {
+                        edit([{ op: "add_node", kind: k.kind, name: k.title }]);
+                        setPane("diagram");
+                      }}
                     >
-                      Add {k.title.toLowerCase()}
+                      {k.title}
                     </button>
                   </li>
                 ))}
@@ -231,12 +312,27 @@ function Canvas({ projectId }: { projectId: string }) {
             </div>
           ))}
         </nav>
-        <main className="relative min-w-0 flex-1" aria-label="Design canvas">
+        <main className={`relative min-w-0 flex-1 ${pane === "diagram" ? "" : "max-md:hidden"}`} aria-label="Design canvas">
           {state.ir.nodes.length === 0 && (
-            <p className="absolute inset-x-0 top-8 z-10 mx-auto w-80 rounded border bg-white p-3 text-sm">
-              Start from a reference pattern in the Guide tab, describe the use case in the architect
-              chat, or add components from the list.
-            </p>
+            <section
+              aria-label="Start this design"
+              className="absolute inset-x-4 top-4 z-10 mx-auto max-h-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-lg border bg-white p-4 shadow-lg"
+            >
+              <h2 className="font-semibold">Start this design</h2>
+              <p className="mb-3 text-sm text-slate-600">
+                Pick a pattern below, describe the use case in the chat, or add parts from the list.
+              </p>
+              <Templates
+                load={aiTemplates}
+                onChoose={(pattern) =>
+                  run(async () => {
+                    const next = await aiApi.applyPattern(projectId, latest.current!.version, pattern);
+                    setTimeout(fit, 50); // once the new parts are on the canvas
+                    return next;
+                  })
+                }
+              />
+            </section>
           )}
           <ReactFlow
             nodes={nodes}
@@ -258,7 +354,9 @@ function Canvas({ projectId }: { projectId: string }) {
             <Controls />
           </ReactFlow>
         </main>
-        <aside className="flex w-96 shrink-0 flex-col border-l bg-white" aria-label="Design details">
+        <aside className={`flex w-96 shrink-0 flex-col border-l bg-white max-md:w-full max-md:border-l-0 ${
+            pane === "details" ? "" : "max-md:hidden"
+          }`} aria-label="Design details">
           <Tabs label="Design details" tabs={TABS} selected={tab} onSelect={setTab}>
             {tab === "inspect" && (
               <AiInspector ir={state.ir} node={node} kinds={kinds} evaluation={evaluation} onOps={edit} />
@@ -285,6 +383,26 @@ function Canvas({ projectId }: { projectId: string }) {
             {tab === "ship" && <AiShip state={state} lens={lens} onState={show} onFailedNodes={setFailed} />}
           </Tabs>
         </aside>
+      </div>
+      <div
+        role="group"
+        aria-label="Show"
+        className="grid grid-cols-4 border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {PANES.map(([p, label]) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={pane === p}
+            className={`min-h-11 text-sm ${pane === p ? "font-semibold text-slate-900 underline decoration-2 underline-offset-4" : "text-slate-600"}`}
+            onClick={() => {
+              setPane(p);
+              if (p === "diagram") fit();
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   );

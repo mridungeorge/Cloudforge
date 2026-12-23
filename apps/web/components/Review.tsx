@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, type Approval, type Comment } from "@/lib/api";
-import type { IrNode } from "@/lib/ir";
 
 /** What the team says about this design, and who approved this exact version. */
 export function Review({
@@ -15,7 +14,7 @@ export function Review({
 }: {
   projectId: string;
   version: number;
-  nodes: IrNode[];
+  nodes: { id: string; name: string }[];
   selected: string | null;
   onSelect: (id: string) => void;
   onClose: () => void;

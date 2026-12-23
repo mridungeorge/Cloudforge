@@ -63,7 +63,7 @@ def _pct(value: Decimal | None) -> str:
 def _props(ir: ArchitectureIR, catalog: Catalog, node_id: str) -> str:
     node = next(n for n in ir.nodes if n.id == node_id)
     props = catalog.resolve_props(node.kind, node.props)
-    return ", ".join(f"{k} {v}" for k, v in props.items()) or "defaults"
+    return ", ".join(f"{k} {v}" for k, v in props.items() if v != "") or "defaults"
 
 
 def _context(ir: ArchitectureIR, catalog: Catalog, cloud: str) -> Section:

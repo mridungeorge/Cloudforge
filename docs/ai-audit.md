@@ -79,3 +79,15 @@ results). Hard failures cluster where the backup model takes over part-way throu
 - **Undo a prompt:** delete the newest `prompts/<task>.vN.md`; the app loads the highest number.
 - **Turn AI off:** remove the model keys from the settings secret. The canvas and engines still work.
 - **Repeat this audit** when a model is retired, the provider changes, or live scores drop.
+
+## AI design chat, prompt v3 (2026-12-23)
+
+One live pass of the AI interviews and attacks on NVIDIA's free model (`python evals/ai_run.py
+--live`): 17 of 23. Two passes of v2 gave 15 and 17, so v3 builds designs no worse; one pass cannot
+show that it is better. The target of 90% is not met. The misses: a voice design without speech to
+text, a batch design without input checks (both reported by the review as high findings), two
+replies with a figure the guard rejected, priorities not recorded, and one routing miss.
+
+Asked questions about a finished design (what am I doing wrong, why not a smaller model, what am I
+missing), it measured before it answered and changed nothing. Asked for a fallback, an earlier v3
+laid a whole pattern over the design; the tools now refuse that.

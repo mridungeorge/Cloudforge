@@ -1,0 +1,64 @@
+# Advice the app offers on an AI design. The words are a person's; every figure beside them is
+# worked out by the engines on a copy of the design. No entry promises better answers: only the
+# evals can show that. State a benefit only when it holds for any design the suggestion can appear on.
+checked: "2026-12-23"
+
+# Changes to the design. The engine in cloudforge/ai/suggest.py knows how to make each one.
+changes:
+  add_keyword_search:
+    title: Add keyword search beside {name}
+    benefits:
+      - Exact terms such as product codes, names and error numbers are found, not only similar meanings.
+    trade_offs:
+      - A second index to build, pay for and keep fresh.
+      - Little gain when questions never contain exact terms.
+  add_reranker:
+    title: Rerank what {name} finds
+    benefits:
+      - Passages are scored against the question, so the best few reach the model and the rest are dropped.
+    trade_offs:
+      - One more call on every request, which adds to the wait.
+      - Compare retrieval scores in your evals before and after; skip it if they are already good.
+  add_fallback:
+    title: Give {name} a fallback model
+    benefits:
+      - Requests can still be answered when the first model's endpoint fails or refuses the load.
+    trade_offs:
+      - The fallback answers differently, so run the evals on it too.
+      - The estimate counts no fallback calls; you pay for them only when they happen.
+      - It must run at another provider or region to help in an outage.
+  add_gateway:
+    title: Put one gateway in front of the models
+    benefits:
+      - Keys, rate limits, retries and spending limits are set in one place instead of in each caller.
+      - A model can be changed without changing the code that calls it.
+    trade_offs:
+      - One more part that every model call depends on.
+      - Little gain with a single model and a single caller.
+  agent_to_workflow:
+    title: Run {name} as fixed steps
+    benefits:
+      - The same input takes the same path, so it is easier to test and to explain.
+      - No loop that can run on and keep spending.
+    trade_offs:
+      - It cannot choose its own steps; keep the agent if the order of work is not known in advance.
+  smaller_model:
+    title: Try a smaller model for {name}
+    benefits:
+      - A lower price for every token, and the change is one setting.
+    trade_offs:
+      - Answers may get worse. Run your evals on both models and keep the larger one if the score drops.
+
+# Practices from ../library/principles.yaml worth raising when the design matches. They have no figures.
+ideas:
+  - {entry: query_rewriting, when: retrieval}
+  - {entry: chunk_for_meaning, when: ingestion}
+  - {entry: grade_retrieval_separately, when: retrieval_with_evals}
+  - {entry: structured_output, when: code_reads_answer}
+  - {entry: show_examples, when: model}
+  - {entry: memory_with_expiry, when: conversation_without_memory}
+  - {entry: route_by_difficulty, when: no_small_model}
+  - {entry: separate_untrusted_text, when: untrusted_text_and_tools}
+  - {entry: idempotent_actions, when: actions}
+  - {entry: few_good_tools, when: many_tools}
+  - {entry: check_answers_on_the_way_out, when: unchecked_answers}

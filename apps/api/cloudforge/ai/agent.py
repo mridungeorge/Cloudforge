@@ -11,9 +11,11 @@ from cloudforge.agent.context import load_prompt
 from cloudforge.agent.diff import _fields
 from cloudforge.agent.graph import Emit, Stopped, _Turn
 from cloudforge.ai.catalog import AiCatalog
-from cloudforge.ai.models import AiIR
+from cloudforge.ai.lenses import load_lens
+from cloudforge.ai.models import LENSES, AiIR
 from cloudforge.ai.ops import AiOp
 from cloudforge.ai.patterns import load_ai_patterns
+from cloudforge.ai.suggest import difference, suggest
 from cloudforge.ai.tools import AiWorkspace, ai_tool_definitions
 from cloudforge.llm.client import LLMClient, Turn
 from cloudforge.llm.config import TaskName
@@ -47,7 +49,22 @@ def ai_system_blocks(catalog: AiCatalog) -> list[dict[str, Any]]:
     patterns = load_ai_patterns(catalog.root).values()
     text += "<patterns>\n" + "\n".join(f"- {p.id}: {p.use_when}" for p in patterns)
     text += "\n</patterns>\n"
+    text += f"<data_dates>\n{ai_data_dates(catalog)}\n</data_dates>\n"
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def ai_data_dates(catalog: AiCatalog) -> str:
+    """How current each source behind the tools is, so the model does not trust its memory."""
+    lines = []
+    for lens in LENSES:
+        data = load_lens(catalog, lens)
+        priced = sum(m.prices is not None for m in data.models.chat)
+        lines.append(
+            f"- {data.info.platform}: models and prices read {data.models.checked} "
+            f"({priced} of {len(data.models.chat)} chat models have a published price here), "
+            f"services read {data.info.checked}"
+        )
+    return "\n".join(lines)
 
 
 def ai_engine_summary(ir: AiIR, catalog: AiCatalog) -> dict[str, Any]:
@@ -64,8 +81,25 @@ def ai_engine_summary(ir: AiIR, catalog: AiCatalog) -> dict[str, Any]:
             "availability_pct": str(found.availability.composite_pct),
         },
         "findings": [
-            f"{f.severity} {f.lens} {f.rule_id}: {f.title}" for f in found.review.findings
+            f"{f.severity} {f.lens} {f.rule_id}"
+            + (f" on {f.node_id}" if f.node_id else "")
+            + f": {f.title}. {f.detail}"
+            for f in found.review.findings
         ],
+        "advice": ai_advice(ir, catalog),
+    }
+
+
+def ai_advice(ir: AiIR, catalog: AiCatalog) -> dict[str, Any]:
+    """Measured suggestions for this design, so an answer about it never rests on memory alone."""
+    found = suggest(ir, catalog, "direct")
+    return {
+        "measured_changes": [
+            {"id": s.id, "change": s.title, "node": s.node_id, "gives_up": s.trade_offs}
+            | difference(found.now, s.after)
+            for s in found.suggestions
+        ],
+        "practices_worth_raising": [f"{i.title}: {i.problem}" for i in found.ideas],
     }
 
 
@@ -124,9 +158,6 @@ class _AiTurn(_Turn):
 
     def facts(self, message: str) -> list[dict[str, Any]]:
         return []
-
-    def what_if(self, message: str) -> bool:
-        return False  # its tools have no trial of a change
 
     def summarise(self, ir: Any) -> str:
         return ai_design_summary(ir, self.catalog)

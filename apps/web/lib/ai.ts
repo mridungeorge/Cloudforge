@@ -2,7 +2,7 @@
 // helpers the editor uses (docs/BUILD_PROMPT_AI.md). Figures always come from the API engines.
 import type { Edge as FlowEdge, Node as FlowNode } from "@xyflow/react";
 import { request } from "./api";
-import type { FieldSpec, Layout, Op } from "./api";
+import type { DesignFigures, DesignOptions, FieldSpec, Layout, Op, Suggestion } from "./api";
 
 export type Lens = "direct" | "aws" | "azure" | "gcp";
 export const LENSES: Lens[] = ["direct", "aws", "azure", "gcp"];
@@ -184,6 +184,23 @@ export interface AiExportStatus {
   message: string | null;
 }
 
+export interface AiSuggestionList {
+  currency: string;
+  now: DesignFigures;
+  note: string | null;
+  suggestions: Suggestion[];
+  ideas: {
+    entry: string;
+    title: string;
+    problem: string;
+    in_practice: string;
+    avoid_when: string;
+    impact: string;
+    links: { title: string; url: string }[];
+    ops: Op[];
+  }[];
+}
+
 const ai = (id: string) => `/v1/ai/projects/${encodeURIComponent(id)}`;
 
 export const aiApi = {
@@ -198,6 +215,10 @@ export const aiApi = {
     request<Evaluation>("POST", `/v1/ai/engines/evaluate?lens=${lens}`, ir),
   compare: (ir: AiIR) =>
     request<{ lenses: Record<Lens, Evaluation> }>("POST", "/v1/ai/engines/compare", ir),
+  suggestions: (ir: AiIR, lens: Lens) =>
+    request<AiSuggestionList>("POST", `/v1/ai/engines/suggestions?lens=${lens}`, ir),
+  options: (ir: AiIR, lens: Lens) =>
+    request<DesignOptions>("POST", `/v1/ai/engines/options?lens=${lens}`, ir),
   patterns: () => request<AiPattern[]>("GET", "/v1/ai/patterns"),
   applyPattern: (id: string, baseVersion: number, patternId: string) =>
     request<AiState>("POST", `${ai(id)}/patterns`, {
@@ -245,6 +266,9 @@ export const aiApi = {
     request<AiExportStatus>("GET", `/v1/ai/exports/${encodeURIComponent(job)}`),
   downloadUrl: (job: string) => `/api/v1/ai/exports/${encodeURIComponent(job)}/download`,
 };
+
+/** The AI reference patterns as choices for the template picker. */
+export const aiTemplates = async () => (await aiApi.patterns()).map((p) => ({ ...p, parts: [] }));
 
 // -- pure helpers
 

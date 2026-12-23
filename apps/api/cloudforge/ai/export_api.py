@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from cloudforge import ratelimit
+from cloudforge import ratelimit, team_api
 from cloudforge.ai import blueprint, pipeline
 from cloudforge.ai.deps import AiCatalogDep
 from cloudforge.ai.generate import GenerationError, node_files, render
@@ -128,6 +128,8 @@ def start_export(
         project = store.ai_get(project_id)
     except NotFound as error:
         raise HTTPException(404, f"not found: {error}") from error
+    if reason := team_api.export_block(store, project_id, project.version):
+        raise HTTPException(409, reason)
     if issues := validate_ai(project.ir, catalog):
         raise HTTPException(422, {"issues": [i.model_dump() for i in issues]})
     design = Design(project.ir, catalog)

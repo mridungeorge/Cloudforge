@@ -229,7 +229,7 @@ def design_hosting(
         raise HTTPException(409, f"this design is already hosted by project {linked}")
     made = store.create(
         f"{state.ir.project.name} hosting",
-        hosting_design(Design(state.ir, catalog), cloud, load_lens(catalog, lens)),
+        hosting_design(Design(state.ir, catalog), cloud, load_lens(catalog, lens), project_id),
         user.id,
     )
     ir = state.ir.model_copy(deep=True)

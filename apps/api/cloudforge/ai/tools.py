@@ -24,8 +24,18 @@ from cloudforge.ai.graph import Design
 from cloudforge.ai.lenses import load_lens
 from cloudforge.ai.models import LENSES, AiIR, Lens
 from cloudforge.ai.ops import AiOp, AiOpList, apply_ai_ops
+from cloudforge.ai.options import compare as compare_options
 from cloudforge.ai.patterns import ai_pattern_ops, load_ai_patterns
 from cloudforge.ai.review import AiEvaluation, evaluate
+from cloudforge.ai.rules import add, connect, update
+from cloudforge.ai.suggest import (
+    carries_for,
+    difference,
+    free_id,
+    measure,
+    replace_node,
+    suggest,
+)
 
 REQUIREMENT_KEYS = (
     "use_case (question_answering|assistant|extraction|classification|summarisation|coding|"
@@ -144,6 +154,12 @@ def ai_tool_definitions() -> list[dict[str, Any]]:
             ),
         ),
         _tool(
+            "ir_apply_suggestion",
+            "Make one of the changes engine_suggest lists, exactly as it was measured. Prefer it "
+            "to building the same change yourself. Returns the ids added and removed.",
+            _object(lens=_LENS, id=_text("The id of a change from engine_suggest.")),
+        ),
+        _tool(
             "engine_get_review",
             "Run the design review for one hosting option. Use it after every design change. "
             "Returns findings by severity; each says what to look at.",
@@ -181,6 +197,43 @@ def ai_tool_definitions() -> list[dict[str, Any]]:
             "Compare cost, availability and findings for the same design on the provider's own "
             "API, AWS, Azure and Google Cloud. Use it when the user asks where to host.",
             _object(),
+        ),
+        _tool(
+            "engine_suggest",
+            "Get measured improvements for this design and practices worth a look. Use it when "
+            "the user asks for suggestions, what is wrong or what is missing. It does not change "
+            "anything. Returns each change with its gains, trade-offs and before and after "
+            "figures.",
+            lens,
+        ),
+        _tool(
+            "engine_try_change",
+            "Try one change on a copy and measure it. Use it for every 'why not', 'should I' and "
+            "'what if' question about a part, before you answer. It does not change the design. "
+            "Returns the figures before and after, or why the design refuses the change.",
+            _object(
+                lens=_LENS,
+                action={"type": "string", "enum": ["add", "replace_kind", "set_props", "remove"]},
+                id=_text("The node the question is about. For add, the node that would call it."),
+                kind=_text("The new kind for add and replace_kind, otherwise an empty string."),
+                props=_pairs("Props to try, or an empty list."),
+            ),
+            [
+                {
+                    "lens": "direct",
+                    "action": "add",
+                    "id": "search",
+                    "kind": "reranker",
+                    "props": [],
+                }
+            ],
+        ),
+        _tool(
+            "engine_compare_options",
+            "Compare this design with itself taken four ways: lowest cost, best grounded answers, "
+            "safest and staying up through failures. Use it when the user wants choices. It does "
+            "not change anything. Returns figures and changes for each.",
+            lens,
         ),
         _tool(
             "catalog_search",
@@ -291,6 +344,32 @@ class AiWorkspace(ToolRunner):
         self._apply(ai_pattern_ops(self.ir, self.catalog, given["pattern_id"], params))
         return {"added": [n.id for n in self.ir.nodes if n.id not in before]}
 
+    def _check_empty(self) -> None:
+        """A pattern starts a design. A live model asked for one fallback once put a whole agent
+        team over the user's design, so one that already has components refuses."""
+        if self.began_with & {n.id for n in self.ir.nodes}:
+            raise ToolError(
+                "the design already has components, so do not add a pattern to it. Make the change "
+                "asked for with ir_apply_suggestion, ir_add_node, ir_connect or ir_update_node. "
+                "Only when the user asked to start again, remove the components first"
+            )
+        super()._check_empty()
+
+    def _ir_apply_suggestion(self, given: dict[str, Any]) -> dict[str, Any]:
+        offered = suggest(self.ir, self.catalog, given["lens"]).suggestions
+        chosen = next((s for s in offered if s.id == given["id"]), None)
+        if chosen is None:
+            ids = ", ".join(s.id for s in offered) or "none"
+            raise ToolError(f"there is no suggestion '{given['id']}'. On offer: {ids}")
+        before = {n.id for n in self.ir.nodes}
+        self._apply(AiOpList.validate_python(chosen.ops))
+        after = {n.id for n in self.ir.nodes}
+        return {
+            "done": chosen.title,
+            "added": sorted(after - before),
+            "removed": sorted(before - after),
+        }
+
     # -- engines (read only)
 
     def evaluate(self, lens: Lens = "direct") -> AiEvaluation:
@@ -378,6 +457,75 @@ class AiWorkspace(ToolRunner):
                 },
             }
         return compared
+
+    # -- advice (read only): every figure is the engines', on a copy of the design
+
+    def _engine_suggest(self, given: dict[str, Any]) -> dict[str, Any]:
+        found = suggest(self.ir, self.catalog, given["lens"])
+        return {
+            "lens": given["lens"],
+            "now": found.now.model_dump(mode="json"),
+            "note": found.note,
+            "changes": [
+                s.model_dump(include={"id", "title", "node_id", "benefits", "trade_offs"})
+                | difference(found.now, s.after)
+                for s in found.suggestions
+            ],
+            "practices": [
+                i.model_dump(include={"title", "problem", "in_practice", "avoid_when", "impact"})
+                for i in found.ideas
+            ],
+            "practices_note": "Practices have no measured figures here. Say so.",
+        }
+
+    def _engine_try_change(self, given: dict[str, Any]) -> dict[str, Any]:
+        node_id, action, kind = given["id"], given["action"], given["kind"]
+        node = next((n for n in self.ir.nodes if n.id == node_id), None)
+        if node is None:
+            raise ToolError(f"there is no node '{node_id}'")
+        entry = self.catalog.kinds.get(kind)
+        if action in ("add", "replace_kind") and entry is None:
+            raise ToolError(f"'{kind}' is not a catalog kind; use catalog_search")
+        props = _typed(given["props"], self._specs(kind or node.kind, "props"))
+        if action == "add":
+            new = free_id(self.ir, kind)
+            ops = [add(new, kind, kind.replace("_", " ").capitalize(), **props)]
+            carries = carries_for(node.kind, kind)
+            if node.kind == kind == "chat_model":
+                carries = "fallback"
+            ops.append(connect(node_id, new, carries))
+        elif action == "replace_kind" and entry is not None:
+            had_props = self.catalog.resolve_props(node.kind, node.props)
+            had_usage = self.catalog.resolve_usage(node.kind, node.usage)
+            kept = {k: v for k, v in had_props.items() if k in entry.props}
+            usage = {k: v for k, v in had_usage.items() if k in entry.usage}
+            ops = replace_node(self.ir, node, kind, kept | props, usage)
+        elif action == "set_props":
+            ops = update(node_id, **props)
+        else:
+            ops = [{"op": "remove_node", "id": node_id}]
+        tried = apply_ai_ops(self.ir, AiOpList.validate_python(ops), self.catalog)
+        before, old = measure(self.ir, self.catalog, given["lens"])
+        after, new_findings = measure(tried, self.catalog, given["lens"])
+        had, has = ({(f.rule_id, f.node_id): f for f in found} for found in (old, new_findings))
+
+        def line(finding: Any) -> str:
+            return f"{finding.severity}: {finding.title}. {finding.detail}"
+
+        return difference(before, after) | {
+            "problems_it_solves": [line(f) for k, f in had.items() if k not in has],
+            "problems_it_causes": [line(f) for k, f in has.items() if k not in had],
+            "note": "Tried on a copy; the design is unchanged. Answer quality is not measured: "
+            "only the evals can show it. Say the cost difference as given.",
+        }
+
+    def _engine_compare_options(self, given: dict[str, Any]) -> dict[str, Any]:
+        found = compare_options(self.ir, self.catalog, given["lens"])
+        body = found.model_dump(mode="json")
+        for option, made in zip(body["options"], found.options, strict=True):
+            del option["ops"], option["figures"], option["id"]  # an id is not for the user
+            option |= difference(found.now, made.figures)
+        return body
 
     # -- catalog
 

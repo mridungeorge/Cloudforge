@@ -39,6 +39,7 @@ import {
   toFlow,
   type CanvasNode,
 } from "@/lib/graph";
+import { isPhone, PANES, subscribePhone, type Pane } from "@/lib/phone";
 import { ChatPanel } from "./ChatPanel";
 import { Compare } from "./Compare";
 import { ExportButton } from "./ExportButton";
@@ -130,6 +131,9 @@ function Canvas({ projectId }: { projectId: string }) {
     () => (state ? toFlow(state.ir, state.layout, kinds, cloud, services) : { nodes: [], edges: [] }),
     [state, kinds, cloud, services],
   );
+
+  const design = state?.ir;
+  const loadOptions = useCallback(() => api.options(design!, cloud), [design, cloud]);
 
   const show = useCallback((next: ProjectState) => {
     latest.current = next;
@@ -666,7 +670,7 @@ function Canvas({ projectId }: { projectId: string }) {
         />
       )}
       {optioning && (
-        <Options ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onClose={() => setOptioning(false)} />
+        <Options title={`Design options on ${CLOUD_NAMES[cloud]}`} load={loadOptions} onOps={(ops) => edit(ops)} onClose={() => setOptioning(false)} />
       )}
       {advising && (
         <Suggestions ir={state.ir} cloud={cloud} onOps={(ops) => edit(ops)} onClose={() => setAdvising(false)} />
@@ -911,26 +915,6 @@ function Canvas({ projectId }: { projectId: string }) {
     </div>
   );
 }
-
-// The phone layout's breakpoint, as Tailwind's md. Controls that only phones show are left out of the page
-// elsewhere, so their text never doubles up with the desktop controls.
-const PHONE = "(max-width: 767px)";
-function subscribePhone(onChange: () => void) {
-  const query = matchMedia(PHONE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-function isPhone() {
-  return matchMedia(PHONE).matches;
-}
-
-type Pane = "diagram" | "chat" | "parts" | "details";
-const PANES: [Pane, string][] = [
-  ["diagram", "Diagram"],
-  ["chat", "Chat"],
-  ["parts", "Parts"],
-  ["details", "Details"],
-];
 
 export function Editor({ projectId }: { projectId: string }) {
   return (

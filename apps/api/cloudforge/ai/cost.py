@@ -102,7 +102,10 @@ def _token_line(
 def _chat_lines(design: Design, node: AiNode, lens: LensData, requests: Decimal) -> list[CostLine]:
     props, usage = design.props(node.id), design.usage(node.id)
     model = lens.chat_model(node, props)
-    calls = requests * _dec(usage["request_share"]) * _dec(usage["calls_per_request"])
+    share = usage["request_share"]
+    if design.is_fallback(node.id) and "request_share" not in node.usage:
+        share = 0  # called only when the model it backs up fails
+    calls = requests * _dec(share) * _dec(usage["calls_per_request"])
     tokens_in = calls * usage["input_tokens_per_call"]
     tokens_out = calls * usage["output_tokens_per_call"]
     cached = (

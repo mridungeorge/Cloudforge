@@ -110,6 +110,8 @@ export interface DesignFigures {
   high: number;
   medium: number;
   low: number;
+  /** Lines the cost leaves out because nobody publishes a price (AI designs). */
+  unpriced?: number;
 }
 
 export interface Suggestion {
@@ -138,6 +140,8 @@ export interface DesignOptions {
   currency: string | null;
   budget: string | null;
   availability_target_pct: number | null;
+  /** Why the cost is not the whole cost (AI designs). */
+  note?: string | null;
   now: DesignFigures;
   options: DesignOption[];
 }

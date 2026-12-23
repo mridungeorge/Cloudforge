@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from cloudforge import ratelimit
 from cloudforge.auth import EDITOR, OWNER, VIEWER, CurrentUser
 from cloudforge.projects import StoreDep
-from cloudforge.store import NotFound, Store
+from cloudforge.store import AiProjectState, NotFound, ProjectState, Store
 from cloudforge.supabase import SupabaseStore
 
 router = APIRouter(prefix="/v1/projects/{project_id}", tags=["team"])
@@ -71,6 +71,16 @@ def _found(error: NotFound) -> HTTPException:
     return HTTPException(404, f"not found: {error}")
 
 
+def _head(store: AnyStore, project_id: str) -> tuple[int, set[str]]:
+    """The current version and its part ids, for a cloud or an AI design (Decision 259)."""
+    state: ProjectState | AiProjectState
+    try:
+        state = store.get(project_id)
+    except NotFound:
+        state = store.ai_get(project_id)
+    return state.version, {n.id for n in state.ir.nodes}
+
+
 @router.get("/comments", dependencies=VIEWER)
 def list_comments(project_id: str, store: StoreDep) -> list[Comment]:
     try:
@@ -86,7 +96,7 @@ def add_comment(
     """Anyone who can see the design can comment on it."""
     ratelimit.check("comments", user.id)
     try:
-        if body.node_id and body.node_id not in {n.id for n in store.get(project_id).ir.nodes}:
+        if body.node_id and body.node_id not in _head(store, project_id)[1]:
             raise HTTPException(422, f"there is no part '{body.node_id}' in this design")
         if len(store.comments(project_id)) >= MAX_COMMENTS:
             raise HTTPException(409, f"a design keeps at most {MAX_COMMENTS} comments")
@@ -142,7 +152,7 @@ def export_block(store: AnyStore, project_id: str, version: int) -> str | None:
 @router.get("/approval", dependencies=VIEWER)
 def approval(project_id: str, store: StoreDep) -> Approval:
     try:
-        return _approval(store, project_id, store.get(project_id).version)
+        return _approval(store, project_id, _head(store, project_id)[0])
     except NotFound as error:
         raise _found(error) from error
 
@@ -154,7 +164,7 @@ def require_approval(project_id: str, body: Require, store: StoreDep) -> Approva
         if body.required and len(store.members(project_id)) < 2:
             raise HTTPException(409, "Add another member first: nobody can approve their own work.")
         store.record(project_id, "approval.required", required=body.required)
-        return _approval(store, project_id, store.get(project_id).version)
+        return _approval(store, project_id, _head(store, project_id)[0])
     except NotFound as error:
         raise _found(error) from error
 
@@ -162,7 +172,7 @@ def require_approval(project_id: str, body: Require, store: StoreDep) -> Approva
 @router.post("/approval", dependencies=EDITOR)
 def approve(project_id: str, body: Approve, user: CurrentUser, store: StoreDep) -> Approval:
     try:
-        current = store.get(project_id).version
+        current = _head(store, project_id)[0]
         if body.version != current:
             raise HTTPException(409, f"The design moved on to version {current}. Look at it again.")
         if _approval(store, project_id, current).made_by == user.email:

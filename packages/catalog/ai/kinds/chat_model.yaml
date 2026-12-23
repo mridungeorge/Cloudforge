@@ -75,7 +75,7 @@ usage:
     default: 1
     min: 0
     max: 1
-    description: Share of requests that reach this model.
+    description: Share of requests that reach this model. A fallback counts as 0 until you set it.
   cached_input_share:
     type: number
     default: 0

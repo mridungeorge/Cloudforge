@@ -3,25 +3,30 @@
 import { useEffect, useState } from "react";
 import { api, type Template } from "@/lib/api";
 
+type Choice = Pick<Template, "id" | "title" | "summary" | "use_when" | "parts">;
+
 /** The reference patterns a design can start from. `selected` makes it a choice; without it, a click acts. */
 export function Templates({
   onChoose,
   selected,
   blank = false,
+  load = api.templates,
 }: {
   onChoose: (id: string) => void;
   selected?: string;
   blank?: boolean;
+  /** Where the patterns come from: cloud designs unless told otherwise. Must not change between renders. */
+  load?: () => Promise<Choice[]>;
 }) {
-  const [templates, setTemplates] = useState<Template[] | null>(null);
+  const [templates, setTemplates] = useState<Choice[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    api.templates().then(setTemplates, (e: Error) => setError(e.message));
-  }, []);
+    load().then(setTemplates, (e: Error) => setError(e.message));
+  }, [load]);
 
   if (error) return <p role="alert" className="alert">{error}</p>;
   if (!templates) return <p role="status" className="text-sm text-slate-600">Loading templates…</p>;
-  const choices: Pick<Template, "id" | "title" | "summary" | "use_when" | "parts">[] = [
+  const choices: Choice[] = [
     ...(blank
       ? [{ id: "", title: "Blank design", summary: "Start empty, then describe it in chat or draw it.", use_when: "", parts: [] }]
       : []),

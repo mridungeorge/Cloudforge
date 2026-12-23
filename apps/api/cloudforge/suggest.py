@@ -358,11 +358,15 @@ def difference(before: Figures, after: Figures, currency: str | None) -> dict[st
             if change
             else f"the same, {currency} {after.monthly} a month"
         )
-    found["availability"] = (
-        f"stays {after.availability_pct}%"
-        if before.availability_pct == after.availability_pct
-        else f"{before.availability_pct}% to {after.availability_pct}%"
+    was, now = (
+        "unknown" if f.availability_pct is None else f"{f.availability_pct}%"
+        for f in (before, after)
     )
+    if was == now:
+        stays = "not known: a part has no published SLA" if now == "unknown" else f"stays {now}"
+        found["availability"] = stays
+    else:
+        found["availability"] = f"{was} to {now}"
     found["findings"] = (
         f"high {before.high} to {after.high}, medium {before.medium} to {after.medium}, "
         f"low {before.low} to {after.low}"

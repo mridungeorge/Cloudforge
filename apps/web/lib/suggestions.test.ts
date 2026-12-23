@@ -13,6 +13,13 @@ describe("compareFigures", () => {
     expect(compareFigures(base, { ...base, monthly: "190.02" }, "USD")[0]).toEqual({ text: "USD 90.02 a month more", better: false });
   });
 
+  it("says when a change adds a cost nobody publishes", () => {
+    const some = { ...base, unpriced: 2 };
+    expect(compareFigures(some, { ...some, unpriced: 3 }, "USD").slice(0, 1)).toEqual([
+      { text: "Adds 1 part with no published price", better: null },
+    ]);
+  });
+
   it("never shows a missing price as free or unchanged", () => {
     const none = { ...base, monthly: null };
     expect(compareFigures(none, none, null)[0]).toEqual({ text: "No price here yet", better: null });

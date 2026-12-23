@@ -32,5 +32,8 @@ approves. Prices, SLA figures and Terraform still come only from the engines.
 - [x] **10. Team.** Comments on parts, and approval of an exact version before export. Not yet:
   notifications and editing together live.
 - [x] **11. Cloud and AI in one design.** An AI model part gives cloud workloads access to a model
-  from the AI catalogue. Not yet: opening an AI design from inside a cloud design, and token costs.
+  from the AI catalogue, and links to the AI design it serves. Not yet: token costs in a cloud
+  design's estimate.
+- [x] **11b. The same help for AI designs.** Suggestions, options, comments, approval, patterns to
+  start from, measured answers in the chat, and a phone layout. Not yet: environments.
 - [ ] **12. Prices beyond Australia.** 19 regions can be chosen; two have prices.

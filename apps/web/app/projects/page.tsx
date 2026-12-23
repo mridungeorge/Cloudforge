@@ -7,7 +7,7 @@ import { AppBar } from "@/components/AppBar";
 import { ImportTerraform } from "@/components/ImportTerraform";
 import { Templates } from "@/components/Templates";
 import { api, type Catalog, type ProjectSummary } from "@/lib/api";
-import { aiApi } from "@/lib/ai";
+import { aiApi, aiTemplates } from "@/lib/ai";
 
 export default function Home() {
   const router = useRouter();
@@ -42,6 +42,7 @@ export default function Home() {
             try {
               if (domain === "ai") {
                 const made = await aiApi.create(name.trim());
+                if (template) await aiApi.applyPattern(made.id, made.version, template);
                 router.push(`/ai/${made.id}`);
               } else {
                 const project = await api.createProject({
@@ -74,7 +75,10 @@ export default function Home() {
               id="domain"
               className="field w-auto"
               value={domain}
-              onChange={(e) => setDomain(e.target.value as "cloud" | "ai")}
+              onChange={(e) => {
+                setDomain(e.target.value as "cloud" | "ai");
+                setTemplate(""); // the two have different patterns
+              }}
             >
               <option value="cloud">Cloud system</option>
               <option value="ai">AI system</option>
@@ -111,12 +115,16 @@ export default function Home() {
           <button className="btn-primary" disabled={creating || !name.trim()}>
             New design
           </button>
-          {domain === "cloud" && (
-            <fieldset className="w-full">
-              <legend className="mb-2">Start from</legend>
-              <Templates blank selected={template} onChoose={setTemplate} />
-            </fieldset>
-          )}
+          <fieldset className="w-full">
+            <legend className="mb-2">Start from</legend>
+            <Templates
+              key={domain}
+              blank
+              selected={template}
+              onChoose={setTemplate}
+              load={domain === "ai" ? aiTemplates : undefined}
+            />
+          </fieldset>
         </form>
         {domain === "cloud" && <ImportTerraform name={name} onCreated={(project) => router.push(`/p/${project.id}`)} />}
         {error && (

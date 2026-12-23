@@ -7,7 +7,7 @@ import { compareFigures } from "@/lib/suggestions";
 
 const FIRST_IDEAS = 3;
 
-function Points({ title, items }: { title: string; items: string[] }) {
+export function Points({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
@@ -21,7 +21,7 @@ function Points({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function Measured({ now, item, currency, onApply }: {
+export function Measured({ now, item, currency, onApply }: {
   now: DesignFigures;
   item: Suggestion;
   currency: string | null;

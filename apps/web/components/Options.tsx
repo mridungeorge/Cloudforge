@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, CLOUD_NAMES, type Cloud, type DesignFigures, type DesignOptions, type Op } from "@/lib/api";
-import type { CloudForgeIR } from "@/lib/ir";
+import type { DesignFigures, DesignOptions, Op } from "@/lib/api";
 import { readableChange } from "@/lib/labels";
 
 /** The design as it is beside the same design taken in other directions. */
-export function Options({ ir, cloud, onOps, onClose }: {
-  ir: CloudForgeIR;
-  cloud: Cloud;
+export function Options({ title, load, onOps, onClose }: {
+  title: string;
+  /** Works the options out. Keep it stable (useCallback): a new one asks again. */
+  load: () => Promise<DesignOptions>;
   onOps: (ops: Op[]) => void;
   onClose: () => void;
 }) {
@@ -17,14 +17,14 @@ export function Options({ ir, cloud, onOps, onClose }: {
   useEffect(() => {
     let current = true;
     setError("");
-    api.options(ir, cloud).then(
+    load().then(
       (next) => current && setFound(next),
       (e: Error) => current && setError(e.message),
     );
     return () => {
       current = false;
     };
-  }, [ir, cloud]);
+  }, [load]);
 
   const columns = found
     ? [
@@ -41,18 +41,21 @@ export function Options({ ir, cloud, onOps, onClose }: {
   return (
     <section aria-label="Design options" className="max-h-[60vh] overflow-auto border-b bg-white px-3 py-2 text-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Design options on {CLOUD_NAMES[cloud]}</h2>
+        <h2 className="font-semibold">{title}</h2>
         <button className="btn" onClick={onClose}>
           Close
         </button>
       </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!found && !error && <p role="status" className="py-2 text-slate-600">Working out each option…</p>}
+      {found?.note && <p className="text-xs text-slate-600">{found.note}</p>}
       {found && (
+        // Wider than a phone, so it scrolls inside its own box; the names of the rows stay in view.
+        <div role="region" aria-label="Options table" tabIndex={0} className="overflow-x-auto">
         <table className="mt-2 w-full min-w-[56rem] table-fixed">
           <thead>
             <tr className="align-top text-left">
-              <th className="w-32"><span className="sr-only">Measure</span></th>
+              <th className="sticky left-0 w-32 bg-white"><span className="sr-only">Measure</span></th>
               {columns.map((c) => (
                 <th key={c.id} scope="col" className="pr-3 pb-2 font-medium">
                   {c.title}
@@ -63,7 +66,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
           </thead>
           <tbody>
             <tr className={row}>
-              <th scope="row" className="py-1 text-left font-normal text-slate-600">Cost a month</th>
+              <th scope="row" className="sticky left-0 bg-white py-1 pr-2 text-left font-normal text-slate-600">Cost a month</th>
               {columns.map((c) => (
                 <td key={c.id} className="py-1 pr-3 tabular-nums">
                   {cost(c.figures)}
@@ -74,7 +77,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
               ))}
             </tr>
             <tr className={row}>
-              <th scope="row" className="py-1 text-left font-normal text-slate-600">Availability</th>
+              <th scope="row" className="sticky left-0 bg-white py-1 pr-2 text-left font-normal text-slate-600">Availability</th>
               {columns.map((c) => (
                 <td key={c.id} className="py-1 pr-3 tabular-nums">
                   {c.figures.availability_pct === null ? "unknown" : `${c.figures.availability_pct}%`}
@@ -85,7 +88,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
               ))}
             </tr>
             <tr className={row}>
-              <th scope="row" className="py-1 text-left font-normal text-slate-600">Findings</th>
+              <th scope="row" className="sticky left-0 bg-white py-1 pr-2 text-left font-normal text-slate-600">Findings</th>
               {columns.map((c) => (
                 <td key={c.id} className="py-1 pr-3">
                   {c.figures.high} high, {c.figures.medium} medium, {c.figures.low} low
@@ -93,7 +96,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
               ))}
             </tr>
             <tr className={row}>
-              <th scope="row" className="py-1 text-left font-normal text-slate-600">What changes</th>
+              <th scope="row" className="sticky left-0 bg-white py-1 pr-2 text-left font-normal text-slate-600">What changes</th>
               {columns.map((c) => (
                 <td key={c.id} className="py-1 pr-3 text-xs">
                   {c.id === "now" ? "" : c.changes.length === 0 ? "Nothing: your design already does this." : (
@@ -110,7 +113,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
               ))}
             </tr>
             <tr className={row}>
-              <th scope="row"><span className="sr-only">Choose</span></th>
+              <th scope="row" className="sticky left-0 bg-white"><span className="sr-only">Choose</span></th>
               {columns.map((c) => (
                 <td key={c.id} className="py-2 pr-3">
                   {c.changes.length > 0 && (
@@ -123,6 +126,7 @@ export function Options({ ir, cloud, onOps, onClose }: {
             </tr>
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );

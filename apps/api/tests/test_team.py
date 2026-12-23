@@ -89,3 +89,30 @@ def test_the_rule_needs_a_second_person(people: Callable[[str], TestClient]) -> 
     alone = eve.post("/v1/projects", json={"name": "solo"}).json()["id"]
     reply = eve.put(f"/v1/projects/{alone}/approval", json={"required": True})
     assert reply.status_code == 409 and "another member" in reply.json()["detail"]
+
+
+def test_an_ai_design_is_reviewed_and_approved_the_same_way(
+    people: Callable[[str], TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The approval rule was not checked when an AI starter project was exported (Decision 259)."""
+    from cloudforge.ai import pipeline
+
+    monkeypatch.setattr(pipeline, "run_ai_pipeline", lambda *a, **k: [])
+    ann, bob = people("ann"), people("bob")
+    pid = ann.post("/v1/ai/projects", json={"name": "ai"}).json()["id"]
+    url = f"/v1/projects/{pid}"
+    body = {"email": "bob@example.com", "role": "editor"}
+    assert ann.put(f"{url}/members", json=body).status_code < 300
+    edit = {"op": "add_node", "id": "m", "kind": "chat_model", "name": "Model"}
+    made = ann.post(f"/v1/ai/projects/{pid}/ops", json={"base_version": 1, "ops": [edit]})
+    assert made.json()["version"] == 2
+    assert ann.post(f"{url}/comments", json={"text": "ok?", "node_id": "m"}).status_code == 201
+    assert ann.post(f"{url}/comments", json={"text": "?", "node_id": "zz"}).status_code == 422
+
+    assert ann.put(f"{url}/approval", json={"required": True}).json()["version"] == 2
+    export = f"/v1/ai/projects/{pid}/export"
+    refused = ann.post(export)
+    assert refused.status_code == 409 and "needs an approval" in refused.json()["detail"]
+    assert ann.post(f"{url}/approval", json={"version": 2}).status_code == 403
+    assert bob.post(f"{url}/approval", json={"version": 2}).status_code == 200
+    assert "needs an approval" not in ann.post(export).text

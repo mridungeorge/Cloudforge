@@ -9,7 +9,10 @@ from cloudforge.ai.deps import AiCatalogDep
 from cloudforge.ai.graph import Design
 from cloudforge.ai.lenses import load_lens
 from cloudforge.ai.models import LENSES, AiIR, Lens
+from cloudforge.ai.options import AiOptions
+from cloudforge.ai.options import compare as compare_options
 from cloudforge.ai.review import AiEvaluation, evaluate
+from cloudforge.ai.suggest import AiSuggestions, suggest
 from cloudforge.ai.validate import validate_ai
 from cloudforge.auth import CurrentUser
 
@@ -43,3 +46,21 @@ def compare(ir: AiIR, catalog: AiCatalogDep, user: CurrentUser) -> AiComparison:
     return AiComparison(
         lenses={lens: evaluate(design, load_lens(catalog, lens)) for lens in LENSES}
     )
+
+
+@router.post("/suggestions")
+def suggestions(
+    ir: AiIR, catalog: AiCatalogDep, user: CurrentUser, lens: Lens = "direct"
+) -> AiSuggestions:
+    """What to change, each measured on a copy of the design, and practices worth a look."""
+    ratelimit.check("engines", user.id)
+    checked(ir, catalog)
+    return suggest(ir, catalog, lens)
+
+
+@router.post("/options")
+def options(ir: AiIR, catalog: AiCatalogDep, user: CurrentUser, lens: Lens = "direct") -> AiOptions:
+    """The design taken in different directions, each measured."""
+    ratelimit.check("engines", user.id)
+    checked(ir, catalog)
+    return compare_options(ir, catalog, lens)

@@ -23,6 +23,8 @@ export default defineConfig({
         CLOUDFORGE_DB: path.join(tmpdir(), `cloudforge-e2e-${Date.now()}.db`),
         // Reset links go to the API log, so the sign-in page offers "Forgot your password?".
         CLOUDFORGE_MAIL: "log",
+        // Every test signs somebody up from one address, which the real hourly limit would refuse.
+        CLOUDFORGE_LOGINS_PER_HOUR: "500",
       },
       reuseExistingServer: false,
     },

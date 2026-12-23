@@ -156,4 +156,6 @@
     - A crowded data flow is drawn as several diagrams instead of stopping the export.
     - Google Cloud prices for Sydney and Melbourne, from the Cloud Billing API.
     - A landing zone can give each environment its own account, subscription or project.
+    - A cloud design made from an AI design has an AI model part that leads back to it.
+    - An AI design that requires approval is not exported until it has one.
   action: None; only names in the documents change unless you add an environment.

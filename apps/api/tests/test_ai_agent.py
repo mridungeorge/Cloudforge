@@ -41,7 +41,7 @@ def turn(
 def test_every_tool_is_strict_and_has_a_handler(ai_catalog: AiCatalog) -> None:
     tools = ai_tool_definitions()
     space = AiWorkspace(blank("t"), ai_catalog)
-    assert len(tools) == 16
+    assert len(tools) == 20
     for tool in tools:
         assert tool["strict"] is True
         assert tool["input_schema"]["additionalProperties"] is False
@@ -195,7 +195,7 @@ def test_an_ai_chat_turn_saves_one_version_and_can_be_undone(
     assert [m["author"] for m in history] == ["user", "assistant"]
     calls = store.llm_calls(pid)
     assert [c["task"] for c in calls] == ["intent_router", "ai_architect_turn", "ai_architect_turn"]
-    assert calls[1]["prompt_version"] == "ai_architect_turn.v2"
+    assert calls[1]["prompt_version"] == "ai_architect_turn.v3"
     assert client.post(f"/v1/ai/projects/{pid}/undo").json()["ir"]["nodes"] == []
 
 
@@ -217,3 +217,81 @@ def test_the_user_is_told_when_the_design_acts_without_approval(ai_catalog: AiCa
     assert "without asking a person" in result.text
     again, _ = turn(ai_catalog, FakeAnthropic(reply(text("Which cloud?"))))
     assert "without asking a person" not in again.text
+
+
+# -- advice (Decision 259)
+
+
+def built(ai_catalog: AiCatalog) -> AiWorkspace:
+    space = AiWorkspace(blank("t"), ai_catalog)
+    patch = [{"key": "requests_per_day", "value": "1000"}]
+    for name, given in (("ir_set_requirements", {"patch": patch}), ("ir_apply_pattern", RAG)):
+        assert not space.run(name, given).is_error
+    return space
+
+
+def test_advice_tools_measure_and_leave_the_design_alone(ai_catalog: AiCatalog) -> None:
+    space = built(ai_catalog)
+    before = space.ir.model_copy(deep=True)
+    tier = [{"key": "tier", "value": "fast"}]
+    smaller = {"lens": "direct", "action": "set_props", "id": "answer", "kind": "", "props": tier}
+    tried = json.loads(space.run("engine_try_change", smaller).content)
+    assert "a month less" in tried["cost"] and "evals" in tried["note"]
+    drop = {"lens": "direct", "action": "remove", "id": "guard_in", "kind": "", "props": []}
+    drop["id"] = next(n.id for n in space.ir.nodes if n.kind == "tracing")
+    assert json.loads(space.run("engine_try_change", drop).content)["problems_it_causes"]
+    backup = smaller | {"action": "add", "kind": "chat_model", "props": []}
+    assert not space.run("engine_try_change", backup).is_error
+    assert json.loads(space.run("engine_suggest", {"lens": "direct"}).content)["changes"]
+    assert len(json.loads(space.run("engine_compare_options", {"lens": "aws"}).content)["options"])
+    assert space.ir == before
+    refused = space.run("engine_try_change", smaller | {"action": "add", "kind": "blockchain"})
+    assert refused.is_error and "catalog_search" in refused.content
+
+
+def test_a_why_not_question_is_measured_before_it_is_answered(ai_catalog: AiCatalog) -> None:
+    ir = built(ai_catalog).ir
+    tier = [{"key": "tier", "value": "fast"}]
+    smaller = {"lens": "direct", "action": "set_props", "id": "answer", "kind": "", "props": tier}
+    fake = FakeAnthropic(
+        reply(text("Because it is worse.")),
+        reply(tool_use("engine_try_change", smaller)),
+        reply(text("Try it, and let your evals decide.")),
+    )
+    result = run_ai_turn(
+        LLMClient(load_config(), fake), ai_catalog, ir, [], "Why not use a smaller model?"
+    )
+    assert result.tool_calls == ["engine_try_change"] and result.ops == []
+    assert "evals decide" in result.text and "worse" not in result.text
+
+
+def test_the_model_is_told_how_current_the_data_is(ai_catalog: AiCatalog) -> None:
+    fake = FakeAnthropic(reply(text("Hello.")))
+    turn(ai_catalog, fake, "hello")
+    system = fake.requests[0]["system"][0]["text"]
+    assert "<data_dates>\n- " in system and "Amazon Bedrock: models and prices read 20" in system
+
+
+def test_a_change_to_a_design_is_small_and_exact(ai_catalog: AiCatalog) -> None:
+    """A live model asked for a fallback laid a whole pattern over the user's design."""
+    space = AiWorkspace(built(ai_catalog).ir, ai_catalog)
+    before = {n.id for n in space.ir.nodes}
+    refused = space.run("ir_apply_pattern", {"pattern_id": "agent_team", "params": []})
+    assert refused.is_error and "already has components" in refused.content
+    offered = json.loads(space.run("engine_suggest", {"lens": "direct"}).content)["changes"]
+    wanted = next(c["id"] for c in offered if c["id"].startswith("add_fallback"))
+    done = space.run("ir_apply_suggestion", {"lens": "direct", "id": wanted})
+    added = {n.id for n in space.ir.nodes} - before
+    assert not done.is_error and len(added) == 1 and before <= {n.id for n in space.ir.nodes}
+    missing = space.run("ir_apply_suggestion", {"lens": "direct", "id": wanted})
+    assert missing.is_error and "On offer" in missing.content
+
+
+def test_a_fallback_added_by_hand_is_not_billed_for_every_request(ai_catalog: AiCatalog) -> None:
+    space = AiWorkspace(built(ai_catalog).ir, ai_catalog)
+    before = space.evaluate().cost.monthly_usd
+    node = {"id": "spare", "kind": "chat_model", "name": "Spare", "props": [], "usage": []}
+    assert not space.run("ir_add_node", node).is_error
+    edge = {"source": "answer", "target": "spare", "carries": "fallback"}
+    assert not space.run("ir_connect", edge).is_error
+    assert space.evaluate().cost.monthly_usd == before

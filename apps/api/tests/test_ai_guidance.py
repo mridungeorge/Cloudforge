@@ -235,6 +235,10 @@ def test_design_the_hosting_creates_a_linked_sized_cloud_project(client: TestCli
     kinds = {n["kind"] for n in cloud["nodes"]}
     assert {"container_service", "sql_database", "secrets", "observability"} <= kinds
     assert "pubsub_topic" not in kinds
+    # The app may call the models, and the cloud design leads back to the AI design (Decision 259).
+    models = next(n for n in cloud["nodes"] if n["kind"] == "ai_model")
+    assert models["props"] == {"tier": "balanced", "ai_design": pid}
+    assert any(e["to"] == models["id"] for e in cloud["edges"])
     topics = {d["topic"] for d in cloud["decisions"]}
     assert {"Hosts an AI design", "App instances", "Vector index"} <= topics
     again = client.post(f"/v1/ai/projects/{pid}/hosting?lens=aws")

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CLOUD_NAMES, type Cloud, type FieldSpec, type Kind, type Op, type ProviderServices } from "@/lib/api";
 import { connectOp, INTERNET } from "@/lib/graph";
@@ -366,6 +367,14 @@ function NodePanel({
         {tab === "Code" && <CodeTab ir={ir} node={node} cloud={cloud} />}
         {tab === "Properties" && (
           <>
+            {node.kind === "ai_model" && typeof node.props?.ai_design === "string" && node.props.ai_design && (
+              <p>
+                <Link className="underline" href={`/ai/${encodeURIComponent(node.props.ai_design)}`}>
+                  Open the AI design
+                </Link>{" "}
+                for its prompts, checks and token costs.
+              </p>
+            )}
             <div>
               <label htmlFor="node-name" className="text-xs text-slate-600">
                 Name

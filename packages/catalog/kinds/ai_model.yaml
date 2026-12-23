@@ -10,6 +10,11 @@ props:
     - fast
     - balanced
     - strongest
+  ai_design:
+    type: string
+    default: ""
+    pattern: "[A-Za-z0-9-]*"
+    description: The id of the AI design that uses these models, if there is one.
 clouds:
   aws:
     service: Amazon Bedrock

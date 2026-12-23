@@ -1,5 +1,6 @@
 // Plain names, with units, for the catalog's settings. Anything not listed shows its own name in words.
 const LABELS: Record<string, string> = {
+  ai_design: "AI design id",
   vcpu: "vCPUs",
   node_vcpu: "vCPUs per node",
   memory_gb: "Memory (GB)",

@@ -23,7 +23,28 @@ Model calls dominate the time of each request and run on the provider, so the ap
 _UNNEEDED = ("events",)  # pattern parts an AI app does not need by default
 
 
-def hosting_design(design: Design, cloud: Catalog, lens: LensData) -> ArchitectureIR:
+def _tier(design: Design) -> str:
+    """The tier most requests use, which decides the models the app is given access to."""
+    models = [n for n in design.of("chat_model") if not design.is_fallback(n.id)]
+    busiest = max(models, key=lambda n: design.usage(n.id)["request_share"], default=None)
+    return str(design.props(busiest.id)["tier"]) if busiest else "balanced"
+
+
+def _models(design: Design, service: str, ai_design: str) -> list[dict[str, Any]]:
+    """The models part, whose Terraform lets the app call them without a stored key."""
+    if not design.has("chat_model"):
+        return []
+    props = {"tier": _tier(design), "ai_design": ai_design}
+    return [
+        {"op": "add_node", "id": "models", "kind": "ai_model", "name": "AI models", "props": props},
+        {"op": "connect", "from": service, "to": "models", "protocol": "https", "port": 443},
+    ]
+
+
+def hosting_design(
+    design: Design, cloud: Catalog, lens: LensData, ai_design: str = ""
+) -> ArchitectureIR:
+    """``ai_design`` is the AI project's id, kept on the models part as the way back to it."""
     ai = design.ir
     need = ai.requirements
     rps = need.peak_requests_per_second
@@ -65,6 +86,7 @@ def hosting_design(design: Design, cloud: Catalog, lens: LensData) -> Architectu
         },
         {"op": "add_node", "id": "model_keys", "kind": "secrets", "name": "Model credentials"},
         {"op": "connect", "from": service.id, "to": "model_keys", "protocol": "https", "port": 443},
+        *_models(design, service.id, ai_design),
         {
             "op": "record_decision",
             "topic": "Hosts an AI design",
