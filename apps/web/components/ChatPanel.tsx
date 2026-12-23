@@ -60,6 +60,7 @@ export function ChatPanel({
     setTurn(null);
     setMessages((m) => [...m, { author: "user", text: message }]);
     let text = "";
+    let finished = false;
     setReply("");
     try {
       await sendMessage(projectId, message, (e) => {
@@ -68,6 +69,7 @@ export function ChatPanel({
         else if (e.type === "tool") setActivity(e.name.replace(/_/g, " "));
         else if (e.type === "error") setError(e.message);
         else {
+          finished = true;
           setTurn({
             changes: e.changes,
             versionAfter: e.version_after,
@@ -81,6 +83,9 @@ export function ChatPanel({
       setError((e as Error).message);
       setDraft(message);
     }
+    // The server stores a change before it sends "done", so a stream that broke early may still
+    // have changed the design: reload it rather than leave the old one on screen.
+    if (!finished) onChanged();
     if (text) setMessages((m) => [...m, { author: "assistant", text }]);
     setReply(null);
     setActivity("");
@@ -171,7 +176,7 @@ export function ChatPanel({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) send(e);
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
             }}
           />
           <button className="btn-primary mt-1" disabled={reply !== null || !draft.trim()}>

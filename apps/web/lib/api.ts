@@ -290,13 +290,30 @@ export type LabRow = {
   measured: string;
 };
 
+/** What a refusal without its own explanation means, in words a person can act on. */
+const STATUS_MESSAGES: Record<number, string> = {
+  403: "You don't have permission to do that on this design.",
+  404: "That design or item no longer exists. It may have been deleted.",
+  409: "This design changed in another tab or by another member. Reload to get the latest version.",
+  413: "That is too large to send.",
+  429: "Too many requests in a short time. Wait a minute and try again.",
+};
+
+/** Each browser words a dropped connection differently; this is said instead of any of them. */
+export const OFFLINE_MESSAGE = "Can't reach CloudForge. Check your connection and try again.";
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    method,
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, OFFLINE_MESSAGE, []);
+  }
   // A signed-out visitor is sent to sign in; the sign-in calls report their own errors. The
   // promise stays open, so the page being left never shows the refusal.
   if (response.status === 401 && (method === "GET" || !path.startsWith("/v1/auth/"))) {
@@ -312,7 +329,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
         ? detail
         : response.status >= 500
           ? "CloudForge is not answering right now. Try again in a minute."
-          : `request failed (${response.status})`;
+          : (STATUS_MESSAGES[response.status] ?? `That was refused (${response.status}).`);
     throw new ApiError(response.status, message, issues);
   }
   const text = response.status === 204 ? "" : await response.text();

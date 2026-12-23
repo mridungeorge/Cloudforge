@@ -12,7 +12,7 @@ test("sign up, create a design, share it and sign out", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("No designs yet.")).toBeVisible();
 
-  await page.getByLabel("Project name").fill("mine");
+  await page.getByLabel("Design name").fill("mine");
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
   await page.getByRole("link", { name: "Share" }).click();
@@ -34,7 +34,7 @@ test("a double click on New design creates one design", async ({ page }) => {
   });
   expect(signed.status()).toBe(201);
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("once");
+  await page.getByLabel("Design name").fill("once");
   await page.getByRole("button", { name: "New design" }).dblclick();
   await expect(page.getByTestId("version")).toHaveText("v1");
   const projects = await (await page.request.get("/api/v1/projects")).json();

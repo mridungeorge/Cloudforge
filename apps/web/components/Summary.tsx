@@ -104,11 +104,18 @@ export function Summary({
   // The last total for this cloud and currency, so the next one can show what an edit changed.
   const last = useRef<{ key: string; total: string } | null>(null);
   const [before, setBefore] = useState<{ total: string; change: string | null } | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const shownCloud = useRef(cloud);
 
   useEffect(() => {
     let current = true;
-    // Never show one cloud's figures under another cloud's name while loading.
-    setResult(null);
+    // Never show one cloud's figures under another cloud's name while loading. After an edit to
+    // the same cloud the last figures stay up, marked as updating, so the bar does not collapse.
+    if (shownCloud.current !== cloud) {
+      shownCloud.current = cloud;
+      setResult(null);
+    }
+    setUpdating(true);
     setError("");
     fetch(`/api/v1/engines/evaluate?cloud=${cloud}`, {
       method: "POST",
@@ -136,8 +143,9 @@ export function Summary({
           }
           setResult(body);
           setError("");
+          setUpdating(false);
         },
-        (e: Error) => current && (setResult(null), setError(e.message)),
+        (e: Error) => current && (setResult(null), setError(e.message), setUpdating(false)),
       );
     return () => {
       current = false;
@@ -163,6 +171,11 @@ export function Summary({
       {/* One line on phones, scrolled sideways, so the figures don't push the diagram down. */}
       <div className="flex flex-wrap items-center gap-4 px-3 py-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-2 max-md:whitespace-nowrap max-md:*:shrink-0">
         <span className="text-slate-500">{CLOUD_NAMES[cloud]}</span>
+        {updating && (
+          <span className="text-xs text-slate-500" role="status">
+            Updating…
+          </span>
+        )}
         <button className="underline" aria-expanded={open === "cost"} onClick={() => toggle("cost")}>
           {cost ? (
             <>

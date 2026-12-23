@@ -7,7 +7,7 @@ test("preview a ranking, then accept it", async ({ page }) => {
   });
   expect(signup.status()).toBe(201);
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("ranked");
+  await page.getByLabel("Design name").fill("ranked");
   await page.getByRole("button", { name: "New design" }).click();
   await expect(page.getByTestId("version")).toHaveText("v1");
 

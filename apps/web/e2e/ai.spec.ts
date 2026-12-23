@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function newDesign(page: Page, email: string) {
   await page.request.post("/api/v1/auth/signup", { data: { email, password: "a long enough password" } });
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("Help desk");
+  await page.getByLabel("Design name").fill("Help desk");
   await page.getByLabel("What to design").selectOption("ai");
 }
 

@@ -25,7 +25,7 @@ test("import a state file without uploading it, then compare options and use one
   const sent: string[] = [];
   page.on("request", (r) => sent.push(r.postData() ?? ""));
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill("existing shop");
+  await page.getByLabel("Design name").fill("existing shop");
   await page.getByText("Or start from what you already run").click();
   const panel = page.getByRole("region", { name: "Import Terraform" });
   await panel.getByLabel("Terraform state file").setInputFiles({
