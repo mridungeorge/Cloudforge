@@ -159,3 +159,6 @@
     - A cloud design made from an AI design has an AI model part that leads back to it.
     - An AI design that requires approval is not exported until it has one.
   action: None; only names in the documents change unless you add an environment.
+- version: 0.34.1
+  notes: ['Prices refreshed on 2027-01-01; 0 changed.']
+  action: Estimates may differ. Generated infrastructure is unchanged.

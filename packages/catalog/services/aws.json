@@ -1,7 +1,7 @@
 {
  "cloud": "aws",
  "source": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/",
- "fetched": "2026-12-22",
+ "fetched": "2027-01-01",
  "services": [
   {
    "id": "amazon-athena",
